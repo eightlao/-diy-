@@ -1,0 +1,14 @@
+{
+  "title": "海克斯大乱斗：弱智diy拓展包",
+  "visibility": "public",
+  "changeNote": "0.11.0：180 海克斯拓展包适配官方 HextechRunes 0.11.0（0.115.0 变体）。① 两处选完海克斯后的地图刷新 postfix 适配 0.11.0 的 StageSelectionSession 新签名（不再依赖 RunState 第一参）并继续按 RunState 刷新；② 官方 0.11.0 已修 DeepCloneFields/战斗内临时 FromSerializable 共享 _runContext 的 CombatTracking 重置根因，本包退役旧战斗中 restore 护栏；③ manifest 依赖 min_version 升 0.11.0。 沿用 0.10.6 更新：Android 安卓启动卡死批量登记快通道（136/28 条）；工坊审核合规去 Loader（无 P/Invoke、无运行时加载）；敌方 048 谁选的硫磺同步；139/140 强力护盾兼容。 round150：修复登神长阶（092）失去后高等级牌遇随机降级抛异常；佩尔之牙×固有/降级实测通过。 round152：金币灿灿改为所有玩家（含自己）额外得等量金币（修旧代码排除 Owner 导致单人/事件金币无效果）；GainGold 余额兜底；升级:我的小钱钱金币链路已测。",
+  "tags": [
+    "Gameplay",
+    "Modifiers",
+    "Relics"
+  ],
+  "dependencies": [
+    3747501308
+  ],
+  "contentDescriptors": []
+}

@@ -1,0 +1,98 @@
+namespace HextechRunes;
+
+public sealed class GoldenSpatulaRune : HextechSharedCombatVictoryRuneBase, IHextechMaxHpScalingRune, IHextechHealingMultiplierProvider
+{
+	private int _baseMaxHp;
+	private int _stacks;
+
+	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
+	public int SavedBaseMaxHp
+	{
+		get => _baseMaxHp;
+		set => _baseMaxHp = Math.Max(0, value);
+	}
+
+	public int BaseMaxHp
+	{
+		get => _baseMaxHp;
+		set => _baseMaxHp = Math.Max(1, value);
+	}
+
+	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
+	public int SavedStacks
+	{
+		get => _stacks;
+		set
+		{
+			_stacks = Math.Max(0, value);
+			InvokeDisplayAmountChanged();
+		}
+	}
+
+	public override bool ShowCounter => true;
+
+	public override int DisplayAmount => !IsCanonical ? _stacks : 0;
+
+	protected override IEnumerable<DynamicVar> CanonicalVars =>
+	[
+		new DynamicVar("StackBonusPercent", 1m),
+		new DynamicVar("StackOverloadThreshold", 10m)
+	];
+
+	public decimal SustainMultiplier => StackMultiplier;
+
+	public decimal MaxHpScale => StackMultiplier;
+
+	public override Task AfterRoomEntered(AbstractRoom room)
+	{
+		HextechMaxHpScaling.EnsureScaledBaseInitialized(Owner);
+		return Task.CompletedTask;
+	}
+
+	public override async Task ApplySharedCombatVictory(CombatRoom room)
+	{
+		if (Owner.Creature.IsDead)
+		{
+			return;
+		}
+
+		HextechMaxHpScaling.EnsureScaledBaseInitialized(Owner, this);
+		SavedStacks++;
+		Flash(Array.Empty<Creature>());
+		await HextechMaxHpScaling.ReapplyScale(Owner);
+	}
+
+	public override decimal ModifyDamageMultiplicativeCompat(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+	{
+		return IsDamageFromOwnerToEnemyOrPreview(target, dealer, cardSource) ? StackMultiplier : 1m;
+	}
+
+	public override decimal ModifyBlockMultiplicative(Creature target, decimal block, ValueProp props, CardModel? cardSource, CardPlay? cardPlay)
+	{
+		return target == Owner.Creature ? StackMultiplier : 1m;
+	}
+
+	decimal IHextechHealingMultiplierProvider.ModifyHealingMultiplicative(Player player, Creature creature, decimal amount)
+	{
+		return IsFirstOwnedInstance(player) ? SustainMultiplier : 1m;
+	}
+
+	private decimal StackMultiplier
+	{
+		get
+		{
+			if (_stacks <= 0)
+			{
+				return 1m;
+			}
+
+			return 1m + TotalBonusPercentFor(_stacks) / 100m;
+		}
+	}
+
+	private decimal TotalBonusPercentFor(int stacks)
+	{
+		decimal multiplier = stacks > DynamicVars["StackOverloadThreshold"].IntValue ? 3m : 1m;
+		return stacks * DynamicVars["StackBonusPercent"].BaseValue * multiplier;
+	}
+}

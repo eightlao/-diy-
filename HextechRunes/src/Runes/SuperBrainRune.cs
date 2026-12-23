@@ -1,0 +1,23 @@
+namespace HextechRunes;
+
+public sealed class SuperBrainRune : HextechRelicBase
+{
+	private const int DeckCardsPerPlating = 3;
+
+	public override Task AfterRoomEntered(AbstractRoom room)
+	{
+		if (room is not CombatRoom)
+		{
+			return Task.CompletedTask;
+		}
+
+		int plating = Owner.Deck.Cards.Count / DeckCardsPerPlating;
+		if (plating <= 0)
+		{
+			return Task.CompletedTask;
+		}
+
+		Flash();
+		return PowerCmd.Apply<PlatingPower>(Owner.Creature, plating, Owner.Creature, null);
+	}
+}

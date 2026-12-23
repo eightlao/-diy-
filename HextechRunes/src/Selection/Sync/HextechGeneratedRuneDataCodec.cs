@@ -1,0 +1,77 @@
+namespace HextechRunes;
+
+/// <summary>候选模型 ID 后的可选实例数据。限制长度并校验完整尾部，避免错误配方静默重推导。</summary>
+internal static class HextechGeneratedRuneDataCodec
+{
+	private const int Version = -10;
+	internal const int MaxDataLength = 512;
+
+	public static void Append(List<int> payload, IReadOnlyList<RelicModel> options)
+	{
+		if (!options.Any(static option => option is IHextechGeneratedRune))
+		{
+			return;
+		}
+
+		payload.Add(Version);
+		payload.Add(options.Count);
+		foreach (RelicModel option in options)
+		{
+			string data = (option as IHextechGeneratedRune)?.ExportSelectionData() ?? "";
+			if (data.Length > MaxDataLength)
+			{
+				throw new ArgumentException("Generated rune data exceeds protocol limit.");
+			}
+
+			HextechChoiceCodec.AppendLengthPrefixedString(payload, data);
+		}
+	}
+
+	internal static bool TryDecode(IReadOnlyList<int> payload, int cursor, int count, out List<string> data)
+	{
+		data = [];
+		if (cursor == payload.Count)
+		{
+			return true;
+		}
+
+		if (cursor < 0 || payload.Count - cursor < 2 || payload[cursor++] != Version || payload[cursor++] != count)
+		{
+			return false;
+		}
+
+		for (int i = 0; i < count; i++)
+		{
+			if (!HextechChoiceCodec.TryReadLengthPrefixedString(payload, ref cursor, MaxDataLength, out string? value))
+			{
+				return false;
+			}
+
+			data.Add(value);
+		}
+
+		return cursor == payload.Count;
+	}
+
+	/// <summary>把已解码的配方写回本端按同一 ID 创建的候选实例;data 为空表示载荷没有配方尾部。</summary>
+	internal static bool Restore(IReadOnlyList<string> data, IReadOnlyList<RelicModel> options)
+	{
+		for (int i = 0; i < options.Count; i++)
+		{
+			string value = data.Count == 0 ? "" : data[i];
+			if (options[i] is IHextechGeneratedRune generated)
+			{
+				if (value.Length == 0 || !generated.TryImportSelectionData(value))
+				{
+					return false;
+				}
+			}
+			else if (value.Length != 0)
+			{
+				return false;
+			}
+		}
+
+		return true;
+	}
+}

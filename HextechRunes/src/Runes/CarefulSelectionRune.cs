@@ -1,0 +1,83 @@
+namespace HextechRunes;
+
+public sealed class CarefulSelectionRune : HextechRelicBase
+{
+	protected override IEnumerable<DynamicVar> CanonicalVars =>
+	[
+		new CardsVar(4)
+	];
+
+	public override bool TryModifyCardRewardOptions(Player player, List<CardCreationResult> cardRewardOptions, CardCreationOptions creationOptions)
+	{
+		if (player != Owner
+			|| creationOptions.Source != CardCreationSource.Encounter
+			|| cardRewardOptions.Count == 0)
+		{
+			return false;
+		}
+
+		int targetCount = DynamicVars.Cards.IntValue;
+		int cardsToAdd = targetCount - cardRewardOptions.Count;
+		if (cardsToAdd <= 0)
+		{
+			return false;
+		}
+
+		List<CardModel> candidates = BuildAdditionalCardPool(player, cardRewardOptions, creationOptions);
+		if (candidates.Count == 0)
+		{
+			return false;
+		}
+
+		CardCreationOptions extraOptions = HextechGameApiCompat.CreateOptionsFromCards(
+				player,
+				candidates,
+				creationOptions.Source,
+				GetRarityOddsForAdditionalPool(creationOptions, candidates))
+			.WithFlags(creationOptions.Flags | CardCreationFlags.NoModifyHooks);
+		if (creationOptions.RngOverride != null)
+		{
+			extraOptions.WithRngOverride(creationOptions.RngOverride);
+		}
+
+		List<CardCreationResult> extraCards = CardFactory
+			.CreateForReward(player, Math.Min(cardsToAdd, candidates.Count), extraOptions)
+			.ToList();
+		if (extraCards.Count == 0)
+		{
+			return false;
+		}
+
+		cardRewardOptions.AddRange(extraCards);
+		Flash();
+		return true;
+	}
+
+	private static List<CardModel> BuildAdditionalCardPool(
+		Player player,
+		IEnumerable<CardCreationResult> cardRewardOptions,
+		CardCreationOptions creationOptions)
+	{
+		HashSet<ModelId> existingIds = cardRewardOptions
+			.Select(static result => result.Card.CanonicalInstance.Id)
+			.ToHashSet();
+		return creationOptions
+			.GetPossibleCards(player)
+			.Where(card => !existingIds.Contains(card.Id))
+			.DistinctBy(static card => card.Id)
+			.ToList();
+	}
+
+	private static CardRarityOddsType GetRarityOddsForAdditionalPool(
+		CardCreationOptions creationOptions,
+		IReadOnlyCollection<CardModel> candidates)
+	{
+		CardRarity? onlyRarity = candidates
+			.Select(static card => card.Rarity)
+			.Distinct()
+			.Count() == 1
+			? candidates.First().Rarity
+			: null;
+		return onlyRarity.HasValue ? CardRarityOddsType.Uniform : creationOptions.RarityOdds;
+	}
+}

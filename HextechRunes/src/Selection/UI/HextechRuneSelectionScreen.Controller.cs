@@ -1,0 +1,221 @@
+using Godot;
+using MegaCrit.Sts2.Core.ControllerInput;
+using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
+using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
+
+namespace HextechRunes;
+
+internal sealed partial class HextechRuneSelectionScreen : Control, IOverlayScreen, IScreenContext
+{
+	public override void _Ready()
+	{
+		base._Ready();
+		ConfigureControllerNavigation();
+	}
+
+	public override void _Input(InputEvent inputEvent)
+	{
+		if (!_closed && IsVisibleInTree())
+		{
+			HextechControllerInput.TryTranslateSelectToAccept(this, inputEvent);
+		}
+	}
+
+	public override void _UnhandledInput(InputEvent inputEvent)
+	{
+		if (_closed || !IsVisibleInTree())
+		{
+			return;
+		}
+
+		if (!inputEvent.IsActionPressed(MegaInput.cancel))
+		{
+			return;
+		}
+
+		// 海克斯选择是强制完成的 overlay；返回键只能收回输入焦点，不能绕过选择或关闭界面。
+		GetViewport()?.SetInputAsHandled();
+		TryGrabOverlayFocus();
+	}
+
+	private void ConfigureControllerNavigation()
+	{
+		if (!IsInsideTree())
+		{
+			return;
+		}
+
+		// 主行:候选卡片;仅敌方模式没有卡片时,确认按钮占据同一行。
+		List<Control> primaryRow = _holders.Cast<Control>().Where(CanReceiveFocus).ToList();
+		List<Control> playerActions = [];
+		if (_playerRuneConfirm != null && CanReceiveFocus(_playerRuneConfirm))
+		{
+			playerActions.Add(_playerRuneConfirm);
+		}
+
+		if (_playerRuneCancel != null && CanReceiveFocus(_playerRuneCancel))
+		{
+			playerActions.Add(_playerRuneCancel);
+		}
+
+		if (_enemyOnlyConfirm != null && CanReceiveFocus(_enemyOnlyConfirm))
+		{
+			primaryRow.Add(_enemyOnlyConfirm);
+		}
+
+		List<Control> rerolls = _rerollButtons.Cast<Control>().Where(CanReceiveFocus).ToList();
+		List<Control> enemyActions = [];
+		int enemySlotCount = Math.Max(_enemyHexRerollButtons.Count, _enemyHexRemoveButtons.Count);
+		for (int i = 0; i < enemySlotCount; i++)
+		{
+			if (i < _enemyHexRerollButtons.Count && CanReceiveFocus(_enemyHexRerollButtons[i]))
+			{
+				enemyActions.Add(_enemyHexRerollButtons[i]);
+			}
+			if (i < _enemyHexRemoveButtons.Count && CanReceiveFocus(_enemyHexRemoveButtons[i]))
+			{
+				enemyActions.Add(_enemyHexRemoveButtons[i]);
+			}
+		}
+
+		ConfigureHorizontalNeighbors(primaryRow);
+		ConfigureHorizontalNeighbors(playerActions);
+		ConfigureHorizontalNeighbors(rerolls);
+		ConfigureHorizontalNeighbors(enemyActions);
+		if (_enemyOnlyConfirm != null && CanReceiveFocus(_enemyOnlyConfirm))
+		{
+			_enemyOnlyConfirm.FocusNeighborTop = (enemyActions.FirstOrDefault() ?? _enemyOnlyConfirm).GetPath();
+			_enemyOnlyConfirm.FocusNeighborBottom = _enemyOnlyConfirm.GetPath();
+		}
+
+		for (int i = 0; i < _holders.Count; i++)
+		{
+			Button card = _holders[i];
+			if (!CanReceiveFocus(card))
+			{
+				continue;
+			}
+
+			Control up = enemyActions.Count > 0
+				? enemyActions[Math.Min(i, enemyActions.Count - 1)]
+				: card;
+			Control down = i < _rerollButtons.Count && CanReceiveFocus(_rerollButtons[i])
+				? _rerollButtons[i]
+				: playerActions.Count > 0
+					? playerActions[Math.Min(i, playerActions.Count - 1)]
+				: card;
+			card.FocusNeighborTop = up.GetPath();
+			card.FocusNeighborBottom = down.GetPath();
+		}
+
+		for (int i = 0; i < playerActions.Count; i++)
+		{
+			Control action = playerActions[i];
+			int slotIndex = Math.Min(i, Math.Max(_holders.Count, _rerollButtons.Count) - 1);
+			Control up = slotIndex >= 0
+				&& slotIndex < _rerollButtons.Count
+				&& CanReceiveFocus(_rerollButtons[slotIndex])
+				? _rerollButtons[slotIndex]
+				: slotIndex >= 0
+					&& slotIndex < _holders.Count
+					&& CanReceiveFocus(_holders[slotIndex])
+					? _holders[slotIndex]
+					: action;
+			action.FocusNeighborTop = up.GetPath();
+			action.FocusNeighborBottom = action.GetPath();
+		}
+
+		for (int i = 0; i < _rerollButtons.Count; i++)
+		{
+			Button reroll = _rerollButtons[i];
+			if (!CanReceiveFocus(reroll))
+			{
+				continue;
+			}
+
+			Control card = _holders[Math.Min(i, _holders.Count - 1)];
+			reroll.FocusNeighborTop = card.GetPath();
+			Control down = playerActions.Count > 0
+				? playerActions[Math.Min(i, playerActions.Count - 1)]
+				: reroll;
+			reroll.FocusNeighborBottom = down.GetPath();
+		}
+
+		for (int i = 0; i < enemyActions.Count; i++)
+		{
+			Control action = enemyActions[i];
+			Control down = primaryRow.Count > 0
+				? primaryRow[Math.Min(i, primaryRow.Count - 1)]
+				: action;
+			action.FocusNeighborTop = action.GetPath();
+			action.FocusNeighborBottom = down.GetPath();
+		}
+	}
+
+	private static void ConfigureHorizontalNeighbors(IReadOnlyList<Control> controls)
+	{
+		for (int i = 0; i < controls.Count; i++)
+		{
+			Control current = controls[i];
+			current.FocusNeighborLeft = controls[Math.Max(0, i - 1)].GetPath();
+			current.FocusNeighborRight = controls[Math.Min(controls.Count - 1, i + 1)].GetPath();
+		}
+	}
+
+	private static bool CanReceiveFocus(Control control)
+	{
+		return GodotObject.IsInstanceValid(control)
+			&& control.IsInsideTree()
+			&& control.Visible
+			&& control.FocusMode != FocusModeEnum.None
+			&& (control is not BaseButton button || !button.Disabled);
+	}
+
+	private void RestorePlayerRerollFocus(int slotIndex)
+	{
+		RestoreFocusDeferred(
+			slotIndex >= 0 && slotIndex < _rerollButtons.Count && CanReceiveFocus(_rerollButtons[slotIndex])
+				? _rerollButtons[slotIndex]
+				: GetHolderForSlot(slotIndex));
+	}
+
+	private void RestoreEnemyRerollFocus(int slotIndex)
+	{
+		RestoreFocusDeferred(GetFocusableButton(_enemyHexRerollButtons, slotIndex) ?? GetHolderForSlot(slotIndex));
+	}
+
+	private void RestoreEnemyRemoveFocus(int slotIndex)
+	{
+		RestoreFocusDeferred(GetFocusableButton(_enemyHexRemoveButtons, slotIndex) ?? GetHolderForSlot(slotIndex));
+	}
+
+	private static Control? GetFocusableButton(IReadOnlyList<Button> buttons, int index)
+	{
+		return index >= 0 && index < buttons.Count && CanReceiveFocus(buttons[index])
+			? buttons[index]
+			: null;
+	}
+
+	private Control? GetHolderForSlot(int slotIndex)
+	{
+		return _holders.Count == 0
+			? _enemyOnlyConfirm
+			: _holders[Math.Clamp(slotIndex, 0, _holders.Count - 1)];
+	}
+
+	private void RestoreFocusDeferred(Control? target)
+	{
+		if (!HextechControllerInput.IsDirectionalNavigation || target == null)
+		{
+			return;
+		}
+
+		Callable.From(() =>
+		{
+			if (!_closed && CanReceiveFocus(target))
+			{
+				target.GrabFocus();
+			}
+		}).CallDeferred();
+	}
+}

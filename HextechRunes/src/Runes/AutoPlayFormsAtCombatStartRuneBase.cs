@@ -1,0 +1,96 @@
+namespace HextechRunes;
+
+/// <summary>
+/// 在持有者本场首次回合开始后自动打出抽牌堆、手牌和弃牌堆中的目标形态牌。
+/// 牌堆与出牌管线此时已就绪；每场一次标志防止额外回合重复触发。
+/// 满足合并条件时由代表牌派发一次出牌事件，其余牌汇总效果；不满足时逐张打出并分别派发事件。
+/// 获得时的补卡行为由 <see cref="CardUpgradeRuneBase{TCard}"/> 提供。
+/// </summary>
+public abstract class AutoPlayFormsAtCombatStartRuneBase<TCard> : CardUpgradeRuneBase<TCard>
+	where TCard : CardModel
+{
+	private bool _startedThisCombat;
+
+	public override Task BeforeCombatStart()
+	{
+		_startedThisCombat = false;
+		return Task.CompletedTask;
+	}
+
+	public override Task AfterCombatEnd(CombatRoom room)
+	{
+		_startedThisCombat = false;
+		return Task.CompletedTask;
+	}
+
+	// 泛型模型类的钩子重写只转发，不直接用 TCard:第三方模组(如 WhoCarried)会批量给所有模型的
+	// 回合钩子打 Harmony 补丁,而引用类型实参的泛型实例共享同一份机器码,补丁生成的替换体会把
+	// 首个被补实例的 TCard 写死给全部实例——五个形态符文因此只认同一种形态牌,装了该模组的一端
+	// 开局不打出、联机首回合分叉。实例方法从 this 取泛型上下文,不受影响。
+	public override Task AfterPlayerTurnStartLate(PlayerChoiceContext choiceContext, Player player)
+	{
+		return PlayFormsOnFirstPlayerTurnAsync(choiceContext, player);
+	}
+
+	private async Task PlayFormsOnFirstPlayerTurnAsync(PlayerChoiceContext choiceContext, Player player)
+	{
+		if (_startedThisCombat
+			|| player != Owner
+			|| Owner.Creature.IsDead
+			|| !IsAvailableForCharacter(Owner))
+		{
+			return;
+		}
+
+		_startedThisCombat = true;
+
+		// "你所有的 XX 形态":战斗牌堆(抽牌/手牌/弃牌)里的全部,含引魂/固有等把牌送进
+		// 非常规起始位置的情况;消耗堆与已移除的不算。
+		List<TCard> cards = Owner.PlayerCombatState!.AllCards
+			.OfType<TCard>()
+			.Where(card => card.Owner == Owner
+				&& card.Pile?.Type is PileType.Draw or PileType.Hand or PileType.Discard)
+			.ToList();
+		if (cards.Count == 0)
+		{
+			return;
+		}
+
+		Flash();
+		// 整批从进场动画起共用展开布局;安全场景只结算一次合计 Power,兼容场景仍走
+		// 原版逐张路径。虚空形态的 EndTurn 在同一确定性作用域内压掉,不吃掉首回合。
+		using (HextechFormAutoPlayHooks.BeginCardPlayBatch(cards))
+		using (HextechFormAutoPlayHooks.BeginEndTurnSuppression())
+		{
+			IReadOnlyList<CardPileAddResult> moveResults = await CardPileCmd.Add(
+				cards,
+				PileType.Play,
+				CardPilePosition.Bottom);
+			List<CardModel> cardsInPlay = moveResults
+				.Where(result => result.success && result.cardAdded.Pile?.Type == PileType.Play)
+				.Select(result => result.cardAdded)
+				.ToList();
+
+			await HextechFormAutoPlayHooks.PlayCardBatchVfx(cardsInPlay);
+
+			if (await HextechFormAutoPlayHooks.TryPlayCombinedFinalEffect(choiceContext, cardsInPlay))
+			{
+				return;
+			}
+
+			foreach (CardModel card in cardsInPlay)
+			{
+				if (card.Pile?.Type != PileType.Play)
+				{
+					continue;
+				}
+
+				await HextechAutoPlayHelper.AutoPlayOrMoveToResultPile(
+					choiceContext,
+					card,
+					target: null,
+					skipCardPileVisuals: true);
+			}
+		}
+	}
+}

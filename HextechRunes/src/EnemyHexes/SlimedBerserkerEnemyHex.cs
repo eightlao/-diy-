@@ -1,0 +1,30 @@
+namespace HextechRunes;
+
+internal sealed class SlimedBerserkerEnemyHex : HextechEnemyHexEffect
+{
+	internal override MonsterHexKind Kind => MonsterHexKind.SlimedBerserker;
+
+	internal override async Task BeforePlayerSideTurnStart(HextechEnemyHexContext context, HextechCombatState combatState, IReadOnlyList<Creature> players)
+	{
+		// "战斗开始时":首个玩家回合开始只发生一次,牌堆此时已就绪。
+		if (combatState.RoundNumber != 1
+			|| !context.TryConsumeOncePerRound(Kind, combatState))
+		{
+			return;
+		}
+
+		int count = context.TierValue(Kind, 5, 10, 15);
+		foreach (Player player in HextechEnemyHexContext.GetAlivePlayersByNetId(players))
+		{
+			for (int i = 0; i < count; i++)
+			{
+				CardModel slimed = combatState.CreateCard<Slimed>(player);
+				await HextechCardGeneration.AddGeneratedCardToCombat(
+					slimed,
+					PileType.Discard,
+					addedByPlayer: false,
+					CardPilePosition.Top);
+			}
+		}
+	}
+}

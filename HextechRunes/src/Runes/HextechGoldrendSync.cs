@@ -1,0 +1,214 @@
+using MegaCrit.Sts2.Core.Entities.Gold;
+
+namespace HextechRunes;
+
+internal static class HextechGoldrendSync
+{
+	private const int GoldrendStealAmount = 20;
+
+	private static readonly Dictionary<ulong, LocalGoldLossTransaction> PendingLocalCombatGoldLosses = new();
+	private static RunState? _trackedRunState;
+
+	public static void ResetForRun(RunState runState)
+	{
+		LogDiscardedTransactions("run reset");
+		PendingLocalCombatGoldLosses.Clear();
+		_trackedRunState = runState;
+	}
+
+	public static void BeginCombat(RunState runState)
+	{
+		if (ReferenceEquals(_trackedRunState, runState))
+		{
+			return;
+		}
+
+		LogDiscardedTransactions("combat entered with a different run");
+		PendingLocalCombatGoldLosses.Clear();
+		_trackedRunState = runState;
+	}
+
+	public static void ClearRun(RunState? runState)
+	{
+		if (runState != null
+			&& _trackedRunState != null
+			&& !ReferenceEquals(_trackedRunState, runState))
+		{
+			return;
+		}
+
+		LogDiscardedTransactions("run ended");
+		PendingLocalCombatGoldLosses.Clear();
+		_trackedRunState = null;
+	}
+
+	public static async Task HandleEnemyGoldrendHit(Player targetPlayer)
+	{
+		NetGameType gameType = RunManager.Instance.NetService.Type;
+		if (HextechPlayerContextHelper.IsSinglePlayerFlow(gameType))
+		{
+			int singlePlayerAmount = Math.Min(GoldrendStealAmount, Math.Max(0, targetPlayer.Gold));
+			if (singlePlayerAmount > 0)
+			{
+				await PlayerCmd.LoseGold(singlePlayerAmount, targetPlayer, GoldLossType.Lost);
+			}
+
+			return;
+		}
+
+		if (gameType is not (NetGameType.Host or NetGameType.Client))
+		{
+			return;
+		}
+
+		if (targetPlayer.NetId == RunManager.Instance.NetService.NetId)
+		{
+			TrackPendingLocalGoldLoss(targetPlayer);
+		}
+	}
+
+	// 唯一调用点是 Mayhem 的 AfterCombatEnd，每场战斗顺序调用一次，不会重入。
+	public static async Task ApplyPendingCombatGoldLosses(RunState runState)
+	{
+		if (PendingLocalCombatGoldLosses.Count == 0)
+		{
+			return;
+		}
+
+		if (!ReferenceEquals(_trackedRunState, runState))
+		{
+			HextechLog.Error("Goldrend", "[DESYNC-RISK] Refusing to apply transactions outside their tracked run.");
+			return;
+		}
+
+		foreach (ulong targetNetId in PendingLocalCombatGoldLosses.Keys.ToArray())
+		{
+			if (!PendingLocalCombatGoldLosses.TryGetValue(targetNetId, out LocalGoldLossTransaction? transaction))
+			{
+				continue;
+			}
+
+			Player? targetPlayer = runState.Players.FirstOrDefault(player => player.NetId == targetNetId);
+			if (targetPlayer == null || targetPlayer.NetId != RunManager.Instance.NetService.NetId)
+			{
+				HextechLog.Error(
+					"Goldrend", $"[DESYNC-RISK] Retaining transaction for unavailable local player "
+					+ $"netId={targetNetId} pending={transaction.PendingAmount} localApplied={transaction.LocalAppliedAmount}.");
+				continue;
+			}
+
+			if (!HextechPlayerContextHelper.IsMultiplayerConnected())
+			{
+				HextechLog.Warn(
+					"Goldrend", $"[DESYNC-RISK] Retaining transaction while multiplayer is disconnected "
+					+ $"netId={targetNetId} pending={transaction.PendingAmount} localApplied={transaction.LocalAppliedAmount}.");
+				continue;
+			}
+
+			if (transaction.LocalAppliedAmount > 0 && !TryBroadcastAppliedGoldLoss(targetNetId, transaction))
+			{
+				continue;
+			}
+
+			int pendingAmount = transaction.PendingAmount;
+			transaction.PendingAmount = 0;
+			int amount = Math.Min(pendingAmount, Math.Max(0, targetPlayer.Gold));
+			if (amount > 0)
+			{
+				try
+				{
+					await PlayerCmd.LoseGold(amount, targetPlayer, GoldLossType.Lost);
+					transaction.LocalAppliedAmount += amount;
+				}
+				catch
+				{
+					transaction.PendingAmount += pendingAmount;
+					throw;
+				}
+			}
+
+			if (transaction.LocalAppliedAmount > 0)
+			{
+				_ = TryBroadcastAppliedGoldLoss(targetNetId, transaction);
+			}
+
+			if (transaction.PendingAmount == 0 && transaction.LocalAppliedAmount == 0)
+			{
+				PendingLocalCombatGoldLosses.Remove(targetNetId);
+			}
+		}
+	}
+
+	private static void TrackPendingLocalGoldLoss(Player targetPlayer)
+	{
+		if (targetPlayer.RunState is not RunState runState)
+		{
+			return;
+		}
+
+		BeginCombat(runState);
+		if (!PendingLocalCombatGoldLosses.TryGetValue(targetPlayer.NetId, out LocalGoldLossTransaction? transaction))
+		{
+			transaction = new LocalGoldLossTransaction();
+			PendingLocalCombatGoldLosses[targetPlayer.NetId] = transaction;
+		}
+
+		int alreadyPending = transaction.PendingAmount;
+		int remainingGold = Math.Max(0, targetPlayer.Gold - alreadyPending);
+		int amount = Math.Min(GoldrendStealAmount, remainingGold);
+		if (amount <= 0)
+		{
+			return;
+		}
+
+		transaction.PendingAmount = alreadyPending + amount;
+	}
+
+	private static bool TryBroadcastAppliedGoldLoss(ulong targetNetId, LocalGoldLossTransaction transaction)
+	{
+		if (!HextechPlayerContextHelper.IsMultiplayerConnected())
+		{
+			HextechLog.Warn(
+				"Goldrend", $"[DESYNC-RISK] Retaining locally applied transaction before broadcast "
+				+ $"because multiplayer is disconnected netId={targetNetId} amount={transaction.LocalAppliedAmount}.");
+			return false;
+		}
+
+		int amount = transaction.LocalAppliedAmount;
+		try
+		{
+			RunManager.Instance.RewardSynchronizer.SyncLocalGoldLost(amount);
+			// 原版接口没有 ack；正常返回只表示本地发送调用已被接受，不能证明远端已经应用。
+			transaction.LocalAppliedAmount -= amount;
+			return true;
+		}
+		catch (Exception ex)
+		{
+			HextechLog.Error(
+				"Goldrend", $"[DESYNC-RISK] Gold loss delivery is unconfirmed; "
+				+ $"retaining locally applied transaction netId={targetNetId} amount={amount}: {ex}");
+			return false;
+		}
+	}
+
+	private static void LogDiscardedTransactions(string reason)
+	{
+		int pending = PendingLocalCombatGoldLosses.Values.Sum(static transaction => transaction.PendingAmount);
+		int localApplied = PendingLocalCombatGoldLosses.Values.Sum(static transaction => transaction.LocalAppliedAmount);
+		if (pending == 0 && localApplied == 0)
+		{
+			return;
+		}
+
+		HextechLog.Warn(
+			"Goldrend", $"[DESYNC-RISK] Clearing unresolved run-scoped transactions "
+			+ $"reason={reason} pending={pending} localApplied={localApplied}.");
+	}
+
+	private sealed class LocalGoldLossTransaction
+	{
+		public int PendingAmount { get; set; }
+
+		public int LocalAppliedAmount { get; set; }
+	}
+}

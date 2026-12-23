@@ -1,0 +1,24 @@
+namespace HextechRunes;
+
+internal sealed partial class HextechMayhemModifier
+{
+	public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
+	{
+		CombatRoom? combatRoom = RunState.CurrentRoom as CombatRoom;
+		IReadOnlyList<Creature> participantList = participants.ToList();
+
+		await HextechEnemyHexDispatcher.ForEachActive(
+			this,
+			participantList,
+			(effect, context) => effect.BeforeTurnEnd(context, choiceContext, side, combatRoom));
+
+		if (side == CombatSide.Player)
+		{
+			CombatTracking.PreparePlayerSideTurnEnd();
+			if (combatRoom != null)
+			{
+				RefreshPlayerAttackCostDoublingPreviews(HextechCombatCreatureHelper.GetAlivePlayerSideCreatures(combatRoom.CombatState));
+			}
+		}
+	}
+}

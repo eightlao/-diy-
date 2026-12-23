@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>HextechRunes.Tests</AssemblyName>
+    <RootNamespace>HextechRunes.Tests</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <HextechSts2Target Condition="'$(HextechSts2Target)' == ''">0.111.0</HextechSts2Target>
+    <!-- 版本符号、未知目标拦截、引用目录与 sts2/GodotSharp/0Harmony 引用见仓库根 Directory.Build.targets。 -->
+    <!-- 测试自身也需要版本符号(如 STS2_113_OR_NEWER 专属测试);测试宿主要把游戏程序集复制到输出。 -->
+    <HextechUsesVariantTargets>true</HextechUsesVariantTargets>
+    <HextechVariantTarget>$(HextechSts2Target)</HextechVariantTarget>
+    <HextechGameRefsPrivate>true</HextechGameRefsPrivate>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/HextechRunes.csproj" />
+    <ProjectReference Include="../../loader/HextechRunes.Loader.csproj" />
+    <ProjectReference Include="../../../HextechRunesSponsorPack/src/HextechRunesSponsorPack.csproj"
+                      AdditionalProperties="HextechSts2Target=$(HextechSts2Target);GameDataDir=$(GameDataDir)" />
+    <ProjectReference Include="../../../HextechRunesSponsorPack/loader/HextechRunesSponsorPack.Loader.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="saved_property_manifest.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="sponsor_saved_property_manifest.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="static_state_manifest.$(HextechSts2Target).txt" Condition="Exists('$(MSBuildThisFileDirectory)static_state_manifest.$(HextechSts2Target).txt')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="patch_manifest.$(HextechSts2Target).txt" Condition="Exists('$(MSBuildThisFileDirectory)patch_manifest.$(HextechSts2Target).txt')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 0.109 起游戏用 XxHash32 计算 net-id 表哈希,测试进程需要能加载它。 -->
+    <Reference Include="System.IO.Hashing" Condition="Exists('$(GameDataDir)/System.IO.Hashing.dll')">
+      <HintPath>$(GameDataDir)/System.IO.Hashing.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <!-- 0.110 起 sts2.dll 的模块初始化器直接引用 Sentry.Godot；测试宿主必须带齐这两项运行时依赖。 -->
+    <Reference Include="Sentry.Godot" Condition="Exists('$(GameDataDir)/Sentry.Godot.dll')">
+      <HintPath>$(GameDataDir)/Sentry.Godot.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Sentry" Condition="Exists('$(GameDataDir)/Sentry.dll')">
+      <HintPath>$(GameDataDir)/Sentry.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

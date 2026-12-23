@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>HextechRunesrzdiy180</AssemblyName>
+    <RootNamespace>HextechRunesrzdiy180</RootNamespace>
+    <Version>0.10.6</Version>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <HextechSts2Target Condition="'$(HextechSts2Target)' == ''">0.115.0</HextechSts2Target>
+    <HextechUsesVariantTargets>true</HextechUsesVariantTargets>
+    <HextechVariantTarget>$(HextechSts2Target)</HextechVariantTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../HextechRunes/src/HextechRunes.csproj" Private="false" ReferenceOutputAssembly="true"
+                      AdditionalProperties="HextechSts2Target=$(HextechSts2Target);GameDataDir=$(GameDataDir)" />
+  </ItemGroup>
+</Project>

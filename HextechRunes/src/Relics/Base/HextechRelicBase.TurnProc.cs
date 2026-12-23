@@ -1,0 +1,147 @@
+using Godot;
+
+namespace HextechRunes;
+
+public abstract partial class HextechRelicBase
+{
+	// 原版这三个非虚方法直接同步调用本机 UI 订阅者。闪光会加载场景和图标，
+	// 计数刷新会访问节点；只隔离这些表现回调，不包裹调用方的状态修改或命令链。
+	// 保留成功路径的事件时机，避免为数百个内容改写异步结算顺序。
+	public new void Flash()
+	{
+		try
+		{
+			base.Flash();
+		}
+		catch (Exception ex)
+		{
+			HextechLog.Warn("RelicVisual", $"Flash failed for {GetType().Name}: {ex.Message}");
+		}
+	}
+
+	public new void Flash(IEnumerable<Creature> targets)
+	{
+		try
+		{
+			base.Flash(targets);
+		}
+		catch (Exception ex)
+		{
+			HextechLog.Warn("RelicVisual", $"Target flash failed for {GetType().Name}: {ex.Message}");
+		}
+	}
+
+	protected new void InvokeDisplayAmountChanged()
+	{
+		try
+		{
+			base.InvokeDisplayAmountChanged();
+		}
+		catch (Exception ex)
+		{
+			HextechLog.Warn("RelicVisual", $"Counter refresh failed for {GetType().Name}: {ex.Message}");
+		}
+	}
+
+	private HextechCombatState? _turnScopedCombatState;
+	private int _turnScopedTurnNumber = -1;
+
+	// "每回合 N 次"按持有者自己的回合计：原版 TurnNumber 在该玩家开始新回合（含额外回合）时递增，
+	// 队友的额外回合不变。单机联机都按这个口径在遗物实例上计数。
+	protected void EnsureTurnScopedStateCurrent(Action resetState)
+	{
+		HextechCombatState? combatState = Owner?.Creature.CombatState;
+		if (combatState == null)
+		{
+			resetState();
+			_turnScopedCombatState = null;
+			_turnScopedTurnNumber = -1;
+			return;
+		}
+
+		if (!ReferenceEquals(_turnScopedCombatState, combatState)
+			|| _turnScopedTurnNumber != GetOwnerTurnNumber(combatState))
+		{
+			resetState();
+			UpdateTurnScopedStateIdentity(combatState);
+		}
+	}
+
+	protected void UpdateTurnScopedStateIdentity(HextechCombatState? combatState = null)
+	{
+		combatState ??= Owner?.Creature.CombatState;
+		_turnScopedCombatState = combatState;
+		_turnScopedTurnNumber = combatState == null ? -1 : GetOwnerTurnNumber(combatState);
+	}
+
+	private int GetOwnerTurnNumber(HextechCombatState combatState)
+	{
+		return Owner?.PlayerCombatState?.TurnNumber ?? combatState.RoundNumber;
+	}
+
+	protected bool ShouldUseNetworkCombatHistory()
+	{
+		return IsNetworkMultiplayer()
+			&& CombatManager.Instance?.IsInProgress == true
+			&& Owner != null;
+	}
+
+	// 每回合/每场计数一律记在持有这件遗物的实例上，单机联机同一套逻辑。
+	// 不记在 Mayhem Modifier 上：Modifier 上的状态不参与原版联机校验，也不跟遗物实例绑定，两端漏记会悄悄分叉。
+	// 遗物自己的字段由各端同一组钩子推进，清零时机由调用方在战斗/回合边界决定。
+	protected bool HasTurnProcReachedLimit(int localCount, int maxPerTurn)
+	{
+		return localCount >= maxPerTurn;
+	}
+
+	protected bool HasTurnProcTriggered(bool localTriggered)
+	{
+		return HasTurnProcReachedLimit(localTriggered ? 1 : 0, 1);
+	}
+
+	protected bool TryConsumeTurnProc(ref int localCount, int maxPerTurn)
+	{
+		if (maxPerTurn <= 0 || localCount >= maxPerTurn)
+		{
+			return false;
+		}
+
+		localCount++;
+		UpdateTurnScopedStateIdentity();
+		InvokeDisplayAmountChanged();
+		return true;
+	}
+
+	protected bool TryConsumeTurnProc(ref bool localTriggered)
+	{
+		int localCount = localTriggered ? 1 : 0;
+		if (!TryConsumeTurnProc(ref localCount, 1))
+		{
+			return false;
+		}
+
+		localTriggered = true;
+		return true;
+	}
+
+	// 取当前序号并推进。ModifyCardPlayCount 等引擎可能针对同一次出牌重复调用的钩子只读计数字段、不消费;
+	// 消费必须放在每次真实出牌只触发一次的钩子里调用本方法,
+	// 否则各端序号推进次数不一致会导致稳定随机结果分叉。
+	protected int ConsumeCombatProcOrdinal(ref int localCount)
+	{
+		return localCount++;
+	}
+
+	protected void FlashDeferred(IEnumerable<Creature>? targets = null)
+	{
+		try
+		{
+			Creature[] targetArray = targets?.ToArray() ?? Array.Empty<Creature>();
+			Callable.From(() => Flash(targetArray)).CallDeferred();
+		}
+		catch (Exception ex)
+		{
+			HextechLog.Warn("RelicVisual", $"Deferred flash failed for {GetType().Name}: {ex.Message}");
+		}
+	}
+}

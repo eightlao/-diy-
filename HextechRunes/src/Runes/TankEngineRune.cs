@@ -1,0 +1,82 @@
+namespace HextechRunes;
+
+public sealed class TankEngineRune : HextechSharedCombatVictoryRuneBase, IHextechMaxHpScalingRune
+{
+	private const decimal HpGainPercentValue = 0.06m;
+	private const decimal MaxHpGainDisplayPercentValue = HpGainPercentValue * 100m;
+
+	private int _baseMaxHp;
+	private int _stacks;
+
+	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
+	public int SavedBaseMaxHp
+	{
+		get => _baseMaxHp;
+		set => _baseMaxHp = Math.Max(0, value);
+	}
+
+	public int BaseMaxHp
+	{
+		get => _baseMaxHp;
+		set => _baseMaxHp = Math.Max(1, value);
+	}
+
+	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
+	public int SavedStacks
+	{
+		get => _stacks;
+		set
+		{
+			_stacks = Math.Max(0, value);
+			InvokeDisplayAmountChanged();
+		}
+	}
+
+	public override bool ShowCounter => true;
+
+	public override int DisplayAmount => _stacks;
+
+	protected override IEnumerable<DynamicVar> CanonicalVars =>
+	[
+		new DynamicVar("HpGainPercent", HpGainPercentValue),
+		new DynamicVar("ScalePercent", 6m),
+		new DynamicVar("MaxHpGainDisplayPercent", MaxHpGainDisplayPercentValue)
+	];
+
+	public decimal MaxHpScale => 1m + _stacks * DynamicVars["HpGainPercent"].BaseValue;
+
+	internal float BodyScaleDelta => _stacks * (float)(DynamicVars["ScalePercent"].BaseValue / 100m);
+
+	public override Task AfterObtained()
+	{
+		Grow();
+		return Task.CompletedTask;
+	}
+
+	public override Task AfterRoomEntered(AbstractRoom room)
+	{
+		HextechMaxHpScaling.EnsureScaledBaseInitialized(Owner);
+
+		Grow();
+		return Task.CompletedTask;
+	}
+
+	public override async Task ApplySharedCombatVictory(CombatRoom room)
+	{
+		if (Owner.Creature.IsDead)
+		{
+			return;
+		}
+
+		HextechMaxHpScaling.EnsureScaledBaseInitialized(Owner, this);
+		SavedStacks++;
+		Flash(Array.Empty<Creature>());
+		await HextechMaxHpScaling.ReapplyScale(Owner);
+		Grow();
+	}
+
+	private void Grow()
+	{
+		HextechPlayerBodyScaleHelper.Update(Owner);
+	}
+}

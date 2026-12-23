@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>HextechRunes</AssemblyName>
+    <RootNamespace>HextechRunes</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <HextechSts2Target Condition="'$(HextechSts2Target)' == ''">0.111.0</HextechSts2Target>
+    <!-- 版本符号、未知目标拦截、游戏引用目录与 sts2/GodotSharp/0Harmony 引用见仓库根 Directory.Build.targets。 -->
+    <HextechUsesVariantTargets>true</HextechUsesVariantTargets>
+    <HextechVariantTarget>$(HextechSts2Target)</HextechVariantTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="HextechCompatibilityTarget" Value="$(HextechSts2Target)" />
+  </ItemGroup>
+
+  <!-- 原版拷贝守卫的冻结 IL 表(按变体);缺表则守卫在运行时跳过。生成方式见 HextechVanillaCopyGuard。 -->
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)../tests/vanilla_copy_guard.$(HextechSts2Target).txt')">
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../tests/vanilla_copy_guard.$(HextechSts2Target).txt" LogicalName="vanilla_copy_guard.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Steamworks.NET">
+      <HintPath>$(GameDataDir)/Steamworks.NET.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

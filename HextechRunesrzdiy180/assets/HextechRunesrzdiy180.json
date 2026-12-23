@@ -1,0 +1,17 @@
+{
+  "id": "HextechRunesrzdiy180",
+  "name": "海克斯大乱斗：rzdiy180 拓展包（180海克斯） / ARAM: Mayhem: rzdiy180 Expansion Pack",
+  "author": "Natsuki",
+  "description": "独立拓展包（mod id: HextechRunesrzdiy180）：31 个重制海克斯 + 136 条玩家新批次 + 13 条敌方新批次，合计 180 条。只需官方 HextechRunes 0.11.0（0.115.0）。\nStandalone expansion for ARAM: Mayhem (HextechRunes 0.11.0, 0.115.0): 31 remixed hexes + 136 new player hexes + 13 new enemy hexes = 180 total.",
+  "version": "0.11.0",
+  "min_game_version": "0.115.0",
+  "has_pck": true,
+  "has_dll": true,
+  "affects_gameplay": true,
+  "dependencies": [
+    {
+      "id": "HextechRunes",
+      "min_version": "0.11.0"
+    }
+  ]
+}
