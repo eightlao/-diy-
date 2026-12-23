@@ -423,7 +423,7 @@
   "RZDIY_HEX118_RUNE.description": "ターン開始時、追加で[blue]1[/blue]エナジーを得る。敵の行動予定が見えなくなる。",
   "RZDIY_HEX118_RUNE.flavor": "丸天井の下、暗がりの殺意は影の半分しか見せない。",
   "RZDIY_HEX119_RUNE.title": "背水の陣",
-  "RZDIY_HEX119_RUNE.description": "戦闘開始時、[gold]背水の陣[/gold]を得る。ターン開始時、[gold]ブロック[/gold]をすべて失う。ターン終了時、[blue]40[/blue][gold]ブロック[/gold]を得る。",
+  "RZDIY_HEX119_RUNE.description": "戦闘開始時、[gold]背水の陣[/gold]を得る。ターン開始時、[gold]ブロック[/gold]をすべて失う。ターン終了時、[blue]30[/blue][gold]ブロック[/gold]を得る。",
   "RZDIY_HEX119_RUNE.flavor": "退路を賭けた者だけが、賽の落ちる音を聞くに値する。",
   "RZDIY_HEX122_RUNE.title": "パズルキューブ",
   "RZDIY_HEX122_RUNE.description": "取得時、[gold]永劫[/gold]を持つコモン、アンコモン、レアのランダムなカードをそれぞれ[blue]1[/blue]枚[gold]デッキ[/gold]に追加する。戦闘終了後、それらを同じレアリティのランダムなカードに[gold]変化[/gold]させる。ターン開始時、追加で[blue]1[/blue]エナジーを得る。",

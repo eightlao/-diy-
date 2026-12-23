@@ -423,7 +423,7 @@
   "RZDIY_HEX118_RUNE.description": "매 턴 시작 시, 에너지를 추가로 [blue]1[/blue] 얻습니다. 더 이상 적의 의도를 볼 수 없습니다.",
   "RZDIY_HEX118_RUNE.flavor": "둥근 천장 아래, 어둠 속의 살의는 그림자를 반만 드러낸다.",
   "RZDIY_HEX119_RUNE.title": "포석",
-  "RZDIY_HEX119_RUNE.description": "매 전투 시작 시, [gold]포석[/gold]을 얻습니다. 내 턴 시작 시, [gold]방어도[/gold]를 모두 잃습니다. 내 턴 종료 시, [gold]방어도[/gold]를 [blue]40[/blue] 얻습니다.",
+  "RZDIY_HEX119_RUNE.description": "매 전투 시작 시, [gold]포석[/gold]을 얻습니다. 내 턴 시작 시, [gold]방어도[/gold]를 모두 잃습니다. 내 턴 종료 시, [gold]방어도[/gold]를 [blue]30[/blue] 얻습니다.",
   "RZDIY_HEX119_RUNE.flavor": "물러설 길까지 판돈으로 건 자만이 주사위 소리를 들을 자격이 있다.",
   "RZDIY_HEX122_RUNE.title": "퍼즐 큐브",
   "RZDIY_HEX122_RUNE.description": "획득 시, [gold]덱[/gold]에 [gold]영구[/gold]를 가진 무작위 일반, 고급, 희귀 카드를 각각 [blue]1[/blue]장씩 추가합니다. 매 전투가 끝난 후, 그 카드들을 희귀도가 같은 무작위 카드로 [gold]변화[/gold]시킵니다. 매 턴 시작 시, 에너지를 추가로 [blue]1[/blue] 얻습니다.",

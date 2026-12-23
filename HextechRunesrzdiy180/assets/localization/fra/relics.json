@@ -423,7 +423,7 @@
   "RZDIY_HEX118_RUNE.description": "Gagnez [blue]1[/blue] d'Énergie supplémentaire au début de chaque tour. Vous ne pouvez plus voir les Intentions des ennemis.",
   "RZDIY_HEX118_RUNE.flavor": "Sous le dôme, l'intention de tuer ne laisse voir que la moitié de son ombre.",
   "RZDIY_HEX119_RUNE.title": "La grande manœuvre",
-  "RZDIY_HEX119_RUNE.description": "Au début de chaque combat, gagnez [gold]La manœuvre[/gold]. Au début de votre tour, perdez TOUTE votre [gold]Armure[/gold]. À la fin de votre tour, gagnez [blue]40[/blue] d'[gold]Armure[/gold].",
+  "RZDIY_HEX119_RUNE.description": "Au début de chaque combat, gagnez [gold]La manœuvre[/gold]. Au début de votre tour, perdez TOUTE votre [gold]Armure[/gold]. À la fin de votre tour, gagnez [blue]30[/blue] d'[gold]Armure[/gold].",
   "RZDIY_HEX119_RUNE.flavor": "Qui n'a pas misé sa retraite ne mérite pas d'entendre les dés retomber.",
   "RZDIY_HEX122_RUNE.title": "Cube casse-tête",
   "RZDIY_HEX122_RUNE.description": "Lorsque vous obtenez cette relique, ajoutez à votre [gold]Deck[/gold] [blue]1[/blue] carte aléatoire de chaque rareté (Commune, Inhabituelle et Rare) avec [gold]Éternel[/gold]. Après chaque combat, [gold]Transformez[/gold]-les en cartes aléatoires de même rareté. Gagnez [blue]1[/blue] d'Énergie supplémentaire au début de chaque tour.",
