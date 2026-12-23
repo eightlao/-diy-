@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>感染棱柱（通用，黄金，仅联机）：队友每打出一张技能牌，你获得 3 点活力。</summary>
 public sealed class InfectedPrismRune : HextechRelicBase
@@ -32,7 +32,7 @@ public sealed class InfectedPrismRune : HextechRelicBase
 			return;
 		}
 
-		HextechLog.Info("InfectedPrism", $"trigger: owner={Owner.NetId} caster={caster.NetId} card={cardPlay.Card.Id.Entry}");
+		PackLog.Info("InfectedPrism", $"trigger: owner={Owner.NetId} caster={caster.NetId} card={cardPlay.Card.Id.Entry}");
 		Flash();
 		await PowerCmd.Apply<VigorPower>(new BlockingPlayerChoiceContext(), Owner.Creature, VigorPerSkill, Owner.Creature, cardPlay.Card);
 	}

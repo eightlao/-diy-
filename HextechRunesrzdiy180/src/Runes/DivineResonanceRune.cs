@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 神圣共鸣（通用，黄金，仅联机）：你恢复生命值或增加最大生命上限时，每名存活队友获得同等的恢复 / 最大生命提升。
@@ -33,7 +33,7 @@ public sealed class DivineResonanceRune : HextechRelicBase
 			return;
 		}
 
-		HextechLog.Info("RzdiyDivineResonance", $"heal share: source={Owner.NetId} amount={delta} targets={teammates.Count}.");
+		PackLog.Info("RzdiyDivineResonance", $"heal share: source={Owner.NetId} amount={delta} targets={teammates.Count}.");
 		await ShareGuard.RunAsync(async () =>
 		{
 			Flash();
@@ -51,7 +51,7 @@ public sealed class DivineResonanceRune : HextechRelicBase
 				catch (Exception ex)
 				{
 					// 单个目标失败不中断其它队友；记日志定位是否单端异常导致分叉。
-					HextechLog.Warn("RzdiyDivineResonance", $"heal share failed: source={Owner.NetId} target={teammate.CombatId} amount={delta} error={ex.GetType().Name}: {ex.Message}");
+					PackLog.Warn("RzdiyDivineResonance", $"heal share failed: source={Owner.NetId} target={teammate.CombatId} amount={delta} error={ex.GetType().Name}: {ex.Message}");
 				}
 			}
 		});
@@ -85,7 +85,7 @@ public sealed class DivineResonanceRune : HextechRelicBase
 			return;
 		}
 
-		HextechLog.Info("RzdiyDivineResonance", $"maxhp share: source={player.NetId} amount={delta} targets={teammates.Count}.");
+		PackLog.Info("RzdiyDivineResonance", $"maxhp share: source={player.NetId} amount={delta} targets={teammates.Count}.");
 		await ShareGuard.RunAsync(async () =>
 		{
 			rune.Flash();
@@ -102,7 +102,7 @@ public sealed class DivineResonanceRune : HextechRelicBase
 				}
 				catch (Exception ex)
 				{
-					HextechLog.Warn("RzdiyDivineResonance", $"maxhp share failed: source={player.NetId} target={teammate.CombatId} amount={delta} error={ex.GetType().Name}: {ex.Message}");
+					PackLog.Warn("RzdiyDivineResonance", $"maxhp share failed: source={player.NetId} target={teammate.CombatId} amount={delta} error={ex.GetType().Name}: {ex.Message}");
 				}
 			}
 		});
@@ -132,7 +132,7 @@ public sealed class DivineResonanceRune : HextechRelicBase
 	}
 
 	[HarmonyPatch(typeof(CreatureCmd), nameof(CreatureCmd.GainMaxHp), typeof(Creature), typeof(decimal))]
-	[HextechPatch("rune.divine-resonance.gain-max-hp", "神圣共鸣", Rune = typeof(DivineResonanceRune))]
+	[PackPatch("rune.divine-resonance.gain-max-hp", "神圣共鸣", Hexes = [typeof(DivineResonanceRune)])]
 	private static class GainMaxHpPatch
 	{
 		private readonly record struct GainState(int MaxHpBefore, bool Tracked);

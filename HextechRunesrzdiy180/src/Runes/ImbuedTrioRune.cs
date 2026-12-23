@@ -1,7 +1,7 @@
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Models.Enchantments;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 注能!注能!注能!（通用，棱彩）：拾起时，从牌组中选择 3 张可附魔的牌，为其附魔注能。
@@ -43,7 +43,7 @@ public sealed class ImbuedTrioRune : HextechRelicBase
 	// 原版 Imbued 只能附魔技能牌；本海克斯把牌类型限制放开到攻击/能力牌（效果保持不变），
 	// 其余限制（状态/诅咒/任务、牌组里的不可打出牌、已带其他附魔）仍按原版 CanEnchant 的口径判定。
 	[HarmonyPatch(typeof(EnchantmentModel), nameof(EnchantmentModel.CanEnchant))]
-	[HextechPatch("rune.imbued-trio.any-card-type", "注能!注能!注能!", Rune = typeof(ImbuedTrioRune))]
+	[PackPatch("rune.imbued-trio.any-card-type", "注能!注能!注能!", Hexes = [typeof(ImbuedTrioRune)])]
 	private static class ImbuedCanEnchantAnyCardPatch
 	{
 		[HarmonyPostfix]

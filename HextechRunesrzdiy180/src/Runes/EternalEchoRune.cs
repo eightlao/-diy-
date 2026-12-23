@@ -1,6 +1,6 @@
 using MegaCrit.Sts2.Core.Models.Relics;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 永恒回响（通用，棱彩，仅联机）：每当你获得遗物时，每名存活队友获得同名遗物。
@@ -51,7 +51,7 @@ public sealed class EternalEchoRune : HextechRelicBase
 		}
 
 		Type relicType = obtained.GetType();
-		HextechLog.Info("RzdiyEternalEcho", $"echo start: relic={obtained.Id.Entry} source={receiver.NetId} targets={teammates.Count}.");
+		PackLog.Info("RzdiyEternalEcho", $"echo start: relic={obtained.Id.Entry} source={receiver.NetId} targets={teammates.Count}.");
 		await EchoGuard.RunAsync(async () =>
 		{
 			rune.Flash();
@@ -70,7 +70,7 @@ public sealed class EternalEchoRune : HextechRelicBase
 				{
 					// 单目标失败不能中断后面队友的授予（也避免异常只在一端冒泡→命令流分叉）；
 					// 如实记日志，便于从玩家日志定位是否出现两端不一致。
-					HextechLog.Warn("RzdiyEternalEcho", $"echo grant failed: relic={obtained.Id.Entry} source={receiver.NetId} target={teammate.NetId} error={ex.GetType().Name}: {ex.Message}");
+					PackLog.Warn("RzdiyEternalEcho", $"echo grant failed: relic={obtained.Id.Entry} source={receiver.NetId} target={teammate.NetId} error={ex.GetType().Name}: {ex.Message}");
 				}
 			}
 		});
@@ -88,7 +88,7 @@ public sealed class EternalEchoRune : HextechRelicBase
 	}
 
 	[HarmonyPatch(typeof(RelicCmd), nameof(RelicCmd.Obtain), typeof(RelicModel), typeof(Player), typeof(int))]
-	[HextechPatch("rune.eternal-echo.relic-obtain", "永恒回响", Rune = typeof(EternalEchoRune))]
+	[PackPatch("rune.eternal-echo.relic-obtain", "永恒回响", Hexes = [typeof(EternalEchoRune)])]
 	private static class RelicObtainPatch
 	{
 		// 显式排序：Higher priority runs earlier（Harmony 约定）。复视的 reward.relic-obtain postfix

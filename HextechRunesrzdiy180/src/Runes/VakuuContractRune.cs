@@ -1,7 +1,7 @@
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Models.Events;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 瓦库的契约（通用，棱彩，限一层）：瓦库不再作为先古之民出现；每层的先古之民之后额外增加一个瓦库，
@@ -48,7 +48,7 @@ public sealed class VakuuContractRune : HextechRelicBase
 		_allowInjectedVakuu = false;
 		ReplaceFutureVakuuAncients();
 		Flash();
-		HextechLog.Info("VakuuContract", "AfterObtained: armed pending bonus Vakuu for the next event; future Vakuu ancients replaced.");
+		PackLog.Info("VakuuContract", "AfterObtained: armed pending bonus Vakuu for the next event; future Vakuu ancients replaced.");
 		return Task.CompletedTask;
 	}
 
@@ -74,7 +74,7 @@ public sealed class VakuuContractRune : HextechRelicBase
 			}
 			if (candidates.Count == 0)
 			{
-				HextechLog.Warn("VakuuContract", $"No non-Vakuu ancient available for act {actIndex}; cannot replace Vakuu ancient.");
+				PackLog.Warn("VakuuContract", $"No non-Vakuu ancient available for act {actIndex}; cannot replace Vakuu ancient.");
 				continue;
 			}
 
@@ -85,7 +85,7 @@ public sealed class VakuuContractRune : HextechRelicBase
 				.ToHashSet(StringComparer.Ordinal);
 			AncientEventModel replacement = candidates.FirstOrDefault(a => !used.Contains(a.Id.Entry)) ?? candidates[0];
 			act.GetRoomsDebug().Ancient = replacement;
-			HextechLog.Info("VakuuContract", $"Replaced Vakuu ancient slot for act {actIndex} with {replacement.Id.Entry}.");
+			PackLog.Info("VakuuContract", $"Replaced Vakuu ancient slot for act {actIndex} with {replacement.Id.Entry}.");
 		}
 	}
 
@@ -160,7 +160,7 @@ public sealed class VakuuContractRune : HextechRelicBase
 	}
 
 	[HarmonyPatch(typeof(EventOption), nameof(EventOption.Chosen))]
-	[HextechPatch("rune.vakuu-contract.all-options", "瓦库的契约", Rune = typeof(VakuuContractRune))]
+	[PackPatch("rune.vakuu-contract.all-options", "瓦库的契约", Hexes = [typeof(VakuuContractRune)])]
 	private static class VakuuAllOptionsPatch
 	{
 		private sealed class GrantState

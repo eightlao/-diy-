@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 天灾法师（亡灵契约师，棱彩）：每当敌人失去生命时，己方全体队友获得等数值的「召唤」；
@@ -56,7 +56,7 @@ public sealed class CalamityMageRune : HextechRelicBase
 				}
 				catch (Exception ex)
 				{
-					HextechLog.Warn("RzdiyCalamityMage", $"ally summon failed: source={Owner.NetId} target={teammate.NetId} amount={amount} error={ex.GetType().Name}: {ex.Message}");
+					PackLog.Warn("RzdiyCalamityMage", $"ally summon failed: source={Owner.NetId} target={teammate.NetId} amount={amount} error={ex.GetType().Name}: {ex.Message}");
 				}
 			}
 		});

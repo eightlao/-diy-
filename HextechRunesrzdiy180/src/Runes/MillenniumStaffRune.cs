@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 千年锡杖（通用，白银）：战斗开始时，使所有敌人晕眩 1 回合。

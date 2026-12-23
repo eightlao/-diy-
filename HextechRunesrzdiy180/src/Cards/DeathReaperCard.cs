@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 死亡收割（自定义 Token 攻击牌）：2 费，对所有敌人造成 4（升级 5）点伤害，回复等同于未被格挡伤害的生命，消耗。
@@ -7,7 +7,7 @@ namespace HextechRunes;
 public sealed class DeathReaperCard : HextechOwnerPoolTokenCard
 {
 	// 卡面：Slay the Spire 1 铁甲战士「Reaper」官方卡图（Red-Reaper-Art.png，wiki.gg，裁为 250×190）。
-	public override string PortraitPath => HextechAssets.DeathReaperCardPortraitPath;
+	public override string PortraitPath => PackAssets.DeathReaperCardPortraitPath;
 
 	public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 

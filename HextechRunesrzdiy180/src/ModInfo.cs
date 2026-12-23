@@ -1,5 +1,3 @@
-using System.Reflection;
-
 namespace HextechRunesrzdiy180;
 
 internal static class ModInfo

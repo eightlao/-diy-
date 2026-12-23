@@ -1,6 +1,6 @@
 using MegaCrit.Sts2.Core.Models.Relics;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>芝士!（通用，黄金）：获得一个天选芝士；此后每获得 3 个遗物，再获得一个天选芝士（含本效果得到的天选芝士）。</summary>
 public sealed class ChosenCheeseRune : HextechRelicBase
@@ -60,7 +60,7 @@ public sealed class ChosenCheeseRune : HextechRelicBase
 	// 这里包住 RelicCmd.Obtain 的返回任务，在原版获得流程结束后计数；海克斯符文自身不计数，
 	// 但通过本效果得到的天选芝士（ChosenCheese）计 1 个遗物（用户 2026-12-19 要求）。
 	[HarmonyPatch(typeof(RelicCmd), nameof(RelicCmd.Obtain), typeof(RelicModel), typeof(Player), typeof(int))]
-	[HextechPatch("rune.chosen-cheese.relic-obtain", "芝士!", Rune = typeof(ChosenCheeseRune))]
+	[PackPatch("rune.chosen-cheese.relic-obtain", "芝士!", Hexes = [typeof(ChosenCheeseRune)])]
 	private static class RelicObtainPatch
 	{
 		[HarmonyPostfix]

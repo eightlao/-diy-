@@ -1,7 +1,6 @@
 using MegaCrit.Sts2.Core.Map;
-using MegaCrit.Sts2.Core.Runs;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>极速追杀（通用，黄金）：本层地图额外增加两层全是精英的节点；进入精英节点时回复 25% 最大生命。</summary>
 public sealed class RapidHuntRune : HextechRelicBase

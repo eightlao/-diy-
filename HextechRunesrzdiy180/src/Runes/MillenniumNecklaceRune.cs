@@ -1,6 +1,6 @@
 using MegaCrit.Sts2.Core.Models.Potions;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 千年首饰（通用，白银）：战斗胜利后，额外获得一瓶预知之滴。

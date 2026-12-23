@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 冠军腰带（通用，白银）：每当你给予敌人易伤时，再对其施加 1 层虚弱。

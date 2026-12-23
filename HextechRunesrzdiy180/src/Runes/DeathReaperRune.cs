@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>死亡收割（铁甲战士，白银）：拾起时获得一张自定义的「死亡收割」牌。</summary>
 public sealed class DeathReaperRune : HextechRelicBase

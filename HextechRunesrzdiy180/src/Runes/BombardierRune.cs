@@ -1,6 +1,4 @@
-using MegaCrit.Sts2.Core.Models.Powers;
-
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 炸弹人（通用，黄金）：回合结束时，给予 1 层原版「炸弹」buff（TheBombPower：3 回合后对所有敌人造成 40 点伤害）。

@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>彩虹释放（故障机器人，黄金）：受到未被格挡的伤害时，依次生成闪电、冰霜、暗黑充能球。</summary>
 public sealed class RainbowReleaseRune : HextechRelicBase

@@ -1,6 +1,4 @@
-using MegaCrit.Sts2.Core.Saves;
-
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 真.九龙之力 · 九种兽药（0 费、消耗的 Token 技能牌；卡图复用模组既有龙魂卡面）。
@@ -21,7 +19,7 @@ public abstract class NineDragonVetDrugCardBase : HextechOwnerPoolTokenCard
 
 public sealed class QunbolongCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => HextechAssets.QunbolongCardPortraitPath;
+	public override string PortraitPath => PackAssets.QunbolongCardPortraitPath;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<StrengthPower>(3m)];
 
@@ -43,7 +41,7 @@ public sealed class QunbolongCard : NineDragonVetDrugCardBase
 
 public sealed class QunbolongAcetateCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => HextechAssets.QunbolongAcetateCardPortraitPath;
+	public override string PortraitPath => PackAssets.QunbolongAcetateCardPortraitPath;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<StrengthPower>(3m)];
 
@@ -65,7 +63,7 @@ public sealed class QunbolongAcetateCard : NineDragonVetDrugCardBase
 
 public sealed class MetenoloneCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => HextechAssets.MetenoloneCardPortraitPath;
+	public override string PortraitPath => PackAssets.MetenoloneCardPortraitPath;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("TempStrength", 7m)];
 
@@ -87,7 +85,7 @@ public sealed class MetenoloneCard : NineDragonVetDrugCardBase
 
 public sealed class StanozololCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => HextechAssets.StanozololCardPortraitPath;
+	public override string PortraitPath => PackAssets.StanozololCardPortraitPath;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("HealAmount", 5m)];
 
@@ -109,7 +107,7 @@ public sealed class StanozololCard : NineDragonVetDrugCardBase
 
 public sealed class TrestoloneCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => HextechAssets.TrestoloneCardPortraitPath;
+	public override string PortraitPath => PackAssets.TrestoloneCardPortraitPath;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<StrengthPower>(3m)];
 
@@ -131,7 +129,7 @@ public sealed class TrestoloneCard : NineDragonVetDrugCardBase
 
 public sealed class OralMetenoloneCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => HextechAssets.OralMetenoloneCardPortraitPath;
+	public override string PortraitPath => PackAssets.OralMetenoloneCardPortraitPath;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<StrengthPower>(2m)];
 
@@ -153,7 +151,7 @@ public sealed class OralMetenoloneCard : NineDragonVetDrugCardBase
 
 public sealed class OxandroloneCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => HextechAssets.OxandroloneCardPortraitPath;
+	public override string PortraitPath => PackAssets.OxandroloneCardPortraitPath;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("SelfDamage", 3m)];
 
@@ -180,7 +178,7 @@ public sealed class OxandroloneCard : NineDragonVetDrugCardBase
 
 public sealed class OxymetholoneCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => HextechAssets.OxymetholoneCardPortraitPath;
+	public override string PortraitPath => PackAssets.OxymetholoneCardPortraitPath;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("TempStrength", 5m)];
 
@@ -202,7 +200,7 @@ public sealed class OxymetholoneCard : NineDragonVetDrugCardBase
 
 public sealed class WinstrolCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => HextechAssets.WinstrolCardPortraitPath;
+	public override string PortraitPath => PackAssets.WinstrolCardPortraitPath;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("MaxHpLoss", 1m)];
 

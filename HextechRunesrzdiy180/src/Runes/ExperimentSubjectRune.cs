@@ -1,6 +1,6 @@
 using MegaCrit.Sts2.Core.Models.Relics;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 实验体（通用，棱彩）：每经过五个房间获得一个蜥蜴尾巴；每当你触发蜥蜴尾巴时，力量 +3、最大生命值提升 25%。
@@ -67,7 +67,7 @@ public sealed class ExperimentSubjectRune : HextechRelicBase
 	}
 
 	[HarmonyPatch(typeof(LizardTail), nameof(LizardTail.AfterPreventingDeath))]
-	[HextechPatch("rune.experiment-subject.lizard-tail", "实验体", Rune = typeof(ExperimentSubjectRune))]
+	[PackPatch("rune.experiment-subject.lizard-tail", "实验体", Hexes = [typeof(ExperimentSubjectRune)])]
 	private static class LizardTailPatch
 	{
 		[HarmonyPostfix]

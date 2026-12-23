@@ -1,7 +1,7 @@
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 问心无愧（通用，白银）：拾起时，从牌组中选择任意张可变化的牌，将其变化为愧疚。

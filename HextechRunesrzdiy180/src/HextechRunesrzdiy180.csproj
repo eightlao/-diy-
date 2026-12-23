@@ -11,6 +11,16 @@
     <HextechVariantTarget>$(HextechSts2Target)</HextechVariantTarget>
   </PropertyGroup>
 
+  <!-- 与本体完全相同的内部帮助类直接链接源码，保证两边随机结果和兼容分支一致，也不留副本。 -->
+  <ItemGroup>
+    <Compile Include="../../HextechRunes/src/HextechStableRandom.cs" Link="Linked/HextechStableRandom.cs" />
+    <Compile Include="../../HextechRunes/src/Cards/CardTransformUpgradeHelper.cs" Link="Linked/CardTransformUpgradeHelper.cs" />
+    <Compile Include="../../HextechRunes/src/Cards/HextechCardGeneration.cs" Link="Linked/HextechCardGeneration.cs" />
+    <Compile Include="../../HextechRunes/src/Compat/HextechGameApiCompat.cs" Link="Linked/HextechGameApiCompat.cs" />
+    <Compile Include="../../HextechRunes/src/Helpers/HextechCardEffectTypes.cs" Link="Linked/HextechCardEffectTypes.cs" />
+    <Compile Include="../../HextechRunes/src/Helpers/HextechScopedDepthGuard.cs" Link="Linked/HextechScopedDepthGuard.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../HextechRunes/src/HextechRunes.csproj" Private="false" ReferenceOutputAssembly="true"
                       AdditionalProperties="HextechSts2Target=$(HextechSts2Target);GameDataDir=$(GameDataDir)" />

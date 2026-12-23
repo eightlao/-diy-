@@ -1,7 +1,7 @@
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Localization;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 千年眼（通用，白银）：战斗开始时，从抽牌堆中选择 2 张牌放入手牌。

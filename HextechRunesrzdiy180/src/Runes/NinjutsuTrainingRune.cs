@@ -1,7 +1,7 @@
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Saves;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>忍术修炼（猎人，黄金）：获得忍术卷轴。每场战斗每打出 7 张小刀得 1 点计数；到 3 随机获得苦无/手里剑，到 5 获得另一件。</summary>
 public sealed class NinjutsuTrainingRune : HextechRelicBase

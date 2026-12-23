@@ -1,10 +1,8 @@
-using System.Globalization;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Map;
-using MegaCrit.Sts2.Core.Runs;
-using MegaCrit.Sts2.Core.Saves;
+using System.Globalization;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>稀世珍宝（通用，棱彩）：随机把本层 8 个既有普通节点改成宝箱节点（不替换原宝箱）；宝箱节点 65% 概率成为双宝箱，其开启时获得一个遗物。</summary>
 public sealed class RareTreasureRune : HextechRelicBase

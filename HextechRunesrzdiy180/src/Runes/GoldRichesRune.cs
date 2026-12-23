@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 金币灿灿（通用，黄金）：你获得金币时，所有存活玩家（含你自己）额外获得等量金币。
@@ -70,7 +70,7 @@ public sealed class GoldRichesRune : HextechRelicBase
 				}
 				catch (Exception ex)
 				{
-					HextechLog.Warn("RzdiyGoldRiches", $"gold share failed: source={Owner.NetId} target={recipient.NetId} amount={gained} error={ex.GetType().Name}: {ex.Message}");
+					PackLog.Warn("RzdiyGoldRiches", $"gold share failed: source={Owner.NetId} target={recipient.NetId} amount={gained} error={ex.GetType().Name}: {ex.Message}");
 				}
 			}
 		});
@@ -78,7 +78,7 @@ public sealed class GoldRichesRune : HextechRelicBase
 	// round152：GainGold 的模型 hook（ModifyGoldGained）在个别调用上下文/其它模组替换监听枚举时可能缺席。
 	// 用 Harmony prefix 在入账前直接记一次余额作为兜底；ModifyGoldGained 正常执行时仍会写入同一个值，不改变现有语义。
 	[HarmonyPatch(typeof(PlayerCmd), nameof(PlayerCmd.GainGold), typeof(decimal), typeof(Player), typeof(bool))]
-	[HextechPatch("rune.gold-riches.gain-gold", "金币灿灿", Rune = typeof(GoldRichesRune))]
+	[PackPatch("rune.gold-riches.gain-gold", "金币灿灿", Hexes = [typeof(GoldRichesRune)])]
 	private static class GoldGainBalancePrefixPatch
 	{
 		[HarmonyPrefix]

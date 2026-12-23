@@ -1,7 +1,7 @@
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Localization;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>瓶装旋风与火焰与闪电（通用，黄金）：获得时分别选择一张攻击/技能/能力牌，使其获得固有。</summary>
 public sealed class BottledStormRune : HextechRelicBase

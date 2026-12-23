@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>突破极限（铁甲战士，棱彩）：你的回合结束时，将你的力量翻倍。</summary>
 public sealed class LimitBreakRune : HextechRelicBase

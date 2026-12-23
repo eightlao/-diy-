@@ -1,6 +1,6 @@
 using MegaCrit.Sts2.Core.Saves;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>升级：痛殴（铁甲战士，棱彩）：获得一张痛殴；你的痛殴打出后回到抽牌堆最顶端。</summary>
 public sealed class ThrashUpgradeRune : HextechRelicBase

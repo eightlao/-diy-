@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 真.九龙之力（通用，黄金）：战斗开始时随机获得一张兽药；每张兽药消耗后，随机获得一张尚未获得的兽药，

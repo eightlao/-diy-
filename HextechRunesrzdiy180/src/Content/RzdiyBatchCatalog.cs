@@ -1,6 +1,3 @@
-using HextechRunes;
-using System.Collections.Generic;
-
 namespace HextechRunesrzdiy180;
 
 /// <summary>149 条新海克斯批次：本轮接入 136 条玩家条目（13 条敌方条目待敌方海克斯机制登记）。</summary>

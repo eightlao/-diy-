@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 同协共振（通用，白银，仅联机）：你获得一张牌时，每名存活队友获得一张同样的牌。
@@ -39,7 +39,7 @@ public sealed class HarmonicResonanceRune : HextechRelicBase
 			return;
 		}
 
-		HextechLog.Info("RzdiyHarmonic", $"share start: card={card.Id.Entry} source={Owner.NetId} targets={teammates.Count}.");
+		PackLog.Info("RzdiyHarmonic", $"share start: card={card.Id.Entry} source={Owner.NetId} targets={teammates.Count}.");
 		await ShareCardGuard.RunAsync(async () =>
 		{
 			Flash();
@@ -60,7 +60,7 @@ public sealed class HarmonicResonanceRune : HextechRelicBase
 				catch (Exception ex)
 				{
 					// 一个队友的 Clone/Add 失败不能中断其余队友；记日志便于定位单端 UI/状态异常。
-					HextechLog.Warn("RzdiyHarmonic", $"share copy failed: card={card.Id.Entry} source={Owner.NetId} target={teammate.NetId} error={ex.GetType().Name}: {ex.Message}");
+					PackLog.Warn("RzdiyHarmonic", $"share copy failed: card={card.Id.Entry} source={Owner.NetId} target={teammate.NetId} error={ex.GetType().Name}: {ex.Message}");
 				}
 			}
 		});

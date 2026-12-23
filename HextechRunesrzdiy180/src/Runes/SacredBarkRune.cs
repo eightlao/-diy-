@@ -1,4 +1,4 @@
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 神圣树皮（通用，白银）：你使用的药水效果翻倍。
@@ -86,7 +86,7 @@ public sealed class SacredBarkRune : HextechRelicBase
 	// 0.111.0–0.115.0 的 CreatureCmd.Heal 签名一致；优先级 Normal 先于 HextechCombatHooks.HealPatch 的 Priority.Low 前缀，
 	// 先翻倍原始数值，再让既有的治疗倍率/封顶前缀按原顺序生效。
 	[HarmonyPatch(typeof(CreatureCmd), nameof(CreatureCmd.Heal), typeof(Creature), typeof(decimal), typeof(bool))]
-	[HextechPatch("rune.sacred-bark.potion-heal", "神圣树皮", Rune = typeof(SacredBarkRune))]
+	[PackPatch("rune.sacred-bark.potion-heal", "神圣树皮", Hexes = [typeof(SacredBarkRune)])]
 	private static class PotionHealPatch
 	{
 		[HarmonyPrefix]
@@ -98,7 +98,7 @@ public sealed class SacredBarkRune : HextechRelicBase
 	}
 
 	[HarmonyPatch(typeof(CreatureCmd), nameof(CreatureCmd.GainMaxHp), typeof(Creature), typeof(decimal))]
-	[HextechPatch("rune.sacred-bark.potion-max-hp", "神圣树皮", Rune = typeof(SacredBarkRune))]
+	[PackPatch("rune.sacred-bark.potion-max-hp", "神圣树皮", Hexes = [typeof(SacredBarkRune)])]
 	private static class PotionMaxHpPatch
 	{
 		[HarmonyPrefix]

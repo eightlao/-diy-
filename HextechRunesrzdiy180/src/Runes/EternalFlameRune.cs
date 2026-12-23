@@ -1,7 +1,7 @@
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 
-namespace HextechRunes;
+namespace HextechRunesrzdiy180;
 
 /// <summary>
 /// 永恒之火：获得时把牌组中任意张牌变为原版灼伤；抽到状态或诅咒牌时对所有敌人造成伤害，抽到状态牌时额外抽牌。

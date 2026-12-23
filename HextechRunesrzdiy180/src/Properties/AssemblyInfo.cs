@@ -1,5 +1,3 @@
-using System.Reflection;
-
 #if STS2_115_OR_NEWER
 [assembly: AssemblyMetadata("HextechRzdiy180CompatibilityTarget", "0.115.0")]
 #elif STS2_114_OR_NEWER
