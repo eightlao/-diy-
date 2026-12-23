@@ -1,32 +1,32 @@
-# Windows 编译指南（2026-12-23 实测）
-
-这是干净检出本快照后的最小可编译步骤。已验证：先 build 官方本体，再 build 弱智diy扩展包，**0 error**。
+# Windows 编译指南
 
 ## 环境
 
-- Windows x64、.NET 9 SDK（`dotnet --version` 能看到 9.x）。
-- 安装并拥有 **Slay the Spire 2 0.115.0**。把下面路径换成你的 `data_sts2_windows_x86_64`（示例：`D:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\data_sts2_windows_x86_64`）。
-- 该目录需有 `sts2.dll`、`GodotSharp.dll`、`0Harmony.dll`、`Steamworks.NET.dll`。**游戏程序集不随仓库分发**；没有游戏请自行准备同版本引用目录。
+- Windows x64，.NET 9 SDK（`dotnet --version` 显示 9.x）。
+- 本机安装的《杀戮尖塔 2》0.115.0。编译引用它的 `data_sts2_windows_x86_64` 目录，其中要有 `sts2.dll`、`GodotSharp.dll`、`0Harmony.dll`、`Steamworks.NET.dll`。游戏程序集不随仓库分发。
 
-## 编译命令（PowerShell，在仓库根目录）
+## 编译
+
+在仓库根目录用 PowerShell 执行，把 `$game` 换成自己的路径：
 
 ```powershell
-$game = "D:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\data_sts2_windows_x86_64"
-dotnet build HextechRunes/src/HextechRunes.csproj -c Release -p:HextechSts2Target=0.115.0 -p:GameDataDir="$game"
-dotnet build HextechRunesrzdiy180/src/HextechRunesrzdiy180.csproj -c Release -p:HextechSts2Target=0.115.0 -p:GameDataDir="$game"
+$game = "C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\data_sts2_windows_x86_64"
+dotnet build HextechRunesrzdiy180/src/HextechRunesrzdiy180.csproj -c Release -p:GameDataDir="$game"
 ```
 
-- 第一条编译官方本体，第二条编译 `hextechRunesrzdiy180`（它的 csproj 用 ProjectReference 引用本体）。
-- 产物在各自 `src/bin/Release/net9.0/` 下；`HextechRunesrzdiy180.dll` 即弱智diy扩展包代码。
-- 不要把 `HextechSts2Target` 留空：本体默认 0.111.0，0.115.0 必须显式传入。
-- 如果只编译扩展包，也会自动构建它引用的本体项目。
+- 会自动先编译它引用的本体。拓展包默认按 0.115.0 编译，并把同一版本传给本体。
+- 产物是 `HextechRunesrzdiy180/src/bin/Release/net9.0/HextechRunesrzdiy180.dll`。
+- 单独编译本体时必须写 `-p:HextechSts2Target=0.115.0`，本体的默认目标是 0.111.0。
 
-## 本快照已做的编译修正
+## 检查
 
-- `HextechRunesrzdiy180/src/HextechRunesrzdiy180.csproj` 原 ProjectReference 写的是 `../HextechRunes/src/HextechRunes.csproj`（从 `src/` 出发指向不存在的路径）；已改为 `../../HextechRunes/src/HextechRunes.csproj`，并实测 clean build 通过。
-- 其余构建配置沿用官方 `Directory.Build.targets`。
+```powershell
+python HextechRunesrzdiy180/tools/validate_content.py
+dotnet run --project HextechRunesrzdiy180/tests/HextechRunesrzdiy180.Tests -c Release -p:GameDataDir="$game"
+```
 
-## 说明
+各项检查的含义见[拓展包 README](HextechRunesrzdiy180/README.md#构建与检查)。
 
-- 本仓库只验证了 **C# 可编译**；PCK 资源打包仍需 Godot（本快照未附游戏/Godot）。直接安装请用 `release/HextechRunesrzdiy180_0.11.0.zip`。
-- 测试：`HextechRunes/tests/HextechRunes.Tests` 需要 `GameDataDir` 并带测试目标；本快照不声称已在新机器跑全部测试。
+## 打包
+
+发行包由三个文件组成：`HextechRunesrzdiy180.dll`、`HextechRunesrzdiy180.json`（取自 `assets/`）和 `HextechRunesrzdiy180.pck`。PCK 要用 Godot 把 `assets/` 打到 `res://HextechRunesrzdiy180/` 下，仓库里没有附带打包脚本。只想安装的话，直接用 `release/` 里的发行包。

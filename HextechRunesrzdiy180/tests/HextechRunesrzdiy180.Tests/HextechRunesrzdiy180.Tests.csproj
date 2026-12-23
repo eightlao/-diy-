@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>HextechRunesrzdiy180.Tests</AssemblyName>
+    <RootNamespace>HextechRunesrzdiy180.Tests</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <HextechSts2Target Condition="'$(HextechSts2Target)' == ''">0.115.0</HextechSts2Target>
+    <HextechUsesVariantTargets>true</HextechUsesVariantTargets>
+    <HextechVariantTarget>$(HextechSts2Target)</HextechVariantTarget>
+    <!-- 测试进程要自己加载游戏程序集，复制到输出目录。 -->
+    <HextechGameRefsPrivate>true</HextechGameRefsPrivate>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../HextechRunes/src/HextechRunes.csproj"
+                      AdditionalProperties="HextechSts2Target=$(HextechSts2Target);GameDataDir=$(GameDataDir)" />
+    <ProjectReference Include="../../src/HextechRunesrzdiy180.csproj"
+                      AdditionalProperties="HextechSts2Target=$(HextechSts2Target);GameDataDir=$(GameDataDir)" />
+  </ItemGroup>
+
+  <!-- sts2.dll 的模块初始化器引用这几项，缺了无法加载。 -->
+  <ItemGroup>
+    <Reference Include="System.IO.Hashing" Condition="Exists('$(GameDataDir)/System.IO.Hashing.dll')">
+      <HintPath>$(GameDataDir)/System.IO.Hashing.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Sentry.Godot" Condition="Exists('$(GameDataDir)/Sentry.Godot.dll')">
+      <HintPath>$(GameDataDir)/Sentry.Godot.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Sentry" Condition="Exists('$(GameDataDir)/Sentry.dll')">
+      <HintPath>$(GameDataDir)/Sentry.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

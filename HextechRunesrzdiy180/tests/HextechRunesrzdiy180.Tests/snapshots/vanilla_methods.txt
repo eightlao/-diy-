@@ -1,0 +1,149 @@
+MegaCrit.Sts2.Core.Commands.ArrowCmd+<TryShootArrow>d__9.MoveNext() 71a5244eac95cc206bbc57a18491581f2c91c29b
+MegaCrit.Sts2.Core.Commands.ArrowCmd.TryShootArrow(Player, PlayerChoiceContext, CardModel) 0cc600a6c84cbd03ab75819acd274e0bb82fff68
+MegaCrit.Sts2.Core.Commands.PotionCmd+<Discard>d__2.MoveNext() 191bfd864089a1b8c31842461990087d1b7463be
+MegaCrit.Sts2.Core.Commands.PotionCmd.Discard(PotionModel) 88eefd14cff5a0ace7c1cc1e37f7cf6181e33cb2
+MegaCrit.Sts2.Core.Entities.Merchant.MerchantEntry+<OnTryPurchaseUnsynchronized>d__29.MoveNext() 45a259d8e5be36ea3ae67e62a107d8145a346d0f
+MegaCrit.Sts2.Core.Entities.Merchant.MerchantEntry.OnTryPurchaseUnsynchronized(MerchantInventory, Boolean) 2d40343d42cddeba3db8bedca414f8c45b51d3de
+MegaCrit.Sts2.Core.Entities.Merchant.MerchantInventory.GetDefaultRelicEntries(Player) ecfbecec301b631b13b7aee45e0915d6ebe8e383
+MegaCrit.Sts2.Core.Entities.Merchant.MerchantRelicEntry.RestockAfterPurchase(MerchantInventory) 8f1dbe6fd87439eec7c8d1b3545c7f105d488784
+MegaCrit.Sts2.Core.Entities.RestSite.DigRestSiteOption+<OnSelect>d__3.MoveNext() 5d8d59d500543b50c56d6a97a16b46908897144a
+MegaCrit.Sts2.Core.Entities.RestSite.DigRestSiteOption.OnSelect() 8d10a2a2e61fbc7afb12b37b2f215d080b940d36
+MegaCrit.Sts2.Core.Models.Cards.BundleOfJoy+<OnPlay>d__5.MoveNext() 2ea6649a9113d1d433a82263e80ad9d4cda9088b
+MegaCrit.Sts2.Core.Models.Cards.BundleOfJoy.OnPlay(PlayerChoiceContext, CardPlay) cb3cb3502c4f9bb83473712adec4e74628f1e35d
+MegaCrit.Sts2.Core.Models.EnchantmentModel.CanEnchant(CardModel) c0506691807d451238eac866c3ef9d62d8913f86
+MegaCrit.Sts2.Core.Models.PowerModel.get_BigIcon() 4f7f4badbaf3fd4bbed23eff8caa1e266e299d77
+MegaCrit.Sts2.Core.Models.PowerModel.get_Icon() bf86596de867beba2de0baeec20ee85dc2a8887f
+MegaCrit.Sts2.Core.Models.Relics.BookOfFiveRings+<AfterCardChangedPiles>d__18.MoveNext() d1b79052f9a9e09ed8bc091630fab9ed6f89f074
+MegaCrit.Sts2.Core.Models.Relics.BookOfFiveRings+<DoActivateVisuals>d__19.MoveNext() 5e8756f944f90881c40d66fdf229beb6a93a3325
+MegaCrit.Sts2.Core.Models.Relics.BookOfFiveRings.AfterCardChangedPiles(CardModel, PileType, AbstractModel) 5069f78ae2fec26f4ffd256850ea3bd43a4d4a7e
+MegaCrit.Sts2.Core.Models.Relics.BookOfFiveRings.DoActivateVisuals() 4f42bf83508ce527684614681c66902c650c4628
+MegaCrit.Sts2.Core.Models.Relics.BrilliantScarf.AfterCardPlayed(PlayerChoiceContext, CardPlay) 5bd7120ab719a8508c7c2af435170c6ca7ce5665
+MegaCrit.Sts2.Core.Models.Relics.BrilliantScarf.AfterCombatEnd(CombatRoom) 567e0236f4b7f0049198eb7624ff880abcb200cc
+MegaCrit.Sts2.Core.Models.Relics.BrilliantScarf.BeforeSideTurnStart(PlayerChoiceContext, CombatSide, IReadOnlyList`1, ICombatState) 5ee61882b333dffe8a3504df8ab29f42b7ef6260
+MegaCrit.Sts2.Core.Models.Relics.BrilliantScarf.ShouldModifyCost(CardModel) 98a4d7dfd3782050b310e34c97818ba6eb28efe8
+MegaCrit.Sts2.Core.Models.Relics.BrilliantScarf.TryModifyEnergyCostInCombatLate(CardModel, Decimal, Decimal&) 224ea8d9c6c942e3555ba776cede3c3c6cf39ed3
+MegaCrit.Sts2.Core.Models.Relics.BrilliantScarf.TryModifyStarCost(CardModel, Decimal, Decimal&) 224ea8d9c6c942e3555ba776cede3c3c6cf39ed3
+MegaCrit.Sts2.Core.Models.Relics.BrilliantScarf.UpdateDisplay() c0257160167f117adf0e109bbfdd73cf93134236
+MegaCrit.Sts2.Core.Models.Relics.FakeHappyFlower+<AfterPlayerTurnStartEarly>d__26.MoveNext() 7ee24a061d8e10ee470c497e6bffd75e4f6dfd39
+MegaCrit.Sts2.Core.Models.Relics.FakeHappyFlower+<DoActivateVisuals>d__27.MoveNext() 3e592b9d59cd91c1abe6fb740c3f06a2e76e24e5
+MegaCrit.Sts2.Core.Models.Relics.FakeHappyFlower.AfterCombatEnd(CombatRoom) 1cbe2ec88f23b1f032c711d2ff7c03964c753dd2
+MegaCrit.Sts2.Core.Models.Relics.FakeHappyFlower.AfterPlayerTurnStartEarly(PlayerChoiceContext, Player) 34de096673705b497cdc84367c6ac90f4ba1058e
+MegaCrit.Sts2.Core.Models.Relics.FakeHappyFlower.BeforeSideTurnStart(PlayerChoiceContext, CombatSide, IReadOnlyList`1, ICombatState) a585ccfe3eb7aa5b3926c12ce6e39a3a26c54541
+MegaCrit.Sts2.Core.Models.Relics.FakeHappyFlower.DoActivateVisuals() 54c63ee7ef2e1df5e2151d210a817e26eec396e8
+MegaCrit.Sts2.Core.Models.Relics.FishingRod.AfterCombatEnd(CombatRoom) f0cd5c3dadf60ec41cc051ed8bb73860c3f5ec13
+MegaCrit.Sts2.Core.Models.Relics.HappyFlower+<AfterPlayerTurnStartEarly>d__25.MoveNext() ad8f9f3c370c5ca25d213c401eac256d854f1c0e
+MegaCrit.Sts2.Core.Models.Relics.HappyFlower+<DoActivateVisuals>d__26.MoveNext() 1b46b3cc46bf97e463d332384c73263e6066ccf9
+MegaCrit.Sts2.Core.Models.Relics.HappyFlower.AfterCombatEnd(CombatRoom) 1cbe2ec88f23b1f032c711d2ff7c03964c753dd2
+MegaCrit.Sts2.Core.Models.Relics.HappyFlower.AfterPlayerTurnStartEarly(PlayerChoiceContext, Player) 7806b3f0ac42a85bcb6be751667b6bba569835e2
+MegaCrit.Sts2.Core.Models.Relics.HappyFlower.BeforeSideTurnStart(PlayerChoiceContext, CombatSide, IReadOnlyList`1, ICombatState) e8f343c7e2f4940b1a68ffad580199d917056332
+MegaCrit.Sts2.Core.Models.Relics.HappyFlower.DoActivateVisuals() f178bc0c1a09c1c5c1f6192a6da959ece558f8d6
+MegaCrit.Sts2.Core.Models.Relics.IronClub+<AfterCardPlayed>d__19.MoveNext() 46f1e91de0192b893c140107e347e39ee8e7ff77
+MegaCrit.Sts2.Core.Models.Relics.IronClub+<DoActivateVisuals>d__20.MoveNext() fdb080c50f3d0718c9236319aa4d9f7516394936
+MegaCrit.Sts2.Core.Models.Relics.IronClub.AfterCardPlayed(PlayerChoiceContext, CardPlay) caf5c7d9efa47df55969086d516931f8de05f285
+MegaCrit.Sts2.Core.Models.Relics.IronClub.DoActivateVisuals() 1e3cbd6a9104cd085ec0993fe357aa4a3e6d3aab
+MegaCrit.Sts2.Core.Models.Relics.IronClub.UpdateDisplay() 733f4bd3a7826f7e327264a695d5fa37c04a5cfa
+MegaCrit.Sts2.Core.Models.Relics.JossPaper+<AfterCardExhausted>d__25.MoveNext() 251da0608fa1f21ff9ccc37d334368d717d25d41
+MegaCrit.Sts2.Core.Models.Relics.JossPaper+<AfterSideTurnEnd>d__26.MoveNext() 278d0a82a9994f108c2070b1cca44079df283d02
+MegaCrit.Sts2.Core.Models.Relics.JossPaper+<DoActivateVisuals>d__28.MoveNext() 76db1ed934f76112a9157e39cab8452751c5de71
+MegaCrit.Sts2.Core.Models.Relics.JossPaper+<DrawIfThresholdMet>d__27.MoveNext() 69c861033a2d5a2e10e8bcf14a7ad628a40d45cb
+MegaCrit.Sts2.Core.Models.Relics.JossPaper.AfterCardExhausted(PlayerChoiceContext, CardModel, Boolean) 94508e433496c1c0505b3efacd216872d44efce1
+MegaCrit.Sts2.Core.Models.Relics.JossPaper.AfterCombatEnd(CombatRoom) 67732f1197c481a92731510b48dfb7a3b404d722
+MegaCrit.Sts2.Core.Models.Relics.JossPaper.AfterSideTurnEnd(PlayerChoiceContext, CombatSide, IEnumerable`1) a6957da4c29e34c3554caee407d9b04107e8b4f5
+MegaCrit.Sts2.Core.Models.Relics.JossPaper.DoActivateVisuals() 98d08ca21273324a051ef96e686c2e007189b9d0
+MegaCrit.Sts2.Core.Models.Relics.JossPaper.DrawIfThresholdMet(PlayerChoiceContext) 442e0a1272556840c0a6db722897a0d09a2b6cac
+MegaCrit.Sts2.Core.Models.Relics.Kunai+<AfterCardPlayed>d__20.MoveNext() 7b163aa3a6269bad6ee25b9a8a5e8f40184806c8
+MegaCrit.Sts2.Core.Models.Relics.Kunai+<DoActivateVisuals>d__21.MoveNext() 532be2822895ac3a0f040ffd58722a10de318bdd
+MegaCrit.Sts2.Core.Models.Relics.Kunai.AfterCardPlayed(PlayerChoiceContext, CardPlay) 23f60c8f9778d37f7277217c9c634ee159708d93
+MegaCrit.Sts2.Core.Models.Relics.Kunai.AfterCombatEnd(CombatRoom) 149d771d9f28277fff26765bd2d4d773aa5e62c0
+MegaCrit.Sts2.Core.Models.Relics.Kunai.BeforeSideTurnStart(PlayerChoiceContext, CombatSide, IReadOnlyList`1, ICombatState) 0fc253088030abca9c811416c8a97a33701335d8
+MegaCrit.Sts2.Core.Models.Relics.Kunai.DoActivateVisuals() ba4d674a833806850c36fb532ee79aedfde4f53d
+MegaCrit.Sts2.Core.Models.Relics.Kunai.UpdateDisplay() 553bf208258fa5eea450652e98b65a8f1bad381b
+MegaCrit.Sts2.Core.Models.Relics.Kusarigama+<AfterCardPlayed>d__19.MoveNext() 9309323e9e908fe86f820385dcf5f6d1bf517241
+MegaCrit.Sts2.Core.Models.Relics.Kusarigama+<DoActivateVisuals>d__20.MoveNext() aeb1a74c813c2bd06a3d7da1955b1d06527fce3b
+MegaCrit.Sts2.Core.Models.Relics.Kusarigama.AfterCardPlayed(PlayerChoiceContext, CardPlay) 340f8096fa690c5d88c0d1c7d6e47fadad38e13b
+MegaCrit.Sts2.Core.Models.Relics.Kusarigama.AfterCombatEnd(CombatRoom) 69e7763f24495efd1d11a2152d2eae8ef8af12fd
+MegaCrit.Sts2.Core.Models.Relics.Kusarigama.AfterSideTurnEnd(PlayerChoiceContext, CombatSide, IEnumerable`1) 82cd2dc7b2e5244987accde8b841ce11b9a4e5bb
+MegaCrit.Sts2.Core.Models.Relics.Kusarigama.BeforeCombatStart() b28c323df127113bbcb88004584e7607d0495584
+MegaCrit.Sts2.Core.Models.Relics.Kusarigama.DoActivateVisuals() af3258869d14f59669f2030f3ded552c7378ceef
+MegaCrit.Sts2.Core.Models.Relics.Kusarigama.UpdateDisplay() 02ee40e225e3b2506e45379ee95ae5c0c9cd7191
+MegaCrit.Sts2.Core.Models.Relics.LastingCandy+<DoActivateVisuals>d__17.MoveNext() d7cf3c87ddd5594f36d0cbb12799a26e2c139b8a
+MegaCrit.Sts2.Core.Models.Relics.LastingCandy.BeforeCombatRewardOffered(RewardsSet, CombatRoom) 31da3f8b6cf56dbed0c69b04f02ba845bf295bf9
+MegaCrit.Sts2.Core.Models.Relics.LastingCandy.DoActivateVisuals() 33a6356869e91966311302a7f93193d421d7b81d
+MegaCrit.Sts2.Core.Models.Relics.LastingCandy.IsAllowedInternal(IRunState) 58ed92e4b99cf34d67f0986a2b376012dcdcd0b3
+MegaCrit.Sts2.Core.Models.Relics.LastingCandy.TryModifyCardRewardOptions(Player, List`1, CardCreationOptions) f1d9bf5c3556bab2103c2424e71b1e3e7ffaab10
+MegaCrit.Sts2.Core.Models.Relics.LetterOpener+<AfterCardPlayed>d__19.MoveNext() 9a35628638838bbafb5765e94c684d5f76a2f4dc
+MegaCrit.Sts2.Core.Models.Relics.LetterOpener+<DoActivateVisuals>d__20.MoveNext() e76d9edb77ca24d5d4989d1157d727cdc664a3cd
+MegaCrit.Sts2.Core.Models.Relics.LetterOpener.AfterCardPlayed(PlayerChoiceContext, CardPlay) 8f8ad7ddfe3918b54cd992a65777053f47b38601
+MegaCrit.Sts2.Core.Models.Relics.LetterOpener.AfterCombatEnd(CombatRoom) 3c70c75af63219008c94b387d6c5df3cd938792c
+MegaCrit.Sts2.Core.Models.Relics.LetterOpener.AfterSideTurnStart(CombatSide, IReadOnlyList`1, ICombatState) 9cfa5eb1d0f00e266a924d25a4d24fe456df9c6b
+MegaCrit.Sts2.Core.Models.Relics.LetterOpener.BeforeCombatStart() 2bda2ae79e8a81c955a8e885fc7f30d357af1546
+MegaCrit.Sts2.Core.Models.Relics.LetterOpener.DoActivateVisuals() 00a4c4beda181ec5ae5b940fa8b1fe2d5f610c7b
+MegaCrit.Sts2.Core.Models.Relics.LetterOpener.GetSkillsPlayedForTest() ffeacf881a53528c266aa32d207826156b71b587
+MegaCrit.Sts2.Core.Models.Relics.LetterOpener.UpdateDisplay() f51ead6b05ccbc7f85c8b877508ab6b375da42e2
+MegaCrit.Sts2.Core.Models.Relics.Metronome+<AfterOrbChanneled>d__18.MoveNext() a4054012b8927cabe870942ac5aeaf77dde7e521
+MegaCrit.Sts2.Core.Models.Relics.Metronome+<DoActivateVisuals>d__21.MoveNext() fbc9e63fe80e839df863ea0cfb3c8f63df215ee0
+MegaCrit.Sts2.Core.Models.Relics.Metronome.AfterCombatEnd(CombatRoom) fd14496816a5c66ab1ab42c3435d9eebd8b098c9
+MegaCrit.Sts2.Core.Models.Relics.Metronome.AfterOrbChanneled(PlayerChoiceContext, Player, OrbModel) 35b47274c5519d99d23cd472fbe195503f973e60
+MegaCrit.Sts2.Core.Models.Relics.Metronome.AfterRoomEntered(AbstractRoom) ca22930c0051b06bee60245b0591497744b78470
+MegaCrit.Sts2.Core.Models.Relics.Metronome.DoActivateVisuals() 9423e4bc5d5bc6df3d70f917ea9b437383147041
+MegaCrit.Sts2.Core.Models.Relics.Metronome.UpdateDisplay() 8e9d756e305572e364f188908f02017f8494dae5
+MegaCrit.Sts2.Core.Models.Relics.Nunchaku+<AfterCardPlayed>d__19.MoveNext() 97a7c6cf61bfde5babd4e691771d6849a6d3982b
+MegaCrit.Sts2.Core.Models.Relics.Nunchaku+<DoActivateVisuals>d__20.MoveNext() 3f6dcb136317e35a49c56b8fbb24635e906bec01
+MegaCrit.Sts2.Core.Models.Relics.Nunchaku.AfterCardPlayed(PlayerChoiceContext, CardPlay) 8553255c175fad38dfbde13a24c6113e83fba62b
+MegaCrit.Sts2.Core.Models.Relics.Nunchaku.DoActivateVisuals() 5f4673b4502d89b9840d7048a270d1f3d0303e5a
+MegaCrit.Sts2.Core.Models.Relics.Nunchaku.UpdateDisplay() 42679f5704b5b579ebb972ae5aaf8c20fbfe4869
+MegaCrit.Sts2.Core.Models.Relics.OrnamentalFan+<AfterCardPlayed>d__20.MoveNext() c1d8fea253b7ea5b492fdd1a93329d3be23373e8
+MegaCrit.Sts2.Core.Models.Relics.OrnamentalFan+<DoActivateVisuals>d__21.MoveNext() 3696e447e87a332e397b49415d7155a005e20308
+MegaCrit.Sts2.Core.Models.Relics.OrnamentalFan.AfterCardPlayed(PlayerChoiceContext, CardPlay) 73a4fe87e15f91c82a4721c301385c8574cd5a6f
+MegaCrit.Sts2.Core.Models.Relics.OrnamentalFan.AfterCombatEnd(CombatRoom) 04f54be66e4aee1d3e6ffbc9a1419cf624dda91c
+MegaCrit.Sts2.Core.Models.Relics.OrnamentalFan.BeforeSideTurnStart(PlayerChoiceContext, CombatSide, IReadOnlyList`1, ICombatState) cff4bd681e06e54912a6c5ed303cacfa5f1617a2
+MegaCrit.Sts2.Core.Models.Relics.OrnamentalFan.DoActivateVisuals() 83019556e342957bff02990d8773bd7e6453d500
+MegaCrit.Sts2.Core.Models.Relics.OrnamentalFan.UpdateDisplay() 7e99941e7bab239938d8148e38a2326907dabf8b
+MegaCrit.Sts2.Core.Models.Relics.PaelsWing+<DoActivateVisuals>d__20.MoveNext() cdbe8680af90c1c629ce9bd8b0d8415921942b06
+MegaCrit.Sts2.Core.Models.Relics.PaelsWing+<OnSacrifice>d__19.MoveNext() de98ce212402210f24f101e36541aaf418b92628
+MegaCrit.Sts2.Core.Models.Relics.PaelsWing.DoActivateVisuals() 09f35f3e8af574352c9d053b49386a82650e2ca0
+MegaCrit.Sts2.Core.Models.Relics.PaelsWing.OnSacrifice() deac6999c1defd63d48f7d87f29b6c794c579b42
+MegaCrit.Sts2.Core.Models.Relics.PaelsWing.TryModifyCardRewardAlternatives(Player, CardReward, List`1) 3bf01c8fdf38f3035c74d18da6a2a16f0f4601b2
+MegaCrit.Sts2.Core.Models.Relics.PenNib+<DoActivateVisuals>d__24.MoveNext() 55b566171e6f616b3a5863cfbc6ef0ebb4b60dc6
+MegaCrit.Sts2.Core.Models.Relics.PenNib.AfterCardPlayed(PlayerChoiceContext, CardPlay) 30b33405f0cac50c5c275211f78c1c5ee8703f4c
+MegaCrit.Sts2.Core.Models.Relics.PenNib.BeforeCardPlayed(CardPlay) b2ee11fdcf9bbfd3ea0030be80b0487a4cae65bc
+MegaCrit.Sts2.Core.Models.Relics.PenNib.DoActivateVisuals() 3513834fd6a52dd83412209eae251705d34d9c24
+MegaCrit.Sts2.Core.Models.Relics.PenNib.ModifyDamageMultiplicative(Creature, Decimal, ValueProp, Creature, CardModel, CardPlay) b60253a3676ce1d088c41cb4a83f04783faec23c
+MegaCrit.Sts2.Core.Models.Relics.PenNib.NotifyAttackPlayed() 3b200da74be4d65f6a4ef59794ab6c1473167c01
+MegaCrit.Sts2.Core.Models.Relics.PenNib.UpdateDisplay() d1330a0f31077694f81c88259ebc63e0df5ef283
+MegaCrit.Sts2.Core.Models.Relics.Pendulum+<DoActivateVisuals>d__21.MoveNext() 55a4daa1c7d149591c3d3b9ec59ffece140efebe
+MegaCrit.Sts2.Core.Models.Relics.Pendulum.AfterCombatEnd(CombatRoom) 1cbe2ec88f23b1f032c711d2ff7c03964c753dd2
+MegaCrit.Sts2.Core.Models.Relics.Pendulum.BeforeHandDraw(Player, PlayerChoiceContext, ICombatState) c645662d37b92d83f84e5d933baf0b683efd378a
+MegaCrit.Sts2.Core.Models.Relics.Pendulum.DoActivateVisuals() 3e15ce079b82f6ab00b7292a6719776a910cebc0
+MegaCrit.Sts2.Core.Models.Relics.Pendulum.ModifyHandDraw(Player, Decimal) 5910889570503360348a3e9369c8cf003228aad8
+MegaCrit.Sts2.Core.Models.Relics.PollinousCore+<DoActivateVisuals>d__22.MoveNext() 20528e39f3d438587429174fa6f095ab55fb2810
+MegaCrit.Sts2.Core.Models.Relics.PollinousCore.AfterCombatEnd(CombatRoom) 1cbe2ec88f23b1f032c711d2ff7c03964c753dd2
+MegaCrit.Sts2.Core.Models.Relics.PollinousCore.AfterModifyingHandDraw() 7e5ab9c3aa5887206f5d4e4cb807ea6678e21808
+MegaCrit.Sts2.Core.Models.Relics.PollinousCore.BeforeHandDraw(Player, PlayerChoiceContext, ICombatState) b5aff5d255b7f7956dd340f1834abfced0532ad4
+MegaCrit.Sts2.Core.Models.Relics.PollinousCore.DoActivateVisuals() 0395d656e63a1dcea90b4852dce38e56b54fa2ef
+MegaCrit.Sts2.Core.Models.Relics.PollinousCore.ModifyHandDraw(Player, Decimal) 7fa231af40b6a24cb0b8a66c5f76d7ea24dd17da
+MegaCrit.Sts2.Core.Models.Relics.PollinousCore.UpdateDisplay() 03577b4af106ec47d4775e403b85068314b7e392
+MegaCrit.Sts2.Core.Models.Relics.Shuriken+<AfterCardPlayed>d__20.MoveNext() 472d5d5f6eb1e514bd09489aa7afdec8de4dde68
+MegaCrit.Sts2.Core.Models.Relics.Shuriken+<DoActivateVisuals>d__21.MoveNext() 8afc25fbd471860d0989cf6f8b42a2b34b3dea51
+MegaCrit.Sts2.Core.Models.Relics.Shuriken.AfterCardPlayed(PlayerChoiceContext, CardPlay) e9b15105365395d178426bbf56453ccf9c015fab
+MegaCrit.Sts2.Core.Models.Relics.Shuriken.AfterCombatEnd(CombatRoom) 1fa150eaa926f8ca0094cb80df379cb746151fde
+MegaCrit.Sts2.Core.Models.Relics.Shuriken.BeforeSideTurnStart(PlayerChoiceContext, CombatSide, IReadOnlyList`1, ICombatState) be6ba2a8dccde025b2709b19008e17375ef2cee7
+MegaCrit.Sts2.Core.Models.Relics.Shuriken.DoActivateVisuals() 0f06e1fd75f34bae5961bcc5497a60e2716241ae
+MegaCrit.Sts2.Core.Models.Relics.Shuriken.UpdateDisplay() 093328dbc023c0aa546d96e9373387be1d830bd2
+MegaCrit.Sts2.Core.Models.Relics.SwordOfStone+<AfterCombatVictory>d__13.MoveNext() ea3b48bbb758ab0b3777b56480ac8a518a1f7286
+MegaCrit.Sts2.Core.Models.Relics.SwordOfStone.AfterCombatVictory(CombatRoom) ad02ffaf4f4b1efe4aca0d9234db161d355423d6
+MegaCrit.Sts2.Core.Models.Relics.ToyBox+<AfterCombatEnd>d__25.MoveNext() c054b24459b3e988c5dcbec15665ceb56ebd05b0
+MegaCrit.Sts2.Core.Models.Relics.ToyBox+<AfterObtained>d__24.MoveNext() 2480095610dc91607d878847c9fa4e5001e4dd59
+MegaCrit.Sts2.Core.Models.Relics.ToyBox+<DoActivateVisuals>d__26.MoveNext() 12e082a5070ea2cc2876ed1768dd1bd62f55f4b9
+MegaCrit.Sts2.Core.Models.Relics.ToyBox.AfterCombatEnd(CombatRoom) b53fc450cfa1b3923b3ccc443b0d3e90daaef189
+MegaCrit.Sts2.Core.Models.Relics.ToyBox.AfterObtained() a21fda0ba886e462c8bcc7a2d44ffff1f8e760a4
+MegaCrit.Sts2.Core.Models.Relics.ToyBox.DoActivateVisuals() 43ca052cd38adaff5279fd356fd4dd9602031a77
+MegaCrit.Sts2.Core.Models.Relics.TuningFork+<AfterCardPlayed>d__22.MoveNext() d19decea612a00ad01e8ce0bdd1097ee8f2c10dc
+MegaCrit.Sts2.Core.Models.Relics.TuningFork+<DoActivateVisuals>d__23.MoveNext() c3e3e4588ee5872e243ca0374a2b5b1d2fc1528e
+MegaCrit.Sts2.Core.Models.Relics.TuningFork.AfterCardPlayed(PlayerChoiceContext, CardPlay) 1047b2af52ce5e71d3a20f0bde28a3a50747af58
+MegaCrit.Sts2.Core.Models.Relics.TuningFork.DoActivateVisuals() e1b757e534afdf0e038c396606a40186529332c8
+MegaCrit.Sts2.Core.Models.Relics.TuningFork.NotifySkillPlayed() abec0ce293354db2c07238971ee4dab2ce4075ec
+MegaCrit.Sts2.Core.Models.Relics.TuningFork.UpdateDisplay() 22c0065846cfb69e3c1cd55cb555c2ab224e4368
+MegaCrit.Sts2.Core.Nodes.Combat.NIntent.OnHovered() c638539fb318cf2e60e6be37321907a8192ab533
+MegaCrit.Sts2.Core.Nodes.Potions.NPotionPopup.OnDiscardButtonPressed(NButton) dddacb093183e96b97bdc35435605fd9fc2a056e
+MegaCrit.Sts2.Core.Runs.RunState.AddVisitedMapCoord(MapCoord) 15b2d1ec6dbff3cf38a4ba648e3b903fb8441d2f

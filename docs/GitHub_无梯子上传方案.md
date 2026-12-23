@@ -15,10 +15,10 @@
 - 仓库本地 `core.sshCommand`：
 
   ```text
-  C:/Windows/System32/OpenSSH/ssh.exe -F C:/Users/何睿豪/.ssh/config -o BatchMode=yes -o StrictHostKeyChecking=accept-new
+  C:/Windows/System32/OpenSSH/ssh.exe -F C:/Users/<用户名>/.ssh/config -o BatchMode=yes -o StrictHostKeyChecking=accept-new
   ```
 
-- `C:\Users\何睿豪\.ssh\config` 的 github.com 段：
+- `C:\Users\<用户名>\.ssh\config` 的 github.com 段：
 
   ```text
   Host github.com

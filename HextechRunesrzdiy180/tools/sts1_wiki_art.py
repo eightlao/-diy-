@@ -1,72 +1,86 @@
 #!/usr/bin/env python3
-"""sts1_wiki_art.py — 从 slaythespire.wiki.gg 取杀戮尖塔1卡面/遗物图的可复用路径。
-用法: python sts1_wiki_art.py --titles "Consume,Lesson Learned,Damaru" --out ../../art_src/sts1
-流程: api.php action=parse (prop=images) -> 选 *-Art.png (跳过 Beta) 或 <title>.png -> 
-      api.php action=query (prop=imageinfo,iiprop=url|size) -> 带 User-Agent 下载 -> 校验 PNG 头 -> 写 _index.json。
-要点: 必须带 User-Agent，否则 wiki.gg 会返回 429 ratelimited 的 JSON（看似 236 字节 '下载成功'）。
+"""从 slaythespire.wiki.gg 下载《杀戮尖塔》的卡面或遗物图。
+
+用法：python3 sts1_wiki_art.py --titles "Consume,Lesson Learned,Damaru" --out <输出目录>
+
+名称写英文页面标题。卡牌取 *-Art.png（跳过 Beta 图），遗物取与标题同名的 PNG。
 """
-import argparse, json, os, pathlib, re, sys, urllib.parse, urllib.request, time
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
 
 API = "https://slaythespire.wiki.gg/api.php"
-UA = "HextechRunesrzdiy180/1.0 (local mod art fetch; contact: natsuki)"
+# 不带 User-Agent 时，站点返回限流提示的 JSON 而不是图片。
+HEADERS = {"User-Agent": "HextechRunesrzdiy180-art-fetch/1.0"}
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+ATTEMPTS = 4
 
-def get_json(params):
-    url = API + "?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
-    for i in range(4):
+
+def fetch(url: str) -> bytes:
+    for attempt in range(ATTEMPTS):
         try:
-            with urllib.request.urlopen(req, timeout=40) as r:
-                return json.loads(r.read().decode("utf-8-sig"))
-        except Exception as e:
-            if i == 3: raise
-            time.sleep(2 * (i + 1))
+            with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=60) as response:
+                return response.read()
+        except OSError:
+            if attempt == ATTEMPTS - 1:
+                raise
+            time.sleep(2 * (attempt + 1))
+    raise AssertionError("unreachable")
 
-def choose_images(title, images):
-    out = [x for x in images if x.lower().endswith("-art.png") and not x.startswith("Beta-")]
-    if not out:
-        cand = title.replace(" ", "") + ".png"
-        out = [x for x in images if x.lower() == cand.lower()]
-    if not out:
-        out = [x for x in images if x.lower().endswith(".png") and "art" in x.lower() and not x.startswith("Beta-")]
-    return out[:1]
 
-def fetch_art(title, outdir):
-    j = get_json({"action": "parse", "page": title, "prop": "images", "format": "json"})
-    if "parse" not in j:
-        print("MISSING PAGE", title, file=sys.stderr); return None
-    picks = choose_images(title, j["parse"].get("images", []))
-    if not picks:
-        print("NO IMAGE", title, file=sys.stderr); return None
-    im = picks[0]
-    q = get_json({"action": "query", "titles": "File:" + im, "prop": "imageinfo", "iiprop": "url|size", "format": "json"})
-    pg = next(iter(q.get("query", {}).get("pages", {}).values()), {})
-    info = (pg.get("imageinfo") or [None])[0]
-    if not info:
-        print("NO IMAGEINFO", im, file=sys.stderr); return None
-    req = urllib.request.Request(info["url"], headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=60) as r: data = r.read()
-    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
-        raise RuntimeError("not PNG (likely ratelimited JSON): " + data[:120].decode("utf-8", "ignore"))
-    fname = re.sub(r"[^A-Za-z0-9._-]", "_", im)
-    path = pathlib.Path(outdir) / fname
+def query(**parameters: str) -> dict:
+    return json.loads(fetch(f"{API}?{urllib.parse.urlencode({**parameters, 'format': 'json'})}"))
+
+
+def choose_image(title: str, images: list[str]) -> str | None:
+    released = [name for name in images if name.lower().endswith(".png") and not name.startswith("Beta-")]
+    own_name = title.replace(" ", "").lower() + ".png"
+    return (
+        next((name for name in released if name.lower().endswith("-art.png")), None)
+        or next((name for name in released if name.lower() == own_name), None)
+        or next((name for name in released if "art" in name.lower()), None)
+    )
+
+
+def download(title: str, output: Path) -> str:
+    page = query(action="parse", page=title, prop="images").get("parse")
+    if page is None:
+        raise ValueError("没有这个页面")
+    image = choose_image(title, page.get("images", []))
+    if image is None:
+        raise ValueError("页面里没有合适的图片")
+    pages = query(action="query", titles=f"File:{image}", prop="imageinfo", iiprop="url")["query"]["pages"]
+    data = fetch(next(iter(pages.values()))["imageinfo"][0]["url"])
+    if not data.startswith(PNG_SIGNATURE):
+        raise ValueError("下载到的不是 PNG，可能被限流")
+    path = output / re.sub(r"[^A-Za-z0-9._-]", "_", image)
     path.write_bytes(data)
-    print("OK", title, "->", path, len(data), f"{info.get('width')}x{info.get('height')}")
-    return {"title": title, "image": im, "file": fname, "bytes": len(data), "width": info.get("width"), "height": info.get("height"), "url": info["url"]}
+    return path.name
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--titles", default="Consume,Lesson Learned,Deus Ex Machina,Necronomicurse,Discovery,Heatsinks,Fasting,Damaru")
-    ap.add_argument("--out", default=str(pathlib.Path(__file__).resolve().parents[2] / "art_src" / "sts1"))
-    a = ap.parse_args()
-    out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    idxp = out / "_index.json"; idx = json.loads(idxp.read_text(encoding="utf-8")) if idxp.exists() else {}
-    for t in [x.strip() for x in a.titles.split(",") if x.strip()]:
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--titles", required=True, help="英文页面标题，用逗号分隔")
+    parser.add_argument("--out", required=True, type=Path)
+    arguments = parser.parse_args()
+    arguments.out.mkdir(parents=True, exist_ok=True)
+
+    failures = 0
+    for title in filter(None, map(str.strip, arguments.titles.split(","))):
         try:
-            v = fetch_art(t, out)
-            if v: idx[t] = v
-        except Exception as e:
-            print("FAIL", t, repr(e), file=sys.stderr)
-    idxp.write_text(json.dumps(idx, ensure_ascii=False, indent=2), encoding="utf-8")
+            print(f"{title} -> {download(title, arguments.out)}")
+        except (OSError, ValueError, KeyError) as error:
+            failures += 1
+            print(f"{title}: {error}", file=sys.stderr)
+    return 1 if failures else 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
