@@ -1,61 +1,64 @@
-# GitHub 无梯子上传方案（2026-12-23 实测）
+# GitHub 无梯子上传方案（2026-12-23 实测并已配置）
 
-本文件只讨论 GitHub 官方域名/设施，**不涉及任何非 GitHub 网站**。
+本文件只讨论 GitHub 官方域名/设施，不涉及任何非 GitHub 网站。
 
-## 本次环境实测
+## 结论：现在这台电脑已经可以不用 VPN 直接上传这个库
 
-- 关闭代理时，直接 HTTPS 访问 `api.github.com` / `github.com` 失败（curl exit 35/7；校园网直连不可用）。
-- `ssh.github.com:443` **TCP 可达**，并已完成 SSH 握手（无密钥时返回 `Permission denied (publickey)`，说明网络层已通）。
-- 因此后手不用 VPN 的方案是：**GitHub SSH over port 443**（GitHub 官方支持，`https://docs.github.com/.../using-ssh-over-the-https-port`，同属 github.com 文档域）。
+在当前校园网下：
+- `github.com` / `api.github.com` / `ssh.github.com` 的 **DNS 会被污染**（本轮实测解析到 Facebook IP，如 `199.59.148.9`、`66.220.148.145`）。所以只写域名不行。
+- **直连 GitHub 官方 IP 的 443 端口是通的**（GitHub API `https://api.github.com/meta` 的 `git` 地址段，本轮用了 `140.82.112.35:443` 的 SSH）；用 GitHub **SSH over 443** 成功完成了推送（commit `d032a8d`），不经过 VPN/代理。
+- 已给本仓库加了一个**仅本仓库可写的 Deploy Key**（标题 `diy-github-no-vpn-20261223`，ed25519）。私钥在本机 `.ssh/diy_github_deploy`，不出现在仓库里；不需要时可在 GitHub 仓库 Settings → Deploy keys 一键删除。
 
-## 一次性设置（约 2 分钟）
+## 已配置好的东西（之后直接用 GitHub Desktop 即可）
 
-1. 在 PowerShell 生成 SSH key（若 `~/.ssh/id_ed25519` 不存在）：
+- 仓库 remote：`git@github.com:eightlao/-diy-.git`（已从 HTTPS 改为 SSH）
+- 仓库本地 `core.sshCommand`：
+
+  ```text
+  C:/Windows/System32/OpenSSH/ssh.exe -F C:/Users/何睿豪/.ssh/config -o BatchMode=yes -o StrictHostKeyChecking=accept-new
+  ```
+
+- `C:\Users\何睿豪\.ssh\config` 的 github.com 段：
+
+  ```text
+  Host github.com
+    HostName 140.82.112.35
+    Port 443
+    User git
+    IdentityFile ~/.ssh/diy_github_deploy
+    IdentitiesOnly yes
+  ```
+
+- 验证（无 VPN）：`ssh -T git@github.com` 应显示 `Hi eightlao/-diy-! You've successfully authenticated...`；`git ls-remote origin HEAD` 正常返回 `d032a8d...`。
+- 已验证：不带代理的 `git fetch origin` 与 `git push` 成功。**GitHub Desktop 的日常 Commit / Push 会复用本仓库的 core.sshCommand 与 SSH remote。**
+
+## 日常使用（不用梯子）
+
+1. 关闭 VPN/系统代理（不用改系统网络设置）。
+2. 打开 GitHub Desktop → 本仓库（本地 `Documents\GitHub\弱智diy海克斯`）。
+3. 改完文件 → Changes → 写 Commit summary → **Commit to main**。
+4. 点 **Push origin**（内置 Push 通过 SSH 443 直连 GitHub）。
+
+如果 GitHub Desktop 提示主机指纹/无法连接：先在 PowerShell 跑一次 `git fetch origin` 与 `ssh -T git@github.com`；仍失败时按下面换 IP。
+
+## IP 变化时怎么换（仍然不用梯子）
+
+1. 用手机热点或当前能用的 GitHub API，访问 `https://api.github.com/meta` → 找 `"git"` 数组里的 IP 段（GitHub 官方公布）。可用 PowerShell：
 
    ```powershell
-   if (-not (Test-Path "$HOME\.ssh\id_ed25519")) {
-     ssh-keygen -t ed25519 -C "eightlao@github" -f "$HOME\.ssh\id_ed25519" -N ""
-   }
-   Get-Content "$HOME\.ssh\id_ed25519.pub"
+   (Invoke-RestMethod "https://api.github.com/meta").git
    ```
 
-2. 把打印出来的 `.pub` 公钥粘贴到 GitHub：登录 github.com → Settings → SSH and GPG keys → New SSH key。**只粘贴 `.pub` 公钥，绝不泄露 `id_ed25519` 私钥。**
-3. 写 `$HOME\.ssh\config`（可在记事本编辑）：
+2. 在其中挑一个能通 443 的地址（本轮实测 140.82.112.35/36 可 SSH）。只改 `~/.ssh/config` 的 `HostName`，其余不动：
 
-   ```text
-   Host github.com
-     HostName ssh.github.com
-     Port 443
-     User git
-     IdentityFile ~/.ssh/id_ed25519
-   ```
+   `HostName 140.82.112.35` → `HostName 140.82.112.36`（或其它官方段地址）
+3. `ssh -T git@github.com` 看到成功问候后，再回 GitHub Desktop Push。
 
-4. 打开本仓库的 GitHub Desktop（本地目录 `Documents\GitHub\弱智diy海克斯`）→ Repository settings → Remote → 把 origin 改成：
+## 可选：把公钥/自动登录重做
 
-   ```text
-   ssh://git@ssh.github.com:443/eightlao/-diy-.git
-   ```
+若换电脑：把本机公钥 `~/.ssh/diy_github_deploy.pub` 加到 GitHub 仓库 Settings → Deploy keys（勾 **Allow write access**），照上面的 `.ssh/config` 配好即可。**私钥绝不提交/外发。**
 
-   或命令行（在仓库目录里）：
+## 另一种备用（未作为主方案）
 
-   ```powershell
-   git remote set-url origin ssh://git@ssh.github.com:443/eightlao/-diy-.git
-   ssh -T -p 443 git@ssh.github.com
-   ```
-
-   看到 `Hi eightlao! You've successfully authenticated...` 即成功。
-
-5. 之后合盖 VPN/代理关闭，直接 GitHub Desktop 点 **Push origin**，或 `git push` 即可；不需要梯子。
-
-## 备用方案
-
-- 手机热点（仅访问 GitHub）下，可暂时切回 GitHub HTTPS origin 并点 GitHub Desktop 的 Push；或
-- 在 github.com 网页端上传少量文件（不适合本仓 2700+ 文件的初传）；或
-- 直接用 GitHub 网页的 "Add file → Upload files" 只修改小文件。
-
-## 日常更新流程（无梯子）
-
-1. 在 `Documents\GitHub\弱智diy海克斯` 更新/复制源文件（或 `git pull`）。
-2. 打开 GitHub Desktop，检查 Changes → 写 Commit summary → **Commit to main**。
-3. 点击 **Push origin**；若 SSH 已配好，不启动 VPN 也能上传。
-4. 在 GitHub 网页确认最新 commit 和 Actions 状态。
+- 手机热点下，如果当时没开代理也能打开 GitHub 的 HTTPS（本轮不行，DNS/直连 HTTPS 失败，只有 IP:443 SSH 通），GitHub Desktop 的 HTTPS 方式也能上传。
+- 只在网页端改少量文件：github.com → 仓库 → Add file → Upload files；不适合初次 2700+ 文件。

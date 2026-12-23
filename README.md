@@ -22,8 +22,9 @@
 ## 公开与复制状态
 
 - 本仓库是 **public**；任何人可以浏览、下载 zip、clone、fork（`allow_forking=true`）。
+- 已开启 **is_template=true**：可以直接点 **Use this template** 创建自己的副本，也可以 Fork。
 - 普通公众 **没有写权限**；不能直接 push 或修改本仓库。修改请通过 Issue / Pull Request（或 fork 后提交 PR）。
-- owner 为 `eightlao`；已向海克斯作者发出协作邀请（见仓库的 Collaborators 设置）。
+- owner 为 `eightlao`；上游 HextechRunes 作者 `s1f102500012` 已加入 Collaborators（write，协作例外）。
 
 ## 编译
 
