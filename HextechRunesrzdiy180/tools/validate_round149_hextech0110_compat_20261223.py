@@ -32,15 +32,15 @@ me=(SRC/"src"/"ModEntry.cs").read_text(encoding="utf-8")
 for n in ["PackCombatTrackingRestoreGuard","CombatTrackingGuard"]:
  if n in ep or n in me: errs.append("retired guard remains "+n)
 # built artifacts + hashes
-hd="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754"; ph="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173"; jh="11e70e9c837b9eddeebc132e86277d291566131c861dca8c2eaabd9d2a76cdd9"
+hd="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44"; ph="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3"; jh="11e70e9c837b9eddeebc132e86277d291566131c861dca8c2eaabd9d2a76cdd9"
 dll=W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll"
-if sha(dll)!=hd or dll.stat().st_size!=574976: errs.append("new DLL hash/size")
+if sha(dll)!=hd or dll.stat().st_size!=577024: errs.append("new DLL hash/size")
 for p in [SRC/"workshop"/"content"/"HextechRunesrzdiy180.dll",SRC/".build"/"dist"/"lib"/"0.115.0"/"HextechRunesrzdiy180.dll",REQ/"HextechRunesrzdiy180_0.11.0"/"lib"/"0.115.0"/"HextechRunesrzdiy180.dll",pathlib.Path(r"D:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\HextechRunesrzdiy180_0.11.0\lib\0.115.0\HextechRunesrzdiy180.dll")]:
  if not p.exists() or sha(p)!=hd: errs.append("dll sync "+str(p))
 if sha(SRC/"workshop"/"content"/"HextechRunesrzdiy180.pck")!=ph: errs.append("pck hash")
 if sha(SRC/"workshop"/"content"/"HextechRunesrzdiy180.json")!=jh: errs.append("json hash")
 if not sha(SRC/".build"/"dist"/"HextechRunesrzdiy180.dll").startswith("b95fe77245ffa5ac2bc9") or (SRC/".build"/"dist"/"HextechRunesrzdiy180.dll").stat().st_size!=47104: errs.append("dist root shim dll changed?")
-for zpath,zsize,zsha in [(W/"out"/"HextechRunesrzdiy180_0.11.0.zip",6978682,"91ea039b36e758bac82b7a7edecd6be8adc6fc7eef30025be0a96bc2db9c53d4"),(W/"out"/"HextechRunesrzdiy180_0.11.0_workshop_compliant.zip",6959681,"b5c8641bd44ca5f0f21ad35d4f90baa073f1bbbb3451af8fc0e90ff181aa558a"),(REQ/"HextechRunesrzdiy180_0.11.0.zip",6959681,"b5c8641bd44ca5f0f21ad35d4f90baa073f1bbbb3451af8fc0e90ff181aa558a")]:
+for zpath,zsize,zsha in [(W/"out"/"HextechRunesrzdiy180_0.11.0.zip",6979481,"688fdc47f068ca075dab561a7d8fe1fda382e43356f775cc72fe60c9aca7fcfb"),(W/"out"/"HextechRunesrzdiy180_0.11.0_workshop_compliant.zip",6960480,"d5a77bb50fd7e4e8871de762f39b5788821186719a76d4b38cdc3ee63265444d"),(REQ/"HextechRunesrzdiy180_0.11.0.zip",6960480,"d5a77bb50fd7e4e8871de762f39b5788821186719a76d4b38cdc3ee63265444d")]:
  if not zpath.exists() or zpath.stat().st_size!=zsize or sha(zpath)!=zsha: errs.append("zip mismatch "+zpath.name)
 if not (W/"out"/"round149_reflect_harness_summary_20261223.txt").exists(): errs.append("harness summary missing")
 print("round149 HextechRunes 0.11.0 compatibility gate:", "PASS" if not errs else "FAIL", "errs=",len(errs), "dll",hd[:12])

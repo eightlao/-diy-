@@ -77,7 +77,10 @@ public sealed partial class RzdiyHex025Rune : RzdiyHexBatchRune, IHextechSharedC
 
 	// round139：文案「本层」= 当前幕。记录获得时所在 Act；进入下一幕即失效（给遗物/锁跳过一起失效）。
 	// 旧存档没有此字段（-1）时用 FloorAddedToDeck 推断是否本幕获得，见 IsActiveInCurrentAct。
-	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
+	// round156 多人修复：SaveIfNotTypeDefault 会把 ActIndex=0 当作 int 类型默认值而省略（0==default），
+	// 非持有者反序列化后回到属性初始化值 -1，而持有者内存里是 0 → 回合开始 checksum 不同步。
+	// 改用 SaveIfNotPropertyDefault：拿候选值与新建实例的属性默认值 -1 比较，0 会正常写入序列化。
+	[SavedProperty(SerializationCondition.SaveIfNotPropertyDefault)]
 	public int SavedActiveActIndex { get; set; } = -1;
 
 	public override Task AfterObtained()
@@ -89,17 +92,19 @@ public sealed partial class RzdiyHex025Rune : RzdiyHexBatchRune, IHextechSharedC
 	private bool IsActiveInCurrentAct()
 	{
 		var runState = Owner.RunState;
-		if (SavedActiveActIndex < 0)
+		if (SavedActiveActIndex >= 0)
 		{
-			// round139 旧存档没有 SavedActiveActIndex：用 RelicCmd.Obtain 写入的 FloorAddedToDeck 与当前幕起始
-			// TotalFloor（MapPointHistory 前几幕条目之和）对照，推断是否本幕获得。
-			int priorFloor = 0;
-			var history = runState.MapPointHistory;
-			for (int a = 0; a < runState.CurrentActIndex && a < history.Count; a++) priorFloor += history[a].Count;
-			if (FloorAddedToDeck < priorFloor) return false;
-			SavedActiveActIndex = runState.CurrentActIndex;
+			return SavedActiveActIndex == runState.CurrentActIndex;
 		}
-		return SavedActiveActIndex == runState.CurrentActIndex;
+
+		// round139 旧存档没有 SavedActiveActIndex（-1）：用 RelicCmd.Obtain 写入的 FloorAddedToDeck 与当前幕起始
+		// TotalFloor（MapPointHistory 前几幕条目之和）对照，推断是否本幕获得。
+		// round156：这里只判定、不回写字段。不同客户端调用 IsActiveInCurrentAct 的时机可能不同，
+		// 在一边回写 SavedActiveActIndex 会让旧档迁移本身变成新的 state divergence 来源。
+		int priorFloor = 0;
+		var history = runState.MapPointHistory;
+		for (int a = 0; a < runState.CurrentActIndex && a < history.Count; a++) priorFloor += history[a].Count;
+		return FloorAddedToDeck >= priorFloor;
 	}
 
 	// 与 HextechSharedCombatVictoryRuneBase 相同口径：联机由 Mayhem 按玩家顺序统一调用，单机由自身 AfterCombatVictory 调用。
@@ -1275,20 +1280,22 @@ public sealed partial class RzdiyHex047Rune : RzdiyHexBatchRune
 		}
 
 		decimal allyAmount = AllyStrengthPerEnemy * strengthened;
-		List<Player> allies = combatState.Players
-			.Where(static ally => ally.Creature != null && !ally.Creature.IsDead)
-			.OrderBy(static ally => ally.NetId)
+		// 2026-12-23 round155：“我方所有成员”包含所有玩家侧生物（含奥斯提等宠物/召唤物），不能只遍历 Players。
+		List<Creature> allies = combatState.Allies
+			.Where(static ally => ally != null && ally.IsAlive)
+			.OrderBy(static ally => ally.IsPlayer ? ally.Player.NetId : 0UL)
+			.ThenBy(static ally => ally.CombatId ?? uint.MaxValue)
 			.ToList();
-		Flash(allies.Select(static ally => ally.Creature));
-		foreach (Player ally in allies)
+		Flash(allies);
+		foreach (Creature ally in allies)
 		{
 			try
 			{
-				await PowerCmd.Apply<StrengthPower>(choiceContext, ally.Creature, allyAmount, Owner.Creature, null);
+				await PowerCmd.Apply<StrengthPower>(choiceContext, ally, allyAmount, Owner.Creature, null);
 			}
 			catch (Exception ex)
 			{
-				HextechLog.Warn("RzdiyHex047", $"all-ally Strength apply failed: source={Owner.NetId} target={ally.NetId} amount={allyAmount} error={ex.GetType().Name}: {ex.Message}");
+				HextechLog.Warn("RzdiyHex047", $"all-ally Strength apply failed: source={Owner.NetId} target={ally.CombatId} amount={allyAmount} error={ex.GetType().Name}: {ex.Message}");
 			}
 		}
 	}

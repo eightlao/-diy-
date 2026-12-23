@@ -14,12 +14,12 @@ if tz!=["HextechRunesrzdiy180_0.11.0.zip"]: errs.append("top-level rzdiy180 zips
 names=sorted(p.name for p in cat.iterdir())
 if names!=sorted(["说明.md","新增海克斯.xlsx"]): errs.append("category contents after moving zip: "+str(names))
 if zp.exists():
- if sha(zp)!="b5c8641bd44ca5f0f21ad35d4f90baa073f1bbbb3451af8fc0e90ff181aa558a": errs.append("canonical zip sha")
+ if sha(zp)!="d5a77bb50fd7e4e8871de762f39b5788821186719a76d4b38cdc3ee63265444d": errs.append("canonical zip sha")
  with zipfile.ZipFile(zp) as z:
   if sorted(z.namelist())!=["HextechRunesrzdiy180.dll","HextechRunesrzdiy180.json","HextechRunesrzdiy180.pck"]: errs.append("canonical zip not flat: "+str(z.namelist()))
-  if hashlib.sha256(z.read("HextechRunesrzdiy180.dll")).hexdigest()!="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754": errs.append("zip dll hash")
-  if hashlib.sha256(z.read("HextechRunesrzdiy180.pck")).hexdigest()!="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173": errs.append("zip pck hash")
- if zp.stat().st_size!=6959681: errs.append("canonical zip size")
+  if hashlib.sha256(z.read("HextechRunesrzdiy180.dll")).hexdigest()!="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44": errs.append("zip dll hash")
+  if hashlib.sha256(z.read("HextechRunesrzdiy180.pck")).hexdigest()!="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3": errs.append("zip pck hash")
+ if zp.stat().st_size!=6960480: errs.append("canonical zip size")
 if not (cat/"说明.md").exists() or "直接放在要求文档顶层" not in (cat/"说明.md").read_text(encoding="utf-8"): errs.append("category README missing path note")
 if not (cat/"新增海克斯.xlsx").exists() or sha(cat/"新增海克斯.xlsx")!=sha(REQ/"新增海克斯.xlsx"): errs.append("workbook copy mismatch")
 print("round143 single canonical rzdiy180 zip at REQ top-level gate:", "PASS" if not errs else "FAIL", "errs=",len(errs))

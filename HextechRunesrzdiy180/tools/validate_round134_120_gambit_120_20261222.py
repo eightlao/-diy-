@@ -32,10 +32,10 @@ for fn in ["validate_round116_120_gambit_values_20261221.py","validate_round87_e
  if "25/45/120" not in v or "25/45/100" in v: errs.append("validator not updated "+fn)
 # artifacts
 hd=sha(W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll"); pck=SRC/".build"/"dist"/"HextechRunesrzdiy180.pck"; ph=sha(pck)
-if hd!="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754": errs.append("DLL hash")
-if (W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll").stat().st_size!=574976: errs.append("DLL size")
-if ph!="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173": errs.append("PCK hash")
-if pck.stat().st_size!=7786012: errs.append("PCK size")
+if hd!="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44": errs.append("DLL hash")
+if (W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll").stat().st_size!=577024: errs.append("DLL size")
+if ph!="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3": errs.append("PCK hash")
+if pck.stat().st_size!=7786108: errs.append("PCK size")
 pb=pck.read_bytes()
 if "25/45/120".encode() not in pb: errs.append("PCK missing 120")
 if "25/45/100".encode() in pb: errs.append("PCK old 100 remains")
@@ -49,7 +49,7 @@ z=W/"out"/"HextechRunesrzdiy180_0.11.0.zip"
 with zipfile.ZipFile(z) as zz:
  if hashlib.sha256(zz.read("HextechRunesrzdiy180.pck")).hexdigest()!=ph: errs.append("zip pck")
  if hashlib.sha256(zz.read("lib/0.115.0/HextechRunesrzdiy180.dll")).hexdigest()!=hd: errs.append("zip dll")
-if z.stat().st_size!=6978682: errs.append("zip size")
+if z.stat().st_size!=6979481: errs.append("zip size")
 if not (W/"out"/"round134_120_gambit_120_20261222.md").exists(): errs.append("audit missing")
 print("round134 120-gambit 120 gate:", "PASS" if not errs else "FAIL", "errs=",len(errs),"dll",hd[:12],"pck",ph[:12],"zip",z.stat().st_size)
 for e2 in errs[:60]: print("ERR",e2)

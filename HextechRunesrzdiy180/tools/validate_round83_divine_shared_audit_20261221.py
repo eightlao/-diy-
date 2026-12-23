@@ -18,9 +18,9 @@ code_lines="\n".join(l.split("//")[0] for l in d.splitlines())
 if "LocalContext" in code_lines: errs.append("Divine logic uses LocalContext")
 if "GainMaxHpGuard" in d: pass
 # 2) 同类全队共享符文: null-safe + 逐目标 try/catch + 日志
-b=require("src/Runes/RzdiyBatch/RzdiyHexBatch_001_023.cs", ["player.Creature != null && player.Creature.IsAlive","ApplyGuard.RunAsync","ApplyGuard.IsActive","VulnerableApplyGuard.RunAsync","all-player dex/thorns apply failed","Largesse auto-play failed"], "Batch001_023")
+b=require("src/Runes/RzdiyBatch/RzdiyHexBatch_001_023.cs", ["player.Creature != null && player.Creature.IsAlive","ApplyGuard.RunAsync","ApplyGuard.IsActive","VulnerableApplyGuard.RunAsync","all-ally dex/thorns apply failed","Largesse auto-play failed"], "Batch001_023")
 if "private bool _applying" in b or "_applyingVulnerable" in b: errs.append("Batch001_023 old bool guard remains")
-b24=require("src/Runes/RzdiyBatch/RzdiyHexBatch_024_046.cs", ["ally.Creature != null && !ally.Creature.IsDead","all-ally Strength apply failed"], "047")
+b24=require("src/Runes/RzdiyBatch/RzdiyHexBatch_024_046.cs", ["ally != null && ally.IsAlive","all-ally Strength apply failed"], "047")
 c=require("src/Runes/CalamityMageRune.cs", ["SummonGuard.RunAsync","SummonGuard.IsActive","ally summon failed"], "Calamity")
 if "private bool _summoning" in c: errs.append("Calamity old bool guard remains")
 g=require("src/Runes/GoldRichesRune.cs", ["other.Creature != null && !other.Creature.IsDead","gold share failed"], "GoldRiches")

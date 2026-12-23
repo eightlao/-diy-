@@ -37,10 +37,10 @@ for tag in ["九十九","Shop 并集","shop"]:
  if tag not in allspec: errs.append("spec missing "+tag)
 # artifacts
 h=sha(W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll")
-if h!="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754": errs.append("DLL hash")
+if h!="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44": errs.append("DLL hash")
 pck=SRC/".build"/"dist"/"HextechRunesrzdiy180.pck"; ph=sha(pck)
-if ph!="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173": errs.append("PCK hash")
-if pck.stat().st_size!=7786012: errs.append("PCK size")
+if ph!="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3": errs.append("PCK hash")
+if pck.stat().st_size!=7786108: errs.append("PCK size")
 for mp in [SRC/".build"/"dist"/"hextech-runes-rzdiy180-variants.manifest",SRC/".build"/"dist"/"hextech-runes-rzdiy180-variants.manifest",pathlib.Path(r"C:\Users\何睿豪\Desktop\要求文档\HextechRunesrzdiy180_0.11.0\hextech-runes-rzdiy180-variants.manifest"),pathlib.Path(r"D:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\HextechRunesrzdiy180_0.11.0\hextech-runes-rzdiy180-variants.manifest")]:
  m=json.loads(mp.read_text(encoding="utf-8-sig"))
  if m["variants"][0]["sha256"]!=h: errs.append("manifest sha != dll "+str(mp))

@@ -3,8 +3,8 @@
 import pathlib,hashlib,json,zipfile,sys
 ROOT=pathlib.Path(__file__).resolve().parent; W=ROOT.parent; SRC=W/"repo"/"HextechRunesrzdiy180"; REQ=pathlib.Path(r"C:\Users\何睿豪\Desktop\要求文档"); errs=[]
 def sha(p): return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
-hd="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754"
-if (W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll").stat().st_size!=574976: errs.append("dll size")
+hd="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44"
+if (W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll").stat().st_size!=577024: errs.append("dll size")
 if sha(W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll")!=hd: errs.append("dll hash")
 for p in [SRC/"workshop"/"content"/"HextechRunesrzdiy180.dll",SRC/".build"/"dist"/"lib"/"0.115.0"/"HextechRunesrzdiy180.dll",REQ/"HextechRunesrzdiy180_0.11.0"/"lib"/"0.115.0"/"HextechRunesrzdiy180.dll",pathlib.Path(r"D:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\HextechRunesrzdiy180_0.11.0\lib\0.115.0\HextechRunesrzdiy180.dll")]:
  if p.exists() and sha(p)!=hd: errs.append("dll sync "+str(p))
@@ -28,13 +28,13 @@ for tok in ["DllImport","NativeLibrary","LoadFromAssemblyPath","LoadResourcePack
  if tok in blob: errs.append("banned token "+tok)
 # flat artifact / zip hashes
 if sha(SRC/"workshop"/"content"/"HextechRunesrzdiy180.dll")!=hd: errs.append("content dll")
-if sha(SRC/"workshop"/"content"/"HextechRunesrzdiy180.pck")!="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173": errs.append("content pck")
+if sha(SRC/"workshop"/"content"/"HextechRunesrzdiy180.pck")!="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3": errs.append("content pck")
 zp=REQ/"HextechRunesrzdiy180_0.11.0.zip"
-if not zp.exists() or zp.stat().st_size!=6959681 or sha(zp)!="b5c8641bd44ca5f0f21ad35d4f90baa073f1bbbb3451af8fc0e90ff181aa558a": errs.append("canonical zip")
+if not zp.exists() or zp.stat().st_size!=6960480 or sha(zp)!="d5a77bb50fd7e4e8871de762f39b5788821186719a76d4b38cdc3ee63265444d": errs.append("canonical zip")
 with zipfile.ZipFile(zp) as z:
  if hashlib.sha256(z.read("HextechRunesrzdiy180.dll")).hexdigest()!=hd: errs.append("zip dll")
  if sorted(z.namelist())!=["HextechRunesrzdiy180.dll","HextechRunesrzdiy180.json","HextechRunesrzdiy180.pck"]: errs.append("zip not flat")
-if (W/"out"/"HextechRunesrzdiy180_0.11.0.zip").stat().st_size!=6978682: errs.append("loader zip size")
+if (W/"out"/"HextechRunesrzdiy180_0.11.0.zip").stat().st_size!=6979481: errs.append("loader zip size")
 # metadata + evidence
 wj=json.loads((SRC/"workshop"/"workshop.json").read_text(encoding="utf-8"))
 if "Android" not in wj.get("changeNote","") and "安卓" not in wj.get("changeNote",""): errs.append("changeNote android note missing")

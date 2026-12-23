@@ -172,12 +172,12 @@ public sealed partial class RzdiyHex075Rune : RzdiyHexBatchRune
 	}
 }
 
-/// <summary>每进入新的房间时，若你的金币小于300，则将你的金币补充至300</summary>
+/// <summary>每进入新的房间时，若你的金币小于400，则将你的金币补充至400</summary>
 public sealed partial class RzdiyHex076Rune : RzdiyHexBatchRune
 {
 	protected override bool IsRoleAllowed(Player player) => true;
 
-	private const int GoldFloor = 300;
+	private const int GoldFloor = 400;
 
 	public override async Task AfterRoomEntered(AbstractRoom room)
 	{
@@ -197,7 +197,7 @@ public sealed partial class RzdiyHex076Rune : RzdiyHexBatchRune
 	}
 }
 
-/// <summary>每经过一层，获得等同于当前金币8%的金币</summary>
+/// <summary>每经过一层，获得等同于当前金币12%的金币</summary>
 public sealed partial class RzdiyHex077Rune : RzdiyHexBatchRune
 {
 	protected override bool IsRoleAllowed(Player player) => true;
@@ -209,7 +209,7 @@ public sealed partial class RzdiyHex077Rune : RzdiyHexBatchRune
 			return;
 		}
 
-		int gain = FloorToInt(Owner.Gold * 0.08m);
+		int gain = FloorToInt(Owner.Gold * 0.12m);
 		if (gain <= 0)
 		{
 			return;
@@ -656,12 +656,12 @@ public sealed partial class RzdiyHex088Rune : RzdiyHexBatchRune
 	}
 }
 
-/// <summary>商人售卖的普通稀有度货物价格减少70%，并且在售卖后会立即补货</summary>
+/// <summary>商人售卖的普通稀有度货物价格减少80%，并且在售卖后会立即补货</summary>
 public sealed partial class RzdiyHex089Rune : RzdiyHexBatchRune
 {
 	protected override bool IsRoleAllowed(Player player) => true;
 
-	private const decimal DiscountMultiplier = 0.3m;
+	private const decimal DiscountMultiplier = 0.2m;
 
 	public override decimal ModifyMerchantPrice(Player player, MerchantEntry entry, decimal cost)
 	{
@@ -2227,7 +2227,8 @@ internal static class RzdiyHexCrossCharacterSupport
 		typeof(AllForYouRune), typeof(BlossomBladeRune), typeof(DiveBomberRune), typeof(DivineInterventionRune),
 		typeof(FlexibilityRune), typeof(LargesseUpgradeRune), typeof(OurHealingRune), typeof(OutrageUpgradeRune), typeof(SonataRune),
 		typeof(RzdiyHex002Rune), typeof(RzdiyHex003Rune), typeof(RzdiyHex004Rune), typeof(RzdiyHex005Rune), typeof(RzdiyHex006Rune),
-		typeof(RzdiyHex047Rune), typeof(RzdiyHex127Rune), typeof(RzdiyHex133Rune)
+		typeof(RzdiyHex047Rune), typeof(RzdiyHex127Rune), typeof(RzdiyHex133Rune),
+		typeof(RzdiyHex055Rune)
 	];
 
 	internal static bool IsMultiplayerOnlyType(Type runeType) => MultiplayerOnlyTypes.Contains(runeType);

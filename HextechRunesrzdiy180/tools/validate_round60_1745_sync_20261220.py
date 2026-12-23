@@ -43,8 +43,8 @@ if '3 次' in part or '每3次' in part: errs.append("pennib stale comment")
 p=(SRC/"src/Runes/RzdiyBatch/RzdiyHexBatch_001_023.cs").read_text(encoding="utf-8")
 i=p.index("public sealed partial class RzdiyHex003Rune"); j=p.index("public sealed partial class RzdiyHex004Rune",i); b=p[i:j]
 if "OtherAlivePlayers(Owner)" in b: errs.append("003 still other-only")
-if "targets" not in b or "PowerCmd.Apply<RzdiyHex003TemporaryDexterityPower>(target.Creature, 1m" not in b: errs.append("003 all-player dex 1 missing")
-if "PowerCmd.Apply<RzdiyHex003TemporaryDexterityPower>(target.Creature, 2m" in b: errs.append("003 dex 2 stale")
+if "targets" not in b or "PowerCmd.Apply<RzdiyHex003TemporaryDexterityPower>(target, 1m" not in b: errs.append("003 all-player dex 1 missing")
+if "PowerCmd.Apply<RzdiyHex003TemporaryDexterityPower>(target, 2m" in b: errs.append("003 dex 2 stale")
 i=p.index("public sealed partial class RzdiyHex021Rune"); j=p.index("public sealed partial class RzdiyHex022Rune",i); b=p[i:j]
 for n in ["IsRegentPlayer(player)","BeforeTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)","GetTransformationOptionsForEndTurn","ModelDb.AllCharacters","CardCmd.Transform(transformations, null)","CardCmd.Upgrade(card, CardPreviewStyle.None)","CardCmd.AutoPlay(choiceContext, card, target)"]:
     if n not in b: errs.append("021 missing "+n)

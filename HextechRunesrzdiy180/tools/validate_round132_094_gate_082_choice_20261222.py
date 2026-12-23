@@ -34,10 +34,10 @@ for tag in ["round132","HextechRelicBase","Kunai","SelectRelicOption"]:
 if "一百二十二" not in allspec: errs.append("spec 122 missing")
 # artifacts
 h=sha(W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll"); pck=SRC/".build"/"dist"/"HextechRunesrzdiy180.pck"; ph=sha(pck)
-if h!="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754": errs.append("DLL hash")
-if (W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll").stat().st_size!=574976: errs.append("DLL size")
-if ph!="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173": errs.append("PCK hash")
-if pck.stat().st_size!=7786012: errs.append("PCK size")
+if h!="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44": errs.append("DLL hash")
+if (W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll").stat().st_size!=577024: errs.append("DLL size")
+if ph!="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3": errs.append("PCK hash")
+if pck.stat().st_size!=7786108: errs.append("PCK size")
 pb=pck.read_bytes()
 if "进行两次同品级其他角色专属的海克斯二选一".encode() not in pb: errs.append("PCK missing 082 new text")
 if "立即随机获得[blue]2[/blue]".encode() in pb: errs.append("PCK old 082 text remains")
@@ -51,7 +51,7 @@ z=W/"out"/"HextechRunesrzdiy180_0.11.0.zip"
 with zipfile.ZipFile(z) as zz:
  if hashlib.sha256(zz.read("HextechRunesrzdiy180.pck")).hexdigest()!=ph: errs.append("zip pck")
  if hashlib.sha256(zz.read("lib/0.115.0/HextechRunesrzdiy180.dll")).hexdigest()!=h: errs.append("zip dll")
-if z.stat().st_size!=6978682: errs.append("zip size")
+if z.stat().st_size!=6979481: errs.append("zip size")
 if not (W/"out"/"round132_094_gate_082_choice_20261222.md").exists(): errs.append("audit missing")
 # arithmetic expectation: +2 crossing 3 -> trigger + write remainder
 for before in range(3):

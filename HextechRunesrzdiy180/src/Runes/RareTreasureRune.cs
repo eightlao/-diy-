@@ -14,7 +14,9 @@ public sealed class RareTreasureRune : HextechRelicBase
 	// 2026-12-22 round123：把「本幕标记为双宝箱的坐标」存到遗物上。
 	// 原来只靠 (seed, CurrentActIndex, coord) 现算：跨幕后旧 Quest 标签若被复制/残留，
 	// 仍可让同坐标的节点被当作双宝箱；改存 act+coords 并配合 AfterMapGenerated 清掉非本幕标签。
-	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
+	// round156 同 025：int 默认值是 0，-1 是属性初始值。SaveIfNotTypeDefault 会漏掉 ActIndex=0；
+	// 改用 SaveIfNotPropertyDefault，0 也进入序列化，避免两端保存字段状态不同步。
+	[SavedProperty(SerializationCondition.SaveIfNotPropertyDefault)]
 	public int SavedDoubleTreasureActIndex { get; set; } = -1;
 
 	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]

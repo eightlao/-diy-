@@ -46,10 +46,10 @@ for r in range(4,ids.max_row+1):
 if not(hit18 and hit62): errs.append("icon desc target missing")
 # artifacts
 h=sha(W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll")
-if h!="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754": errs.append("DLL hash")
+if h!="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44": errs.append("DLL hash")
 pck=SRC/".build"/"dist"/"HextechRunesrzdiy180.pck"; ph=sha(pck)
-if ph!="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173": errs.append("PCK hash")
-if pck.stat().st_size!=7786012: errs.append("PCK size")
+if ph!="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3": errs.append("PCK hash")
+if pck.stat().st_size!=7786108: errs.append("PCK size")
 b=pck.read_bytes()
 if b.count(new18[0:50].encode())<11: errs.append("PCK missing 018 new x11")
 if b.count(new62[20:].encode())<11: errs.append("PCK missing 062 new x11")

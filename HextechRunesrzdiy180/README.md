@@ -784,3 +784,21 @@
 - 已用官方 ModUploader v0.4.0 上传更新到工坊物品 3860293757（public）。
 - uploaded_content 新哈希 `908c34aad554f607e830fce8164ef4d42e216f8c0f38f45f70035aa797b03413`；content DLL `15dd7015…`。
 - 首次/3 次 status 查询均 Not seen yet（等待审核），未改 visibility。
+
+## v4.22（2026-12-23 21:20）数值/文案同步 + 老效果补奥斯提
+
+- 炸弹人（玩家）：E28 去掉「奇数回合」→ 每回合结束给 1 层 TheBombPower；改 `PlayerCombatState.TurnNumber` 防同回合重入（额外回合同 RoundNumber 不再被吞）。
+- 有形幸运：名称「有型幸运」→「有形幸运」，金币底线 300→400；分裂金币：每层收益 8%→12%；撵轧（联机）：「所有人」→「所有玩家」；冠军腰带 H/zhs 按 E32 截图改为「每当你给予[blue]1[/blue]层[gold]易伤[/gold]时，会再附带[blue]1[/blue]层[gold]虚弱[/gold]。」。
+- 奥斯提：RzdiyHex003 的临时敏捷/荆棘、RzdiyHex047/048 的力量改由 `combatState.Allies` 遍历（含 Osty 等玩家侧宠物，IsAlive + NetId→CombatId 排序）；003 临时敏捷补宠物到期清理（跟随主人参与的回合末），避免 Osty 永久敏捷；127 的 `dealer.Side==Player` 与 133 的 `Creatures` 原本已覆盖。
+- 你强化不过我（055）：E87 改为「回合开始时所有玩家获得两点敏捷」→ AfterPlayerTurnStart 给 combatState.Players（存活、按 NetId，含 Owner）各 +2 敏捷；敌人 +1 力量不变；H87/块86/11语同步。归类改为联机专属（C87 通用（联机专属）→ IsRoleAllowed=>IsNetworkMultiplayer，RzdiyHexCrossCharacterSupport.MultiplayerOnlyTypes 加 055）。
+- 清仓大甩卖（089）：E121 普通货物折扣 70%→80%：`DiscountMultiplier` 0.3m→0.2m；H121/块120/11语同步。
+- 11 语本地化、H/块/图标与描述/历史图标库/改动记录/填写规范同步；PCK 7,786,108 `977b4123…`；DLL 577,024 `240b670b…`；zip 6,979,481 `688fdc47…` / flat 6,960,480 `d5a77bb5…`。
+- 验证：全 110 validators PASS（round156）；官方 ModUploader 上传成功（item 3860293757，最终 uploaded_content `9a2b90ad…`，状态待审核）。
+
+## v4.23（2026-12-23 22:05）多人 025 state divergence 修复 / 055 联机专属 / 089 80%
+
+- 多人 desync 根因：`RzdiyHex025Rune.SavedActiveActIndex` 用 `[SavedProperty(SaveIfNotTypeDefault)]` 且属性初值 -1；第 1 幕获得时 AfterObtained 写入 0，但 0 是 int 类型默认值被省略序列化，对方收到后字段回落为 -1 → 回合开始 checksum 不一致。日志 state dump 唯一 diff 正是 `RELIC.RZDIY_HEX025_RUNE Props: SavedActiveActIndex=-1` vs 空。
+- 修：025 改 `SaveIfNotPropertyDefault`（与属性默认 -1 比较，0 会序列化）；旧存档推断分支不再回写字段（只读计算，避免新的跨端写入差）；同型 `RareTreasureRune.SavedDoubleTreasureActIndex`、`RzdiyHex069Rune.SavedBountyActIndex` 一并改。092 登神长阶与本差异无关（dump 其余全同）。
+- 055 你强化不过我：E87 所有玩家 +2 敏捷；归类 C87 改「通用（联机专属，括号文本不显示）」→ `IsRoleAllowed => IsNetworkMultiplayer()`、`RzdiyHexCrossCharacterSupport.MultiplayerOnlyTypes` 加 055、块86头同步。
+- 089 清仓大甩卖：E121 最终 80%，`DiscountMultiplier` 0.3m→0.2m；H121/块120/11语同步。
+- `PCK 7,786,108 977b4123…`；`DLL 577,024 240b670b…`；zip 6,979,481 `688fdc47…` / flat 6,960,480 `d5a77bb5…`。全 110 validators PASS；ModUploader 上传成功，uploaded_content `9a2b90ad…`。

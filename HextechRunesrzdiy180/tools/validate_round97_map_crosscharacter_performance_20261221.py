@@ -50,7 +50,7 @@ if 'Traverse.Create(__instance).Field("_intentHolder")' in b93 or 'Traverse.Crea
 # ---- 5. Artifact sync ----
 def sha(p): return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
 dll=W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll"; h=sha(dll)
-if h!="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754": errs.append("new DLL sha unexpected "+h)
+if h!="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44": errs.append("new DLL sha unexpected "+h)
 dist=W/"repo"/"HextechRunesrzdiy180"/".build"/"dist"
 for p in [dist/"lib"/"0.115.0"/"HextechRunesrzdiy180.dll", W/"repo"/"HextechRunesrzdiy180"/"workshop"/"content"/"lib"/"0.115.0"/"HextechRunesrzdiy180.dll", pathlib.Path(r"C:\Users\何睿豪\Desktop\要求文档\HextechRunesrzdiy180_0.11.0\lib\0.115.0\HextechRunesrzdiy180.dll"), pathlib.Path(r"D:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\HextechRunesrzdiy180_0.11.0\lib\0.115.0\HextechRunesrzdiy180.dll")]:
     if p.exists() and sha(p)!=h: errs.append("DLL not synced "+str(p))

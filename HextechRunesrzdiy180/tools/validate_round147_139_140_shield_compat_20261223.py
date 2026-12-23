@@ -29,13 +29,13 @@ for b in range(0,31):
  if after(b,False,True)!=(15 if b>=16 else b): errs.append("140-only outcome b=%d"%b)
 # after guard both = no double-write: 139 skips when 140 active -> only 140 path can mutate
 # hashes
-hd="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754"; ph="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173"
+hd="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44"; ph="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3"
 if sha(W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll")!=hd: errs.append("dll sha")
-if (W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll").stat().st_size!=574976: errs.append("dll size")
+if (W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll").stat().st_size!=577024: errs.append("dll size")
 if sha(SRC/"workshop"/"content"/"HextechRunesrzdiy180.dll")!=hd: errs.append("content dll")
 if sha(SRC/"workshop"/"content"/"HextechRunesrzdiy180.pck")!=ph: errs.append("content pck")
 zp=REQ/"HextechRunesrzdiy180_0.11.0.zip"
-if zp.stat().st_size!=6959681 or sha(zp)!="b5c8641bd44ca5f0f21ad35d4f90baa073f1bbbb3451af8fc0e90ff181aa558a": errs.append("canonical zip")
+if zp.stat().st_size!=6960480 or sha(zp)!="d5a77bb50fd7e4e8871de762f39b5788821186719a76d4b38cdc3ee63265444d": errs.append("canonical zip")
 print("round147 139/140 强力护盾 compat gate:", "PASS" if not errs else "FAIL", "errs=",len(errs), "dll",hd[:12])
 for e2 in errs[:50]: print("ERR",e2)
 sys.exit(1 if errs else 0)

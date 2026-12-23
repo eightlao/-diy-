@@ -8,10 +8,10 @@ old="回合开始时，所有敌人获得[blue]2[/blue]点[gold]力量[/gold]；
 # source implementation
 s=(SRC/"src"/"EnemyHexes"/"RzdiyBatchEnemyHexes.cs").read_text(encoding="utf-8")
 i=s.index("public sealed class RzdiyHex048EnemyPower"); j=s.index("// 095 安东尼的怨恨",i); blk=s[i:j]
-for n in ["side != CombatSide.Player","List<Player> allies","foreach (Player ally in allies)","PowerCmd.Apply<StrengthPower>(choiceContext, allyCreature, BaseStrengthGain, Owner, null)","List<Creature> enemies = combatState.Enemies","decimal extra = (decimal)extraPerAlly * strengthened;","foreach (Creature enemy in enemies)","PowerCmd.Apply<StrengthPower>(choiceContext, enemy, extra, Owner, null)"]:
+for n in ["side != CombatSide.Player","combatState.Allies","List<Creature> allies","foreach (Creature ally in allies)","PowerCmd.Apply<StrengthPower>(choiceContext, ally, BaseStrengthGain, Owner, null)","List<Creature> enemies = combatState.Enemies","decimal extra = (decimal)extraPerAlly * strengthened;","foreach (Creature enemy in enemies)","PowerCmd.Apply<StrengthPower>(choiceContext, enemy, extra, Owner, null)"]:
  if n not in blk: errs.append("048 effect missing: "+n)
 if "side != CombatSide.Enemy" in blk: errs.append("048 old enemy-side trigger remains")
-if blk.index("foreach (Player ally in allies)")>blk.index("foreach (Creature enemy in enemies)"): errs.append("048 order wrong: players should be first")
+if blk.index("foreach (Creature ally in allies)")>blk.index("foreach (Creature enemy in enemies)"): errs.append("048 order wrong: players should be first")
 # localization all 11 x 3
 langs=[d.name for d in (SRC/"assets"/"localization").iterdir() if d.is_dir()]
 for c in langs:
@@ -41,7 +41,7 @@ b=(SRC/".build"/"dist"/"HextechRunesrzdiy180.pck").read_bytes(); txt=b.decode('u
 if txt.count(new)!=33: errs.append("pck new text count !=33: %d"%txt.count(new))
 if txt.count(old)!=0: errs.append("pck old text remains: %d"%txt.count(old))
 # hashes
-hd="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754"; ph="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173"
+hd="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44"; ph="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3"
 if sha(W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll")!=hd: errs.append("dll sha")
 if sha(SRC/"workshop"/"content"/"HextechRunesrzdiy180.dll")!=hd: errs.append("content dll")
 if sha(SRC/"workshop"/"content"/"HextechRunesrzdiy180.pck")!=ph: errs.append("content pck")

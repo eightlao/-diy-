@@ -4,9 +4,10 @@ import json,pathlib,sys
 ROOT=pathlib.Path(__file__).resolve().parent; SRC=ROOT.parent/"repo"/"HextechRunesrzdiy180"; errs=[]
 # ---- Bombardier player: odd rounds + TheBombPower
 b=(SRC/"src/Runes/BombardierRune.cs").read_text(encoding="utf-8")
-for n in ["combatState.RoundNumber % 2 != 1","_lastBombRound","TheBombPower","PowerCmd.Apply<TheBombPower>","SetDamage(DynamicVars.Damage.BaseValue)"]:
+for n in ["Owner.PlayerCombatState?.TurnNumber ?? -1","_lastBombTurn","BeforeCombatStart","TheBombPower","PowerCmd.Apply<TheBombPower>","SetDamage(DynamicVars.Damage.BaseValue)"]:
  if n not in b: errs.append("player Bombardier missing "+n)
 if "SavedBombStacks" in b: errs.append("player Bombardier still uses old stack counter")
+if "RoundNumber % 2" in b or "_lastBombRound" in b: errs.append("player Bombardier still uses odd-round gate")
 # ---- Bombardier enemy: lost-HP thresholds per current text
 e=(SRC/"src/EnemyHexes/ExternalEnemyHexes.cs").read_text(encoding="utf-8")
 for n in ["decimal lostHpPercent = (decimal)(creature.MaxHp - creature.CurrentHp) * 100m / creature.MaxHp;","if (lostHpPercent < Amount) return;"]:
@@ -27,7 +28,7 @@ for p in [ROOT.parent/"tools"/"icon_assignment_20261219.json", SRC/"tools"/"icon
 src=ROOT.parent/"repo"/"HextechRunes"/"assets/images/relics"/"vitalitySurgeRune.png"; dst=SRC/"assets/images/relics"/"rzdiyHex051Rune.png"
 if not dst.exists() or not src.exists() or dst.read_bytes()!=src.read_bytes(): errs.append("051 icon bytes != vitalitySurgeRune")
 # ---- localization checks
-bomb_new={"zhs":"奇数回合结束时，获得[blue]1[/blue]层[gold]炸弹[/gold]。","eng":"At the end of odd turns, gain [blue]1[/blue] [gold]Bomb[/gold].","jpn":"奇数ターンの終了時、[blue]1[/blue]つの[gold]爆弾[/gold]を得る。","kor":"홀수 턴 종료 시, [blue]1[/blue]개의 [gold]폭탄[/gold]을 얻습니다."}
+bomb_new={"zhs":"回合结束时，获得[blue]1[/blue]层[gold]炸弹[/gold]。","eng":"At the end of your turn, gain [blue]1[/blue] [gold]Bomb[/gold].","jpn":"ターンの終了時、[blue]1[/blue]つの[gold]爆弾[/gold]を得る。","kor":"턴 종료 시, [blue]1[/blue]개의 [gold]폭탄[/gold]을 얻습니다."}
 new051="获得时可以移除[gold]牌组[/gold]中一半的牌，每移除一张获得[blue]3[/blue]点最大生命。"
 for loc in ["ara","eng","esp","fra","jpn","kor","ptb","rus","spa","tha","zhs"]:
  j=json.loads((SRC/"assets/localization"/loc/"relics.json").read_text(encoding="utf-8"))
@@ -40,7 +41,7 @@ for loc in ["ara","eng","esp","fra","jpn","kor","ptb","rus","spa","tha","zhs"]:
 try:
  import openpyxl
  wb=ROOT.parent/"out"/"新增海克斯_文案优化_20261219.xlsx"; w=openpyxl.load_workbook(wb); s=w["新增海克斯"]; ic=w["图标与描述"]; lib=w["历史图标库"]
- if str(s.cell(28,8).value)!="奇数回合结束时，获得[blue]1[/blue]层[gold]炸弹[/gold]。": errs.append("H28 not synced")
+ if str(s.cell(28,8).value)!="回合结束时，获得[blue]1[/blue]层[gold]炸弹[/gold]。": errs.append("H28 not synced")
  if s.cell(83,4).value!="金": errs.append("D83 not 金")
  if str(s.cell(83,4).fill.fgColor.rgb)!="FFFFEEAD": errs.append("D83 fill not gold")
  if str(s.cell(83,8).value)!=new051: errs.append("H83 not synced")
@@ -51,7 +52,7 @@ try:
  for r in range(1,ic.max_row+1):
   bv=str(ic.cell(r,2).value or "")
   if bv.startswith("27. 炸弹人"):
-   if "奇数回合结束" not in bv or "40[/blue]" in bv: errs.append("bomb block not synced")
+   if "奇数回合结束" in bv or "回合结束时，获得[blue]1[/blue]层[gold]炸弹[/gold]。" not in bv: errs.append("bomb block not synced")
    break
  # block 85 K fill
  for r in range(1,ic.max_row+1):

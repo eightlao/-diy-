@@ -6,7 +6,7 @@ zp=REQ/"HextechRunesrzdiy180_0.11.0.zip"; cat=REQ/"模组分类"/"海克斯大�
 if not zp.is_file(): errs.append("latest zip not directly in REQ")
 if (cat/"HextechRunesrzdiy180_0.11.0.zip").exists(): errs.append("duplicate zip still in category")
 if not (cat/"说明.md").exists(): errs.append("category readme missing")
-if hashlib.sha256(zp.read_bytes()).hexdigest()!="b5c8641bd44ca5f0f21ad35d4f90baa073f1bbbb3451af8fc0e90ff181aa558a": errs.append("zip sha")
+if hashlib.sha256(zp.read_bytes()).hexdigest()!="d5a77bb50fd7e4e8871de762f39b5788821186719a76d4b38cdc3ee63265444d": errs.append("zip sha")
 if not (W/"out"/"HextechRunesrzdiy180_0.11.0_workshop_compliant.zip").exists(): errs.append("out flat zip missing")
 print("round144 zip direct top-level gate:", "PASS" if not errs else "FAIL", "errs=",len(errs))
 for e in errs[:20]: print("ERR",e)

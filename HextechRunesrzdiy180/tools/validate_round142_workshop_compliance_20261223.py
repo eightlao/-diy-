@@ -16,9 +16,9 @@ names=sorted(p.name for p in C.iterdir())
 if names!=["HextechRunesrzdiy180.dll","HextechRunesrzdiy180.json","HextechRunesrzdiy180.pck"]: errs.append("content not 3 flat files: "+str(names))
 for gone in ["lib","hextech-runes-rzdiy180-variants.manifest"]:
  if (C/gone).exists(): errs.append("loader artifact still in content: "+gone)
-hd="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754"; ph="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173"
-if sha(C/"HextechRunesrzdiy180.dll")!=hd or (C/"HextechRunesrzdiy180.dll").stat().st_size!=574976: errs.append("content main dll mismatch")
-if sha(C/"HextechRunesrzdiy180.pck")!=ph or (C/"HextechRunesrzdiy180.pck").stat().st_size!=7786012: errs.append("content pck mismatch")
+hd="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44"; ph="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3"
+if sha(C/"HextechRunesrzdiy180.dll")!=hd or (C/"HextechRunesrzdiy180.dll").stat().st_size!=577024: errs.append("content main dll mismatch")
+if sha(C/"HextechRunesrzdiy180.pck")!=ph or (C/"HextechRunesrzdiy180.pck").stat().st_size!=7786108: errs.append("content pck mismatch")
 # 3) manifest with dependency and no extra loader declarations
 m=json.loads((C/"HextechRunesrzdiy180.json").read_text(encoding="utf-8"))
 if m.get("id")!="HextechRunesrzdiy180" or not m.get("has_dll") or not m.get("has_pck"): errs.append("manifest core fields")
@@ -47,7 +47,7 @@ else:
   if sorted(z.namelist())!=sorted(names): errs.append("flat zip names: "+str(z.namelist()))
   if hashlib.sha256(z.read("HextechRunesrzdiy180.dll")).hexdigest()!=hd: errs.append("flat zip dll")
   if hashlib.sha256(z.read("HextechRunesrzdiy180.pck")).hexdigest()!=ph: errs.append("flat zip pck")
- if zp.stat().st_size!=6959681: errs.append("flat zip size "+str(zp.stat().st_size))
+ if zp.stat().st_size!=6960480: errs.append("flat zip size "+str(zp.stat().st_size))
 if not pathlib.Path(r"C:\Users\何睿豪\Desktop\要求文档\HextechRunesrzdiy180_0.11.0.zip").exists(): errs.append("flat zip not in REQ category")
 # 7) workshop metadata still valid + notes
 wj=json.loads((SRC/"workshop"/"workshop.json").read_text(encoding="utf-8"))

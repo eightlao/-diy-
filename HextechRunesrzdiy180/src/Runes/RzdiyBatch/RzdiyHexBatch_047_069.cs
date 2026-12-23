@@ -150,10 +150,11 @@ public sealed partial class RzdiyHex054Rune : RzdiyHexBatchRune
 	}
 }
 
-/// <summary>回合开始时获得两点敏捷，敌人全体获得一点力量</summary>
+/// <summary>回合开始时所有玩家获得两点敏捷，敌人全体获得一点力量</summary>
 public sealed partial class RzdiyHex055Rune : RzdiyHexBatchRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	// 2026-12-23 round156：xlsx C87 归类改为“通用（联机专属）”；单机不进入选池/发放。
+	protected override bool IsRoleAllowed(Player player) => IsNetworkMultiplayer();
 
 	public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
 	{
@@ -162,8 +163,26 @@ public sealed partial class RzdiyHex055Rune : RzdiyHexBatchRune
 			return;
 		}
 
+		// 2026-12-23 round155：E87 改为“所有玩家获得两点敏捷”（不再只给 Owner）。
+		List<Creature> targets = combatState.Players
+			.Where(static target => target.Creature != null && target.Creature.IsAlive)
+			.OrderBy(static target => target.NetId)
+			.Select(static target => target.Creature)
+			.ToList();
+
 		Flash();
-		await PowerCmd.Apply<DexterityPower>(choiceContext, Owner.Creature, 2m, Owner.Creature, null);
+		foreach (Creature target in targets)
+		{
+			try
+			{
+				await PowerCmd.Apply<DexterityPower>(choiceContext, target, 2m, Owner.Creature, null);
+			}
+			catch (Exception ex)
+			{
+				HextechLog.Warn("RzdiyHex055", $"all-player dexterity apply failed: target={target.CombatId} error={ex.GetType().Name}: {ex.Message}");
+			}
+		}
+
 		foreach (Creature enemy in combatState.Enemies.Where(static e => !e.IsDead).ToList())
 		{
 			await PowerCmd.Apply<StrengthPower>(choiceContext, enemy, 1m, Owner.Creature, null);
@@ -1257,7 +1276,9 @@ public sealed partial class RzdiyHex069Rune : RzdiyHexBatchRune
 	// 2026-12-22 round123：存档已领悬赏坐标。Quest 不进 SerializableMapPoint → 读档后
 	// AfterMapGenerated 会把本幕 7 个标记重新加上（已领的也会复活星标）；改存 act+已领坐标，
 	// 仅保留未领悬赏标记，并清掉跨层/抄来的旧标签。
-	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
+	// round156 同 025：int 默认值是 0，-1 是属性初始值。SaveIfNotTypeDefault 会漏掉 ActIndex=0；
+	// 改用 SaveIfNotPropertyDefault，0 也进入序列化，避免两端保存字段状态不同步。
+	[SavedProperty(SerializationCondition.SaveIfNotPropertyDefault)]
 	public int SavedBountyActIndex { get; set; } = -1;
 
 	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]

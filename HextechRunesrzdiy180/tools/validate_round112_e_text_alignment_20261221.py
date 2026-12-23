@@ -47,9 +47,9 @@ for tag in ['22:56','对齐E列','自动防御','撵轧']:
 if '一百零三' not in allspec: errs.append('spec 103 missing')
 # artifacts
 h=sha(W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll"); pck=SRC/".build"/"dist"/"HextechRunesrzdiy180.pck"; ph=sha(pck)
-if h!="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754": errs.append("DLL hash")
-if ph!="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173": errs.append("PCK hash")
-if pck.stat().st_size!=7786012: errs.append("PCK size")
+if h!="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44": errs.append("DLL hash")
+if ph!="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3": errs.append("PCK hash")
+if pck.stat().st_size!=7786108: errs.append("PCK size")
 for mp in [SRC/".build"/"dist"/"hextech-runes-rzdiy180-variants.manifest",SRC/".build"/"dist"/"hextech-runes-rzdiy180-variants.manifest",pathlib.Path(r"C:\Users\何睿豪\Desktop\要求文档\HextechRunesrzdiy180_0.11.0\hextech-runes-rzdiy180-variants.manifest"),pathlib.Path(r"D:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\HextechRunesrzdiy180_0.11.0\hextech-runes-rzdiy180-variants.manifest")]:
  if json.loads(mp.read_text(encoding="utf-8-sig"))["variants"][0]["sha256"]!=h: errs.append("manifest "+str(mp))
 for pp in [SRC/".build"/"dist"/"HextechRunesrzdiy180.pck",pathlib.Path(r"C:\Users\何睿豪\Desktop\要求文档\HextechRunesrzdiy180_0.11.0\HextechRunesrzdiy180.pck"),pathlib.Path(r"D:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\HextechRunesrzdiy180_0.11.0\HextechRunesrzdiy180.pck")]:
@@ -57,7 +57,7 @@ for pp in [SRC/".build"/"dist"/"HextechRunesrzdiy180.pck",pathlib.Path(r"C:\User
 z=W/"out"/"HextechRunesrzdiy180_0.11.0.zip"
 with zipfile.ZipFile(z) as zz:
  if hashlib.sha256(zz.read("HextechRunesrzdiy180.pck")).hexdigest()!=ph: errs.append("zip pck")
-if z.stat().st_size!=6978682: errs.append("zip size")
+if z.stat().st_size!=6979481: errs.append("zip size")
 print("round112 E-aligned text gate:", "PASS" if not errs else "FAIL", "errs=",len(errs),"pck",ph[:12],"size",pck.stat().st_size,"zip",z.stat().st_size)
 for e in errs[:40]: print("ERR",e)
 sys.exit(1 if errs else 0)

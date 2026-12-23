@@ -149,7 +149,7 @@ public sealed partial class RzdiyHex002Rune : RzdiyHexBatchRune
 	}
 }
 
-/// <summary>每当你获得格挡时，给与所有人1点临时敏捷和1点临时荆棘</summary>
+/// <summary>每当你获得格挡时，给与所有人（含奥斯提/宠物）1点临时敏捷和1点临时荆棘</summary>
 public sealed partial class RzdiyHex003Rune : RzdiyHexBatchRune
 {
 	// 重入锁改 AsyncLocal：普通 bool 被并发 async 流共享，可能只在一端误抑制合法触发→不同步；
@@ -164,14 +164,16 @@ public sealed partial class RzdiyHex003Rune : RzdiyHexBatchRune
 			|| creature != Owner.Creature
 			|| amount <= 0m
 			|| Owner.Creature.IsDead
-			|| Owner.Creature.CombatState == null)
+			|| Owner.Creature.CombatState is not { } combatState)
 		{
 			return;
 		}
 
-		List<Player> targets = Owner.RunState.Players
-			.Where(static player => player.Creature != null && player.Creature.IsAlive)
-			.OrderBy(static player => player.NetId)
+		// 2026-12-23 round155：“所有人”包含所有玩家侧生物（含奥斯提等宠物/召唤物），不再只遍历 Players。
+		List<Creature> targets = combatState.Allies
+			.Where(static target => target != null && target.IsAlive)
+			.OrderBy(static target => target.IsPlayer ? target.Player.NetId : 0UL)
+			.ThenBy(static target => target.CombatId ?? uint.MaxValue)
 			.ToList();
 		if (targets.Count == 0)
 		{
@@ -180,17 +182,17 @@ public sealed partial class RzdiyHex003Rune : RzdiyHexBatchRune
 
 		await ApplyGuard.RunAsync(async () =>
 		{
-			Flash(targets.Select(static target => target.Creature));
-			foreach (Player target in targets)
+			Flash(targets);
+			foreach (Creature target in targets)
 			{
 				try
 				{
-					await PowerCmd.Apply<RzdiyHex003TemporaryDexterityPower>(target.Creature, 1m, Owner.Creature, cardSource);
-					await PowerCmd.Apply<RzdiyHex003TemporaryThornsPower>(target.Creature, 1m, Owner.Creature, cardSource);
+					await PowerCmd.Apply<RzdiyHex003TemporaryDexterityPower>(target, 1m, Owner.Creature, cardSource);
+					await PowerCmd.Apply<RzdiyHex003TemporaryThornsPower>(target, 1m, Owner.Creature, cardSource);
 				}
 				catch (Exception ex)
 				{
-					HextechLog.Warn("RzdiyHex003", $"all-player dex/thorns apply failed: source={Owner.NetId} target={target.NetId} error={ex.GetType().Name}: {ex.Message}");
+					HextechLog.Warn("RzdiyHex003", $"all-ally dex/thorns apply failed: source={Owner.NetId} target={target.CombatId} error={ex.GetType().Name}: {ex.Message}");
 				}
 			}
 		});
@@ -201,6 +203,27 @@ public sealed partial class RzdiyHex003Rune : RzdiyHexBatchRune
 public sealed class RzdiyHex003TemporaryDexterityPower : TemporaryDexterityPower
 {
 	public override AbstractModel OriginModel => ModelDb.Relic<RzdiyHex003Rune>();
+
+	// 原版 TemporaryDexterityPower 只在 participants.Contains(Owner) 时清除；玩家侧回合结束的 participants 只有玩家本体，
+	// 不含奥斯提等宠物，因此给宠物挂的临时敏捷永远不会过期。宠物以主人的参与为准，在主人参与的玩家侧回合末清除。
+	public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
+	{
+		if (participants.Contains(Owner))
+		{
+			await base.AfterSideTurnEnd(choiceContext, side, participants);
+			return;
+		}
+
+		if (Owner.PetOwner?.Creature is not { } petOwnerCreature
+			|| !participants.Contains(petOwnerCreature))
+		{
+			return;
+		}
+
+		Flash();
+		await PowerCmd.Remove(this);
+		await PowerCmd.Apply<DexterityPower>(choiceContext, Owner, -Amount, Owner, null);
+	}
 }
 
 /// <summary>「最佳队友（猎人）」给所有人的 1 点临时荆棘（来源显示为本海克斯）。</summary>

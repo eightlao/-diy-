@@ -14,10 +14,10 @@ for dst,src in [("rzdiyHex050Rune.png","superBrainRune.png"),("rzdiyHex056Rune.p
  if sha(a)!=sha(b): errs.append("source asset mismatch "+dst)
 # PCK and manifest/zip
 pck=SRC/".build"/"dist"/"HextechRunesrzdiy180.pck"; ph=sha(pck)
-if ph!="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173": errs.append("PCK hash")
-if pck.stat().st_size!=7786012: errs.append("PCK size")
+if ph!="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3": errs.append("PCK hash")
+if pck.stat().st_size!=7786108: errs.append("PCK size")
 h=sha(W/"build"/"pack_standalone_115"/"HextechRunesrzdiy180.dll")
-if h!="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754": errs.append("DLL hash (should unchanged round110)")
+if h!="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44": errs.append("DLL hash (should unchanged round110)")
 for mp in [SRC/".build"/"dist"/"hextech-runes-rzdiy180-variants.manifest",SRC/".build"/"dist"/"hextech-runes-rzdiy180-variants.manifest",pathlib.Path(r"C:\Users\何睿豪\Desktop\要求文档\HextechRunesrzdiy180_0.11.0\hextech-runes-rzdiy180-variants.manifest"),pathlib.Path(r"D:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\HextechRunesrzdiy180_0.11.0\hextech-runes-rzdiy180-variants.manifest")]:
  m=json.loads(mp.read_text(encoding="utf-8-sig"))
  if m["variants"][0]["sha256"]!=h: errs.append("manifest sha "+str(mp))
@@ -27,7 +27,7 @@ z=W/"out"/"HextechRunesrzdiy180_0.11.0.zip"
 with zipfile.ZipFile(z) as zz:
  if hashlib.sha256(zz.read("HextechRunesrzdiy180.pck")).hexdigest()!=ph: errs.append("zip pck")
  if hashlib.sha256(zz.read("lib/0.115.0/HextechRunesrzdiy180.dll")).hexdigest()!=h: errs.append("zip dll")
-if z.stat().st_size!=6978682: errs.append("zip size")
+if z.stat().st_size!=6979481: errs.append("zip size")
 # audit doc & workbook record
 rp=W/"out"/"round111_icon_reimport_fix_20261221.md"
 if not rp.exists(): errs.append("round111 audit report missing")

@@ -476,9 +476,11 @@ public sealed class RzdiyHex048EnemyPower : PowerModel
 			return;
 		}
 
-		List<Player> allies = combatState.Players
-			.Where(static ally => ally.Creature != null && ally.Creature.IsAlive)
-			.OrderBy(static ally => ally.NetId)
+		// 2026-12-23 round155：“我方所有成员”包含所有玩家侧生物（含奥斯提等宠物/召唤物），不能只遍历 Players。
+		List<Creature> allies = combatState.Allies
+			.Where(static ally => ally != null && ally.IsAlive)
+			.OrderBy(static ally => ally.IsPlayer ? ally.Player.NetId : 0UL)
+			.ThenBy(static ally => ally.CombatId ?? uint.MaxValue)
 			.ToList();
 		if (allies.Count == 0)
 		{
@@ -486,21 +488,20 @@ public sealed class RzdiyHex048EnemyPower : PowerModel
 		}
 
 		int strengthened = 0;
-		foreach (Player ally in allies)
+		foreach (Creature ally in allies)
 		{
-			Creature allyCreature = ally.Creature;
 			try
 			{
-				int before = allyCreature.GetPowerAmount<StrengthPower>();
-				await PowerCmd.Apply<StrengthPower>(choiceContext, allyCreature, BaseStrengthGain, Owner, null);
-				if (allyCreature.GetPowerAmount<StrengthPower>() > before)
+				int before = ally.GetPowerAmount<StrengthPower>();
+				await PowerCmd.Apply<StrengthPower>(choiceContext, ally, BaseStrengthGain, Owner, null);
+				if (ally.GetPowerAmount<StrengthPower>() > before)
 				{
 					strengthened++;
 				}
 			}
 			catch (Exception ex)
 			{
-				HextechLog.Warn("RzdiyHex048", $"all-player Strength apply failed: target={ally.NetId} error={ex.GetType().Name}: {ex.Message}");
+				HextechLog.Warn("RzdiyHex048", $"all-ally Strength apply failed: target={ally.CombatId} error={ex.GetType().Name}: {ex.Message}");
 			}
 		}
 

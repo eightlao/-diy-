@@ -13,7 +13,7 @@
 | --- | --- |
 | [`HextechRunes/`](HextechRunes/) | 官方 HextechRunes 0.11.0 本体源码、资源、测试与工具 |
 | [`HextechRunesSponsorPack/`](HextechRunesSponsorPack/) | 官方 SponsorPack 源码（快照附带） |
-| [`HextechRunesrzdiy180/`](HextechRunesrzdiy180/) | **弱智diy拓展包**：源码、assets、loader、workshop 与 108 个 validator；最新说明见其 README |
+| [`HextechRunesrzdiy180/`](HextechRunesrzdiy180/) | **弱智diy拓展包**：源码、assets、loader、workshop 与 110 个 validator；最新说明见其 README |
 | [`release/HextechRunesrzdiy180_0.11.0.zip`](release/HextechRunesrzdiy180_0.11.0.zip) | 最新可安装的 0.11.0 发行 zip（与工坊上传内容一致的三文件包） |
 | [`BUILD_WINDOWS.md`](BUILD_WINDOWS.md) | Windows 下从 clean snapshot 编译的实测步骤 |
 | [`docs/GitHub_无梯子上传方案.md`](docs/GitHub_无梯子上传方案.md) | 之后不用 VPN 也能上传本库的方法（GitHub SSH over 443，已实测可达） |
@@ -42,7 +42,17 @@ dotnet build HextechRunesrzdiy180/src/HextechRunesrzdiy180.csproj -c Release -p:
 - `HextechRunes/` 采用官方 0.11.0 源码；`HextechRunesrzdiy180/` 是本包的全部源码、资源与校验器。
 - 修过 `HextechRunesrzdiy180/src/HextechRunesrzdiy180.csproj` 的 `ProjectReference` 相对路径（`../HextechRunes` → `../../HextechRunes`），使干净检出可直接 dotnet build。
 - 本仓库不包含 `bin/`、`obj/`、`.build/`、`.pck` 中间产物（发行 zip 单独放在 `release/`）。
-- 详细更新见 [`HextechRunesrzdiy180/README.md`](HextechRunesrzdiy180/README.md) 的 v4.21 及更早记录。
+- 详细更新见 [`HextechRunesrzdiy180/README.md`](HextechRunesrzdiy180/README.md) 的 v4.23（含 round155/156）及更早记录。
+
+## 2026-12-23 晚间更新（round155–156）
+
+- **数值/文本**：炸弹人（玩家）改为每回合结束获得 1 层炸弹；有形幸运名称改「有形幸运」、金币底线 400；分裂金币 8%→12%；撵轧「所有人」→「所有玩家」。
+- **冠军腰带**：描述按 E32 同步为「每当你给予1层易伤时，会再附带1层虚弱」。
+- **你强化不过我**：改为所有玩家 +2 敏捷；归类改为联机专属（`IsNetworkMultiplayer`，并加入跨角色联机专属清单）。
+- **清仓大甩卖**：普通稀有度货物折扣改为 80%（`DiscountMultiplier=0.2m`）。
+- **奥斯提**：003 临时敏捷/荆棘、047/048 力量改遍历 `combatState.Allies`（含 Osty 等宠物）；003 临时敏捷补宠物到期清理；127/133 原本已覆盖。
+- **多人 state divergence 修复**：025 瓦库的藏品 `SavedActiveActIndex` 的 `SaveIfNotTypeDefault` 在 Act0 会把值 0 当 int 默认值省略，导致两端 -1/0 不同步；改 `SaveIfNotPropertyDefault`，旧档推断不回写；同型 稀世珍宝/069 坐标字段也一并修。
+- 完整记录见 [`HextechRunesrzdiy180/README.md`](HextechRunesrzdiy180/README.md) 的 v4.22–v4.23 条目；`release/` 内 zip 与最新工坊内容一致。
 
 ## 许可与署名
 

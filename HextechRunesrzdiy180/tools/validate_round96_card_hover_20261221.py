@@ -101,7 +101,7 @@ reqdist=pathlib.Path(r"C:\Users\何睿豪\Desktop\要求文档\HextechRunesrzdiy
 mods=pathlib.Path(r"D:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\HextechRunesrzdiy180_0.11.0")
 dist_dll=dist/"lib"/"0.115.0"/"HextechRunesrzdiy180.dll"
 h=_sha(dll)
-if h!='15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754': errs.append('built DLL sha unexpected '+h)
+if h!='240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44': errs.append('built DLL sha unexpected '+h)
 for q in [dist_dll,content/"HextechRunesrzdiy180.dll",reqdist/"lib"/"0.115.0"/"HextechRunesrzdiy180.dll",mods/"lib"/"0.115.0"/"HextechRunesrzdiy180.dll"]:
     if not q.exists() or _sha(q)!=h: errs.append('DLL not synced: '+str(q))
 man=json.loads((dist/"hextech-runes-rzdiy180-variants.manifest").read_text(encoding='utf-8-sig'))

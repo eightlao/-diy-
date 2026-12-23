@@ -23,14 +23,14 @@ if hj.get("version")!="0.11.0": errs.append("upstream source not 0.11.0")
 for n in ["TryRegister(ref failures, typeof(RzdiyHex110Rune), typeof(RzdiyHex121EnemyPower), HextechRarityTier.Silver, 5, 10, 15);","TryRegister(ref failures, typeof(RzdiyHex041Rune), typeof(RzdiyHex042EnemyPower), HextechRarityTier.Silver, 1, 1, 1);"]:
  if n not in ep: errs.append("registration changed: "+n[:80])
 # 4) 当前构建产物
-hd="15dd7015606419fb160a5f0112c14612b728b3f5809935630fe05fce861ea754"; ph="3bea100c2af7d4a6b788a0b3bc0e2f832a183b6719e418ece4e8403257260173"
-if sha(dll)!=hd or dll.stat().st_size!=574976: errs.append("DLL hash/size")
+hd="240b670be79aa4133a3642985929caf5c61b2631bab6b31e7a86564eb1af4d44"; ph="977b41231119407303429ecd7d01c2937bc4dba5dbe8799cbedbd95184f016e3"
+if sha(dll)!=hd or dll.stat().st_size!=577024: errs.append("DLL hash/size")
 if sha(SRC/"workshop"/"content"/"HextechRunesrzdiy180.pck")!=ph: errs.append("pck hash")
 if sha(SRC/"workshop"/"content"/"HextechRunesrzdiy180.dll")!=hd: errs.append("content dll")
 zp=W/"out"/"HextechRunesrzdiy180_0.11.0_workshop_compliant.zip"
 with zipfile.ZipFile(zp) as z:
  if hashlib.sha256(z.read("HextechRunesrzdiy180.dll")).hexdigest()!=hd: errs.append("flat zip dll")
-if zp.stat().st_size!=6959681: errs.append("flat zip size")
+if zp.stat().st_size!=6960480: errs.append("flat zip size")
 print("round135(updated to 0.11.0 retirement) gate:", "PASS" if not errs else "FAIL", "errs=",len(errs), "dll",hd[:12])
 for e2 in errs: print("ERR",e2)
 sys.exit(1 if errs else 0)
