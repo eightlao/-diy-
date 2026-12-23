@@ -3,28 +3,28 @@ using MegaCrit.Sts2.Core.Models.Enchantments;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>选择任意张牌，为其附魔保留，你所有带有保留的牌会调整为两费</summary>
-public sealed partial class RzdiyHex045Rune : RzdiyHexBatchRune
+/// <summary>「蛇咬是对的」（通用）：拾起时选择任意张牌附魔稳定（保留）；战斗中所有带有保留的牌耗能为 2。</summary>
+public sealed class RzdiyHex045Rune : PackHexRune
 {
+	private const int SteadyAmount = 1;
+	private const decimal RetainCardCost = 2m;
+
 	public override bool HasUponPickupEffect => true;
-
-
-	protected override bool IsRoleAllowed(Player player) => true;
 
 	public override async Task AfterObtained()
 	{
-		EnchantmentModel canonicalEnchantment = ModelDb.Enchantment<Steady>();
-		List<CardModel> eligible = Owner.Deck.Cards.Where(canonicalEnchantment.CanEnchant).ToList();
-		if (eligible.Count == 0)
+		EnchantmentModel steady = ModelDb.Enchantment<Steady>();
+		int eligibleCount = Owner.Deck.Cards.Count(steady.CanEnchant);
+		if (eligibleCount == 0)
 		{
 			return;
 		}
 
 		IEnumerable<CardModel> selected = await CardSelectCmd.FromDeckForEnchantment(
 			Owner,
-			canonicalEnchantment,
-			1,
-			new CardSelectorPrefs(CardSelectorPrefs.EnchantSelectionPrompt, 0, eligible.Count)
+			steady,
+			SteadyAmount,
+			new CardSelectorPrefs(CardSelectorPrefs.EnchantSelectionPrompt, 0, eligibleCount)
 			{
 				Cancelable = true,
 				RequireManualConfirmation = true
@@ -32,12 +32,11 @@ public sealed partial class RzdiyHex045Rune : RzdiyHexBatchRune
 		foreach (CardModel card in selected)
 		{
 			Flash();
-			CardCmd.Enchant(canonicalEnchantment.ToMutable(), card, 1m);
+			CardCmd.Enchant<Steady>(card, SteadyAmount);
 			CardCmd.Preview(card);
 		}
 	}
 
-	// “所有带有保留的牌会调整为两费”：战斗中带保留词条（或稳定附魔）的己方牌费用固定为 2。
 	public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
 	{
 		modifiedCost = originalCost;
@@ -48,7 +47,7 @@ public sealed partial class RzdiyHex045Rune : RzdiyHexBatchRune
 			return false;
 		}
 
-		modifiedCost = 2m;
-		return originalCost != modifiedCost;
+		modifiedCost = RetainCardCost;
+		return modifiedCost != originalCost;
 	}
 }

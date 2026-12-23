@@ -1,14 +1,9 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>
-/// 斋戒（RzdiyHex135Rune「获得一张斋戒（能耗减一）」）：一比一复刻《杀戮尖塔 1》Fasting。
-/// 原版 2 费能力牌：获得 3 点力量与 3 点敏捷；每回合开始时少获得 1 点能量；升级后力量/敏捷各 +1（3→4）。
-/// 本符文加入的是降 1 费后的基础版（1 费，力量/敏捷 3）。
-/// 卡面 sts1_fasting_art.png；ModelId 规则下本地化键为 RZDIY_HEX135_CARD 与 RZDIY_HEX135_POWER。
-/// </summary>
+/// <summary>「斋戒」：获得力量和敏捷，每回合少获得 1 点能量。移植自《杀戮尖塔》观者的 Fasting，耗能比原版少 1。</summary>
 public sealed class RzdiyHex135Card : HextechOwnerPoolTokenCard
 {
-	public override string PortraitPath => "res://HextechRunesrzdiy180/images/cards/sts1_fasting_art.png";
+	public override string PortraitPath => PackAssets.CardImages + "sts1_fasting_art.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[

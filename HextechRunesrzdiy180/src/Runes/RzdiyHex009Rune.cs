@@ -1,23 +1,18 @@
-using MegaCrit.Sts2.Core.Saves;
-
 namespace HextechRunesrzdiy180;
 
-/// <summary>获得两个手摇鼓（塔一观者遗物，参考并搜索对应遗物图与神格效果与外形图，一比一复刻，括号内容不显示）</summary>
-public sealed partial class RzdiyHex009Rune : RzdiyHexBatchRune
+/// <summary>「一对手摇鼓」（通用）：拾起时获得 2 个手摇鼓。</summary>
+public sealed class RzdiyHex009Rune : PackHexRune
 {
-
-	protected override bool IsRoleAllowed(Player player) => true;
+	private const int DamaruCount = 2;
 
 	public override bool HasUponPickupEffect => true;
 
 	public override async Task AfterObtained()
 	{
 		Flash();
-		for (int i = 0; i < 2; i++)
+		for (int i = 0; i < DamaruCount; i++)
 		{
-			RelicModel damaru = ModelDb.Relic<RzdiyDamaruRelic>().ToMutable();
-			SaveManager.Instance.MarkRelicAsSeen(damaru);
-			await RelicCmd.Obtain(damaru, Owner);
+			await RelicCmd.Obtain<RzdiyDamaruRelic>(Owner);
 		}
 	}
 }

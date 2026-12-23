@@ -1,18 +1,18 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>每当你摸到诅咒时获得12格挡</summary>
-public sealed partial class RzdiyHex019Rune : RzdiyHexBatchRune
+/// <summary>「诅咒屏障」（通用）：每抽到一张诅咒牌，获得 12 点格挡。</summary>
+public sealed class RzdiyHex019Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	private const decimal BlockPerCurse = 12m;
 
 	public override async Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
 	{
-		if (card.Owner != Owner || card.Type != CardType.Curse || Owner.Creature.IsDead || Owner.Creature.CombatState == null)
+		if (card.Owner != Owner || card.Type != CardType.Curse || Owner.Creature.IsDead)
 		{
 			return;
 		}
 
 		Flash();
-		await CreatureCmd.GainBlock(Owner.Creature, 12m, ValueProp.Unpowered, null);
+		await CreatureCmd.GainBlock(Owner.Creature, BlockPerCurse, ValueProp.Unpowered, null);
 	}
 }

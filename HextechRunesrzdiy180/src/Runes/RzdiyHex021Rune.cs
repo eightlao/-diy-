@@ -2,123 +2,88 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>寰宇之王（储君，棱彩）：你的职业牌可以变成其他职业的牌；回合结束时，变化你的所有手牌并升级，然后将其全部打出。</summary>
-public sealed partial class RzdiyHex021Rune : RzdiyHexBatchRune
+/// <summary>「寰宇之王」（储君）：自己的回合结束时，随机变化所有手牌并升级，然后全部打出；其中的职业牌可以变化成任意职业的牌。</summary>
+public sealed class RzdiyHex021Rune : PackHexRune
 {
-	private bool _resolvingEndTurn;
-
-	protected override bool IsRoleAllowed(Player player) => IsRegentPlayer(player);
-
 	public override async Task BeforeTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
 	{
-		if (_resolvingEndTurn
-			|| side != Owner.Creature.Side
+		if (side != Owner.Creature.Side
 			|| Owner.Creature.IsDead
-			|| Owner.Creature.CombatState is not HextechCombatState combatState
+			|| Owner.Creature.CombatState is not { } combatState
 			|| CombatManager.Instance.IsOverOrEnding)
 		{
 			return;
 		}
 
-		_resolvingEndTurn = true;
-		try
+		await TransformHandAsync();
+
+		List<CardModel> hand = GetHand();
+		foreach (CardModel card in hand.Where(static card => card.IsUpgradable))
 		{
-			List<CardModel> hand = PileType.Hand.GetPile(Owner).Cards.ToList();
-			List<CardTransformation> transformations = [];
-			for (int i = 0; i < hand.Count; i++)
-			{
-				CardModel original = hand[i];
-				if (!CardTransformUpgradeHelper.CanTransformToRandomCardInCombatPiles(original))
-				{
-					continue;
-				}
-
-				try
-				{
-					IEnumerable<CardModel> options = GetTransformationOptionsForEndTurn(original);
-					transformations.Add(CardTransformUpgradeHelper.CreateStableOptionTransformation(
-						original,
-						options,
-						(RunState)Owner.RunState,
-						"rdiy-021-transform",
-						i));
-				}
-				catch (Exception ex)
-				{
-					PackLog.Warn("Rzdiy021", $"Skipping transform for {original.Id.Entry}: {ex.GetType().Name}: {ex.Message}");
-				}
-			}
-
-			if (transformations.Count > 0)
-			{
-				Flash();
-				await CardCmd.Transform(transformations, null);
-			}
-
-			List<CardModel> handAfterTransform = PileType.Hand.GetPile(Owner).Cards.ToList();
-			foreach (CardModel card in handAfterTransform)
-			{
-				if (card.IsUpgradable)
-				{
-					CardCmd.Upgrade(card, CardPreviewStyle.None);
-				}
-			}
-
-			for (int i = 0; i < handAfterTransform.Count; i++)
-			{
-				if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead)
-				{
-					break;
-				}
-
-				CardModel card = handAfterTransform[i];
-				if (card.Pile?.Type != PileType.Hand)
-				{
-					continue;
-				}
-
-				Creature? target = RzdiyHexBatch001_023_Helper.PickAutoPlayTarget(
-					Owner,
-					card,
-					"rdiy-021-autoplay-target",
-					combatState.RoundNumber.ToString(),
-					i.ToString());
-				await CardCmd.AutoPlay(choiceContext, card, target);
-			}
+			CardCmd.Upgrade(card, CardPreviewStyle.None);
 		}
-		catch (Exception ex)
+
+		for (int i = 0; i < hand.Count; i++)
 		{
-			PackLog.Warn("Rzdiy021", $"End-turn transform/autoplay failed: {ex.GetType().Name}: {ex.Message}");
-		}
-		finally
-		{
-			_resolvingEndTurn = false;
+			if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead)
+			{
+				return;
+			}
+
+			// 前面打出的牌可能已经把后面的牌弃掉或消耗。
+			CardModel card = hand[i];
+			if (card.Pile?.Type != PileType.Hand)
+			{
+				continue;
+			}
+
+			Creature? target = AutoPlay.PickTarget(
+				Owner,
+				card,
+				"rdiy-021-autoplay-target",
+				combatState.RoundNumber.ToString(),
+				i.ToString());
+			await CardCmd.AutoPlay(choiceContext, card, target);
 		}
 	}
 
-	// 只在本符文自己的「回合结束时变化手牌」中使用全职业候选池，不修改 CardFactory 全局候选（避免影响其它卡牌的变化效果）。
-	private IEnumerable<CardModel> GetTransformationOptionsForEndTurn(CardModel original)
+	private async Task TransformHandAsync()
 	{
-		if (!IsCharacterCard(original))
+		List<CardModel> hand = GetHand();
+		List<CardTransformation> transformations = [];
+		for (int i = 0; i < hand.Count; i++)
 		{
-			return CardFactory.GetDefaultTransformationOptions(original, true);
+			if (CardTransformUpgradeHelper.CanTransformToRandomCardInCombatPiles(hand[i]))
+			{
+				transformations.Add(CardTransformUpgradeHelper.CreateStableOptionTransformation(
+					hand[i],
+					GetTransformationOptions(hand[i]),
+					(RunState)Owner.RunState,
+					"rdiy-021-transform",
+					i));
+			}
 		}
 
-		// 「你的职业牌可以变成其他职业的牌」：职业牌的变化候选取所有角色池，按原版变化过滤条件筛选。
-		IEnumerable<CardModel> candidates = ModelDb.AllCharacters
-			.SelectMany(character => character.CardPool.GetUnlockedCards(Owner.UnlockState, Owner.RunState.CardMultiplayerConstraint));
-		if (original.Rarity is not (CardRarity.Status or CardRarity.Curse))
+		if (transformations.Count > 0)
 		{
-			candidates = candidates.Where(static card => card.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare);
+			Flash();
+			await CardCmd.Transform(transformations, null);
 		}
-
-		candidates = candidates.Where(static card => card.CanBeGeneratedInCombat);
-		candidates = candidates.Where(card => card.Id != original.Id && card.IsAllowedInRun(Owner.RunState));
-		return candidates.DistinctBy(static card => card.Id);
 	}
 
-	private static bool IsCharacterCard(CardModel card)
+	private List<CardModel> GetHand() => PileType.Hand.GetPile(Owner).Cards.ToList();
+
+	// 职业牌的候选扩大到所有职业；稀有度、能否在战斗中生成等条件由 CreateStableOptionTransformation 统一过滤。
+	private IEnumerable<CardModel> GetTransformationOptions(CardModel original)
 	{
-		return card.Pool is { } pool && ModelDb.AllCharacters.Any(character => character.CardPool == pool);
+		if (ModelDb.AllCharacters.All(character => character.CardPool != original.Pool))
+		{
+			return CardFactory.GetDefaultTransformationOptions(original, isInCombat: true);
+		}
+
+		return ModelDb.AllCharacters
+			.SelectMany(character => character.CardPool.GetUnlockedCards(Owner.UnlockState, Owner.RunState.CardMultiplayerConstraint))
+			.Where(card => card.IsAllowedInRun(Owner.RunState))
+			.DistinctBy(static card => card.Id);
 	}
 }

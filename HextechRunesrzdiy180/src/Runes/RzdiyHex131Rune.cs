@@ -1,31 +1,26 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>你的所有基础牌获得奇巧</summary>
-public sealed partial class RzdiyHex131Rune : RzdiyHexBatchRune
+/// <summary>「整备完毕」（猎人）：你的所有基础牌获得奇巧。</summary>
+public sealed class RzdiyHex131Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => IsSilentPlayer(player);
-
-	public override async Task AfterObtained()
+	public override Task AfterObtained()
 	{
-		List<CardModel> basics = Owner.Deck.Cards
-			.Where(static card => card.Rarity == CardRarity.Basic && !card.Keywords.Contains(CardKeyword.Sly))
-			.ToList();
-		if (basics.Count == 0)
+		List<CardModel> basics = Owner.Deck.Cards.Where(LacksSly).ToList();
+		if (basics.Count > 0)
 		{
-			return;
+			Flash();
+			foreach (CardModel card in basics)
+			{
+				CardCmd.ApplyKeyword(card, CardKeyword.Sly);
+			}
 		}
 
-		Flash();
-		foreach (CardModel card in basics)
-		{
-			CardCmd.ApplyKeyword(card, CardKeyword.Sly);
-		}
-		await Task.CompletedTask;
+		return Task.CompletedTask;
 	}
 
 	public override Task AfterCardEnteredCombat(CardModel card)
 	{
-		if (card.Owner == Owner && card.Rarity == CardRarity.Basic && !card.Keywords.Contains(CardKeyword.Sly))
+		if (card.Owner == Owner && LacksSly(card))
 		{
 			card.AddKeyword(CardKeyword.Sly);
 		}
@@ -35,11 +30,11 @@ public sealed partial class RzdiyHex131Rune : RzdiyHexBatchRune
 
 	public override bool TryModifyKeywordsInCombat(CardModel card, ISet<CardKeyword> keywords)
 	{
-		if (card.Owner != Owner || card.Rarity != CardRarity.Basic)
-		{
-			return false;
-		}
+		return card.Owner == Owner && card.Rarity == CardRarity.Basic && keywords.Add(CardKeyword.Sly);
+	}
 
-		return keywords.Add(CardKeyword.Sly);
+	private static bool LacksSly(CardModel card)
+	{
+		return card.Rarity == CardRarity.Basic && !card.Keywords.Contains(CardKeyword.Sly);
 	}
 }

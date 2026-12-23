@@ -2,15 +2,11 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>生成灵魂时，有55%使其变为灵魂+</summary>
-public sealed partial class RzdiyHex132Rune : RzdiyHexBatchRune
+/// <summary>「重叠之灵」（亡灵契约师）：你生成的灵魂有 55% 的概率变为灵魂+。</summary>
+public sealed class RzdiyHex132Rune : PackHexRune
 {
-
-	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-	[
-		HoverTipFactory.FromCard<Soul>()
-	];
 	private const int UpgradeChancePercent = 55;
+
 	private int _soulRolls;
 
 	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
@@ -20,15 +16,16 @@ public sealed partial class RzdiyHex132Rune : RzdiyHexBatchRune
 		set => _soulRolls = Math.Max(0, value);
 	}
 
-	protected override bool IsRoleAllowed(Player player) => IsNecrobinderPlayer(player);
+	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+	[
+		HoverTipFactory.FromCard<Soul>()
+	];
 
 	public override Task AfterCardGeneratedForCombat(CardModel card, Player? creator)
 	{
-		// 和 040 同一坑：AfterCardGeneratedForCombat 对敌方塞牌会以 creator=null 触发；只处理你自己生成的 Soul。
 		if (creator != Owner
 			|| card.Owner != Owner
-			|| card is not Soul soul
-			|| soul.IsUpgraded
+			|| card is not Soul { IsUpgraded: false }
 			|| Owner.Creature.IsDead
 			|| CombatManager.Instance.IsOverOrEnding)
 		{
@@ -37,20 +34,18 @@ public sealed partial class RzdiyHex132Rune : RzdiyHexBatchRune
 
 		int ordinal = _soulRolls;
 		_soulRolls++;
-		bool upgrade = HextechStableRandom.PercentChance(
+		if (HextechStableRandom.PercentChance(
 			(RunState)Owner.RunState,
 			UpgradeChancePercent,
 			"rzdiy-132-soul",
 			HextechStableRandom.PlayerKey(Owner),
 			Owner.Creature.CombatState?.RoundNumber.ToString() ?? "0",
-			ordinal.ToString());
-		if (!upgrade)
+			ordinal.ToString()))
 		{
-			return Task.CompletedTask;
+			Flash();
+			CardCmd.Upgrade(card, CardPreviewStyle.None);
 		}
 
-		Flash();
-		CardCmd.Upgrade(soul, CardPreviewStyle.None);
 		return Task.CompletedTask;
 	}
 }

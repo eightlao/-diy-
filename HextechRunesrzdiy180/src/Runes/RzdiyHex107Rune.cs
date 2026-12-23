@@ -1,39 +1,31 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>每回合当你首次造成未被格挡的伤害时，对目标打出一张狂宴</summary>
-public sealed partial class RzdiyHex107Rune : RzdiyHexBatchRune
+/// <summary>「巨噬」（战士）：每回合第一次对敌人造成未被格挡的伤害时，对其打出一张狂宴。</summary>
+public sealed class RzdiyHex107Rune : PackHexRune
 {
+	private bool _triggeredThisTurn;
 
 	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
 	[
 		HoverTipFactory.FromCard<Feed>()
 	];
-	private bool _triggeredThisTurn;
-
-	protected override bool IsRoleAllowed(Player player) => IsIroncladPlayer(player);
 
 	public override async Task AfterDamageGiven(PlayerChoiceContext choiceContext, Creature? dealer, DamageResult result, ValueProp props, Creature target, CardModel? cardSource)
 	{
-		if (Owner.Creature.IsDead
+		if (result.UnblockedDamage <= 0
 			|| target.Side != CombatSide.Enemy
 			|| target.IsDead
-			|| result.UnblockedDamage <= 0
-			|| !IsDamageFromOwner(dealer, cardSource)
-			|| Owner.Creature.CombatState is not { } combatState)
+			|| Owner.Creature.IsDead
+			|| !IsDamageFromOwner(dealer, cardSource))
 		{
 			return;
 		}
 
 		EnsureTurnScopedStateCurrent(() => _triggeredThisTurn = false);
-		if (_triggeredThisTurn)
+		if (TryConsumeTurnProc(ref _triggeredThisTurn))
 		{
-			return;
+			Flash([target]);
+			await AutoPlay.PlayGeneratedAsync<Feed>(Owner, choiceContext, target);
 		}
-
-		_triggeredThisTurn = true;
-		UpdateTurnScopedStateIdentity();
-		Flash([target]);
-		CardModel feed = combatState.CreateCard<Feed>(Owner);
-		await CardCmd.AutoPlay(choiceContext, feed, target);
 	}
 }

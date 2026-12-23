@@ -2,14 +2,12 @@ using MegaCrit.Sts2.Core.Models.Relics;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>瓦皮只会吸收你未被格挡的伤害，获得一个50血的瓦皮，若已持有则使瓦皮生命上限+50</summary>
-public sealed partial class RzdiyHex144Rune : RzdiyHexBatchRune
+/// <summary>「升级：瓦皮」（通用）：瓦皮只吸收你未被格挡的伤害。拾起时获得一只 50 点生命的瓦皮，已持有时改为使其生命上限增加 50。</summary>
+public sealed class RzdiyHex144Rune : PackHexRune
 {
 	private const int WuppyHp = 50;
 
 	public override bool HasUponPickupEffect => true;
-
-	protected override bool IsRoleAllowed(Player player) => true;
 
 	public override async Task AfterObtained()
 	{
@@ -18,8 +16,7 @@ public sealed partial class RzdiyHex144Rune : RzdiyHexBatchRune
 			return;
 		}
 
-		Wuppy? owned = Owner.GetRelic<Wuppy>();
-		if (owned == null)
+		if (Owner.GetRelic<Wuppy>() is not { } owned)
 		{
 			Flash();
 			Wuppy wuppy = (Wuppy)ModelDb.Relic<Wuppy>().ToMutable();
@@ -28,9 +25,8 @@ public sealed partial class RzdiyHex144Rune : RzdiyHexBatchRune
 			return;
 		}
 
-		// 已持有：只加生命上限；战斗中的瓦皮实体同步加上限。
 		owned.MaxHp += WuppyHp;
-		if (owned.CombatWuppy is { } pet )
+		if (owned.CombatWuppy is { } pet)
 		{
 			pet.SetMaxHpInternal(pet.MaxHp + WuppyHp);
 		}
@@ -38,38 +34,27 @@ public sealed partial class RzdiyHex144Rune : RzdiyHexBatchRune
 
 	public override Creature ModifyUnblockedDamageTarget(Creature target, decimal amount, ValueProp props, Creature? dealer)
 	{
-		if (target != Owner.Creature
-			|| Owner.Creature.IsDead
-			|| amount <= 0m
-			|| !props.IsPoweredAttack())
-		{
-			return target;
-		}
-
-		Wuppy? wuppy = Owner.GetRelic<Wuppy>();
-		if (wuppy?.CombatWuppy is not { } pet || pet.IsDead)
-		{
-			return target;
-		}
-
-		return pet;
+		return target == Owner.Creature
+			&& !Owner.Creature.IsDead
+			&& amount > 0m
+			&& props.IsPoweredAttack()
+			&& Owner.GetRelic<Wuppy>()?.CombatWuppy is { IsDead: false } pet
+				? pet
+				: target;
 	}
 
-	// 原版 WuppysLoyaltyPower 在“格挡前”重定向全部攻击伤害；本海克斯改为只吸收格挡后剩余的未被格挡伤害。
+	/// <summary>取消瓦皮在结算格挡之前替主人承受伤害的原有效果。</summary>
 	[HarmonyPatch(typeof(WuppysLoyaltyPower), nameof(WuppysLoyaltyPower.ModifyPreBlockDamageTarget))]
-	[PackPatch("rune.rzdiy144.wuppy-unblocked-only", "升级：瓦皮", Hexes = [typeof(RzdiyHex144Rune)])]
+	[PackPatch("rune.rzdiy-144.wuppy-unblocked-only", "升级：瓦皮", Hexes = [typeof(RzdiyHex144Rune)])]
 	private static class WuppyUnblockedOnlyPatch
 	{
-		[HarmonyPrefix]
-		private static bool Prefix(WuppysLoyaltyPower __instance, Creature? target, ref Creature? __result)
+		[HarmonyPostfix]
+		private static void Postfix(WuppysLoyaltyPower __instance, Creature? target, ref Creature? __result)
 		{
-			if (__instance.Owner.PetOwner?.GetRelic<RzdiyHex144Rune>() == null)
+			if (__instance.Owner.PetOwner?.GetRelic<RzdiyHex144Rune>() != null)
 			{
-				return true;
+				__result = target;
 			}
-
-			__result = target;
-			return false;
 		}
 	}
 }

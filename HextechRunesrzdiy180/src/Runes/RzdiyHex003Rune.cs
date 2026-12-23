@@ -1,13 +1,10 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>每当你获得格挡时，给与所有人（含奥斯提/宠物）1点临时敏捷和1点临时荆棘</summary>
-public sealed partial class RzdiyHex003Rune : RzdiyHexBatchRune
+/// <summary>「最佳队友」（猎人，联机）：获得格挡时，我方所有成员（包括奥斯提等宠物）获得 1 点临时敏捷和 1 点临时荆棘。</summary>
+public sealed class RzdiyHex003Rune : PackHexRune, IMultiplayerOnlyHex
 {
-	// 重入锁改 AsyncLocal：普通 bool 被并发 async 流共享，可能只在一端误抑制合法触发→不同步；
-	// HextechScopedDepthGuard 的深度只在当前异步执行流可见，嵌套响应链共享、彼此并发不互相抑制。
+	// 给予能力的过程中如果又获得格挡，不再触发一轮。
 	private static readonly HextechScopedDepthGuard ApplyGuard = new();
-
-	protected override bool IsRoleAllowed(Player player) => IsNetworkMultiplayer() && IsSilentPlayer(player);
 
 	public override async Task AfterBlockGained(Creature creature, decimal amount, ValueProp props, CardModel? cardSource)
 	{
@@ -20,31 +17,18 @@ public sealed partial class RzdiyHex003Rune : RzdiyHexBatchRune
 			return;
 		}
 
-		// 2026-12-23 round155：“所有人”包含所有玩家侧生物（含奥斯提等宠物/召唤物），不再只遍历 Players。
-		List<Creature> targets = combatState.Allies
-			.Where(static target => target != null && target.IsAlive)
-			.OrderBy(static target => target.IsPlayer ? target.Player.NetId : 0UL)
-			.ThenBy(static target => target.CombatId ?? uint.MaxValue)
+		List<Creature> allies = combatState.Allies
+			.Where(static ally => ally.IsAlive)
+			.OrderBy(static ally => ally.Player?.NetId ?? 0UL)
+			.ThenBy(static ally => ally.CombatId ?? uint.MaxValue)
 			.ToList();
-		if (targets.Count == 0)
-		{
-			return;
-		}
-
 		await ApplyGuard.RunAsync(async () =>
 		{
-			Flash(targets);
-			foreach (Creature target in targets)
+			Flash(allies);
+			foreach (Creature ally in allies)
 			{
-				try
-				{
-					await PowerCmd.Apply<RzdiyHex003TemporaryDexterityPower>(target, 1m, Owner.Creature, cardSource);
-					await PowerCmd.Apply<RzdiyHex003TemporaryThornsPower>(target, 1m, Owner.Creature, cardSource);
-				}
-				catch (Exception ex)
-				{
-					PackLog.Warn("RzdiyHex003", $"all-ally dex/thorns apply failed: source={Owner.NetId} target={target.CombatId} error={ex.GetType().Name}: {ex.Message}");
-				}
+				await PowerCmd.Apply<RzdiyHex003TemporaryDexterityPower>(ally, 1m, Owner.Creature, cardSource);
+				await PowerCmd.Apply<RzdiyHex003TemporaryThornsPower>(ally, 1m, Owner.Creature, cardSource);
 			}
 		});
 	}

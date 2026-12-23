@@ -2,19 +2,22 @@ using MegaCrit.Sts2.Core.Saves;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>升级：痛殴（铁甲战士，棱彩）：获得一张痛殴；你的痛殴打出后回到抽牌堆最顶端。</summary>
-public sealed class ThrashUpgradeRune : HextechRelicBase
+/// <summary>「升级：痛殴」（战士）：拾起时获得一张痛殴；你的痛殴打出后回到抽牌堆顶。</summary>
+public sealed class ThrashUpgradeRune : PackHexRune
 {
+	private const float PreviewSeconds = 2f;
+
 	public override bool HasUponPickupEffect => true;
 
-	protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
+	protected override IEnumerable<DynamicVar> CanonicalVars =>
+	[
+		new CardsVar(1)
+	];
 
 	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
 	[
 		HoverTipFactory.FromCard<Thrash>()
 	];
-
-	public override bool IsAvailableForPlayer(Player player) => IsIroncladPlayer(player);
 
 	public override async Task AfterObtained()
 	{
@@ -22,17 +25,16 @@ public sealed class ThrashUpgradeRune : HextechRelicBase
 		CardModel card = Owner.RunState.CreateCard<Thrash>(Owner);
 		CardPileAddResult result = await CardPileCmd.Add(card, PileType.Deck);
 		SaveManager.Instance.MarkCardAsSeen(card);
-		CardCmd.PreviewCardPileAdd(result, 2f);
+		CardCmd.PreviewCardPileAdd(result, PreviewSeconds);
 	}
 
-	// AfterCardPlayedLate 时牌还挂在 Play 牌堆（原版在 Hook 返回后才按 resultLocation 归堆）：
-	// 先把它挪到抽牌堆顶，随后原版的 resultLocation 归堆分支会因 card.Pile 已不是 Play 而跳过。
+	// 此时牌还在打出区，原版要等这个 Hook 返回后才归堆，并且只处理仍在打出区的牌，所以先移走就不会再进弃牌堆。
 	public override async Task AfterCardPlayedLate(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
-		if (Owner.Creature.IsDead
-			|| cardPlay.Card is not Thrash thrash
+		if (cardPlay.Card is not Thrash thrash
 			|| thrash.Owner != Owner
-			|| thrash.Pile?.Type != PileType.Play)
+			|| thrash.Pile?.Type != PileType.Play
+			|| Owner.Creature.IsDead)
 		{
 			return;
 		}

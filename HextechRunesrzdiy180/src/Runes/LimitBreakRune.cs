@@ -1,30 +1,20 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>突破极限（铁甲战士，棱彩）：你的回合结束时，将你的力量翻倍。</summary>
-public sealed class LimitBreakRune : HextechRelicBase
+/// <summary>「突破极限」（战士）：你的回合结束时，力量翻倍。</summary>
+public sealed class LimitBreakRune : PackHexRune
 {
-
-	public override bool IsAvailableForPlayer(Player player)
-	{
-		return IsIroncladPlayer(player);
-	}
-
 	public override async Task BeforeTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
 	{
-		if (side != Owner.Creature.Side
-			|| Owner.Creature.IsDead
-			|| Owner.Creature.CombatState == null)
+		if (side != Owner.Creature.Side || Owner.Creature.IsDead)
 		{
 			return;
 		}
 
 		int strength = Owner.Creature.GetPowerAmount<StrengthPower>();
-		if (strength <= 0)
+		if (strength > 0)
 		{
-			return;
+			Flash();
+			await PowerCmd.Apply<StrengthPower>(choiceContext, Owner.Creature, strength, Owner.Creature, null);
 		}
-
-		Flash([Owner.Creature]);
-		await PowerCmd.Apply<StrengthPower>(choiceContext, Owner.Creature, strength, Owner.Creature, null);
 	}
 }

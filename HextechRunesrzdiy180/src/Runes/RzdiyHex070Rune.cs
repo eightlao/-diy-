@@ -1,20 +1,16 @@
 namespace HextechRunesrzdiy180;
 
-public sealed partial class RzdiyHex070Rune : RzdiyHexBatchRune
+/// <summary>「当头棒喝」（通用）：战斗开始时，所有敌人失去 20 点生命，无视格挡，不受力量、易伤等影响。</summary>
+public sealed class RzdiyHex070Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
-
-	// “失去生命”按无格挡、无增伤修正的伤害处理（不触发格挡/力量/易伤），只扣20点生命。
 	public override async Task BeforeCombatStart()
 	{
-		if (Owner.Creature.IsDead
-			|| Owner.Creature.CombatState is not HextechCombatState combatState
-			|| CombatManager.Instance.IsOverOrEnding)
+		if (Owner.Creature.IsDead || CombatManager.Instance.IsOverOrEnding || Owner.Creature.CombatState is not { } combatState)
 		{
 			return;
 		}
 
-		List<Creature> enemies = combatState.Enemies.Where(static e => !e.IsDead).ToList();
+		List<Creature> enemies = combatState.Enemies.Where(static enemy => enemy.IsAlive).ToList();
 		if (enemies.Count == 0)
 		{
 			return;
@@ -26,7 +22,7 @@ public sealed partial class RzdiyHex070Rune : RzdiyHexBatchRune
 			enemies,
 			20m,
 			ValueProp.Unblockable | ValueProp.Unpowered,
-			null,
-			null);
+			dealer: null,
+			cardSource: null);
 	}
 }

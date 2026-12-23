@@ -1,192 +1,63 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>当你击杀敌人并且没有伤害溢出时，随机获得一个海克斯符文</summary>
-public sealed partial class RzdiyHex093Rune : RzdiyHexBatchRune
+/// <summary>「弑神者」（通用）：你击杀敌人且没有伤害溢出时，随机获得一个海克斯。</summary>
+/// <remarks>
+/// 奖励先计数，战斗胜利后统一发放：伤害还在结算时发放海克斯，“获得一张牌”会变成只在本场有效的战斗牌，选牌界面也会打断结算。
+/// </remarks>
+public sealed class RzdiyHex093Rune : PackHexRune
 {
-	private int _pendingKillRewards;
+	private static readonly HextechScopedDepthGuard PoisonTick = new();
 
-	// Doom 秒杀走 AfterDiedToDoom，不产生 DamageResult。用它按 CombatId 去重；每场战斗开始/结束清空。
-	private readonly HashSet<uint> _rewardedDoomKillIds = [];
+	// 灾厄处决前满足“灾厄层数等于生命、且不是爪牙”的敌人。处决后能力已移除、生命已归零，只能提前记录。
+	// 多名持有者共用同一份记录，因此只在下次处决和换场时更新，不在读取时移除。
+	private static readonly HashSet<uint> ExactDoomTargets = [];
 
-	// 2026-12-21 round114：只有 DoomKill Prefix 时 Doom.Amount == Creature.CurrentHp 的「灾厄值==剩余生命」才算无溢出；
-	// AfterDiedToDoom 时 HP 已为 0、DoomPower 已被移除，所以必须在 DoomPower.DoomKill 入口记录精确匹配的 CombatId。
-	private static readonly HashSet<uint> DoomExactPreKillCombatIds = [];
+	// 每次克隆都换新集合，否则多名持有者会共用同一份。
+	private HashSet<uint> _rewardedDoomTargets = [];
+	private int _pendingRewards;
 
-	// 2026-12-22 round131：Doom 击杀后 AfterDiedToDoom 时 Power 已被移除（MinionPower 也是），必须在 DoomKill Prefix 预先记录非爪牙。
-	private static readonly HashSet<uint> DoomNonMinionPreKillCombatIds = [];
+	protected override void AfterCloned()
+	{
+		base.AfterCloned();
+		_rewardedDoomTargets = [];
+	}
 
 	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
 	public int SavedPendingKillRewards
 	{
-		get => _pendingKillRewards;
-		set => _pendingKillRewards = Math.Max(0, value);
+		get => _pendingRewards;
+		set => _pendingRewards = Math.Max(0, value);
 	}
-
-	protected override bool IsRoleAllowed(Player player) => true;
 
 	public override Task BeforeCombatStart()
 	{
-		_rewardedDoomKillIds.Clear();
-		DoomExactPreKillCombatIds.Clear();
-		DoomNonMinionPreKillCombatIds.Clear();
+		ResetCombatState();
 		return Task.CompletedTask;
 	}
 
 	public override Task AfterCombatEnd(CombatRoom room)
 	{
-		_rewardedDoomKillIds.Clear();
-		DoomExactPreKillCombatIds.Clear();
-		DoomNonMinionPreKillCombatIds.Clear();
+		ResetCombatState();
 		return Task.CompletedTask;
 	}
 
 	public override Task AfterDamageGiven(PlayerChoiceContext choiceContext, Creature? dealer, DamageResult result, ValueProp props, Creature target, CardModel? cardSource)
 	{
-		if (Owner.Creature.IsDead
-			|| target.Side != CombatSide.Enemy
-			|| !result.WasTargetKilled
-			|| result.OverkillDamage > 0
-			|| !IsNonMinionEnemy(target)
-			|| target.IsAlive
-			|| (!IsDamageFromOwner(dealer, cardSource)
-				&& !IsOwnerOrOwnPet(dealer)
-				&& !IsOwnerDamageOverTimeKill(dealer, props, target, cardSource)))
+		if (!Owner.Creature.IsDead
+			&& result.WasTargetKilled
+			&& result.OverkillDamage <= 0
+			&& !target.IsAlive
+			&& CountsAsKill(target)
+			&& IsOwnerKill(dealer, props, target, cardSource))
 		{
-			return Task.CompletedTask;
+			Flash([target]);
+			_pendingRewards++;
 		}
 
-		Flash([target]);
-
-		// 2026-12-22 round119：所有满足条件的击杀都先挂起，统一到 AfterCombatVictory 再发。
-		// AfterDamageGiven 此时还在 CreatureCmd.Damage 的伤害结算里，后面才走 Kill/AfterDeath；
-		// 多怪时立刻 RelicCmd.Obtain 会让 AfterObtained 在战斗未收尾时执行：AddCardCopiesToDeckOrHand
-		// 会把「获得一张牌」当成临时战斗牌加入手牌（战后消失），附魔/变化只落到牌组副本，
-		// 奖励界面/选牌也可能被打断。最后一击的旧 IsEnding 早退问题也在同一时点解决。
-		// AfterCombatVictory 时 IsInProgress=false、PlayerCombatState 已收尾：获得牌/删牌/变化/附魔/
-		// 奖励界面全部走正常战后上下文；累计 _pendingKillRewards 统一发，不会漏也不会重复。
-		_pendingKillRewards++;
 		return Task.CompletedTask;
 	}
 
-	// 毒/灼烧/下回合伤害等都有 dealer:null、cardSource:null、ValueProp.Unpowered 的相同形状；不能凭
-	// 「目标身上有哪个 Power」OR 判定（毒与灼烧同时存在、或 HextechNextTurnDamagePower 的伤害会被误算）。
-	// 灼烧用官方 HextechBurnPower.IsResolvingDamage（internal，反射取静态属性）；中毒用下面 PoisonPower.Trigger
-	// 的前缀计数；其它无源 Unpowered 伤害一律不算。归属用 IsOwnerPowerSource（持有者给予过即可）。
-	private bool IsOwnerDamageOverTimeKill(Creature? dealer, ValueProp props, Creature target, CardModel? cardSource)
-	{
-		if (dealer != null || cardSource != null || !props.HasFlag(ValueProp.Unpowered))
-		{
-			return false;
-		}
-
-		if (IsHextechBurnDamageResolving())
-		{
-			return IsOwnerPowerSource<HextechBurnPower>(target);
-		}
-
-		if (PoisonTriggerDepth.Value > 0)
-		{
-			return IsOwnerPowerSource<PoisonPower>(target);
-		}
-
-		return false;
-	}
-
-	private static readonly PropertyInfo? HextechBurnResolvingProperty = typeof(HextechBurnPower)
-		.GetProperty("IsResolvingDamage", BindingFlags.Static | BindingFlags.NonPublic);
-
-	private static bool IsHextechBurnDamageResolving()
-	{
-		return HextechBurnResolvingProperty?.GetValue(null) is true;
-	}
-
-	// 2026-12-21 round117：记录「当前正在 PoisonPower.Trigger 的伤害结算」。只给毒的一个 tick 期间 +1，
-	// 正好覆盖 AfterDamageGiven；避免按 target 身上有没有 PoisonPower 乱认。
-	private static readonly System.Threading.AsyncLocal<int> PoisonTriggerDepth = new();
-
-	[HarmonyPatch(typeof(PoisonPower), nameof(PoisonPower.Trigger))]
-	[PackPatch("rzdiy-hex093.poison-kill-source", "弑神者", Hexes = [typeof(RzdiyHex093Rune)])]
-	private static class PoisonTriggerSourcePatch
-	{
-		[HarmonyPrefix]
-		private static void Prefix()
-		{
-			PoisonTriggerDepth.Value++;
-		}
-
-		[HarmonyPostfix]
-		private static void Postfix(ref Task __result)
-		{
-			__result = TrackPoisonAsync(__result);
-		}
-
-		private static async Task TrackPoisonAsync(Task original)
-		{
-			try
-			{
-				await original;
-			}
-			finally
-			{
-				PoisonTriggerDepth.Value--;
-			}
-		}
-	}
-
-	// 2026-12-21 round117（用户口径）：只要持有者玩家「给予过」这个效果（至少一条正向 PowerReceived
-	// 记录的 Applier 属于持有者本人/宠物），该毒/灼烧/灾厄刚好击杀就生效；不要求 100% 独占，
-	// 队友后来再叠也不抹掉持有者的贡献；若本场没有一条是持有者给的，则不生效。来源类型不筛：
-	// 遗物/海克斯/锻造器等只要 Applier 归属持有者都算。无正向记录时回退现有 Power.Applier。
-	private bool IsOwnerPowerSource<T>(Creature target) where T : PowerModel
-	{
-		bool sawAny = false;
-		foreach (PowerReceivedEntry entry in CombatManager.Instance.History.Entries.OfType<PowerReceivedEntry>())
-		{
-			if (entry.Actor != target || entry.Amount <= 0m || entry.Power is not T)
-			{
-				continue;
-			}
-
-			sawAny = true;
-			if (IsOwnerOrOwnPet(entry.Applier))
-			{
-				return true;
-			}
-		}
-
-		if (sawAny)
-		{
-			return false;
-		}
-
-		return target.GetPower<T>()?.Applier is { } applier && IsOwnerOrOwnPet(applier);
-	}
-
-	// 对象引用相等优先；多人下跨客户端 Player 对象可能不是同一个实例，再按 Player.NetId 比。
-	// 只认持有者的玩家召唤物/宠物，其它队友的 Creature 不算。
-	private bool IsOwnerOrOwnPet(Creature? applier)
-	{
-		if (applier == null)
-		{
-			return false;
-		}
-
-		if (applier == Owner.Creature || applier.PetOwner == Owner)
-		{
-			return true;
-		}
-
-		Player? applierPlayer = applier.Player ?? applier.PetOwner;
-		return applierPlayer != null && applierPlayer.NetId == Owner.NetId;
-	}
-
-	// 2026-12-22 round131：官方 Fatal 同款「非爪牙敌人」判定——Powers.All(ShouldOwnerDeathTriggerFatal())。
-	// MinionPower / IllusionPower 的爪牙、ReattachPower 等返回 false；普通敌人（含无 power）为 true。
-	private static bool IsNonMinionEnemy(Creature target)
-		=> target.Side == CombatSide.Enemy && target.Powers.All(static power => power.ShouldOwnerDeathTriggerFatal());
-
-	// DoomPower.DoomKill 走 CreatureCmd.Kill，不产生 DamageResult / AfterDamageGiven。
-	// 在 AfterDiedToDoom 统一补记「你施加的灾厄」秒杀：只有 DoomKill 入口 Doom.Amount == CurrentHp 才算无溢出。
+	// 灾厄处决不经过伤害结算，不会触发 AfterDamageGiven。
 	public override Task AfterDiedToDoom(PlayerChoiceContext choiceContext, IReadOnlyList<Creature> creatures)
 	{
 		if (Owner.Creature.IsDead)
@@ -194,99 +65,118 @@ public sealed partial class RzdiyHex093Rune : RzdiyHexBatchRune
 			return Task.CompletedTask;
 		}
 
-		List<Creature> qualifying = [];
-		foreach (Creature creature in creatures)
+		List<Creature> killed = creatures
+			.Where(creature => creature is { IsAlive: false, CombatId: { } combatId }
+				&& ExactDoomTargets.Contains(combatId)
+				&& !_rewardedDoomTargets.Contains(combatId)
+				&& HasAppliedByOwner<DoomPower>(creature))
+			.ToList();
+		if (killed.Count > 0)
 		{
-			if (creature.CombatId is not uint combatId)
-			{
-				continue;
-			}
-
-			// 每个进入 AfterDiedToDoom 的 CombatId 都消费掉精确匹配标记；只认 DoomKill Prefix 时
-			// Doom.Amount == CurrentHp 的灾厄秒杀，Doom 层数高于剩余生命（溢出）一律不算。
-			bool exactDoom = DoomExactPreKillCombatIds.Remove(combatId);
-			bool nonMinion = DoomNonMinionPreKillCombatIds.Remove(combatId);
-			if (creature.Side != CombatSide.Enemy
-				|| creature.IsAlive
-				|| !exactDoom
-				|| !nonMinion
-				|| !_rewardedDoomKillIds.Add(combatId)
-				|| !IsOwnerPowerSource<DoomPower>(creature))
-			{
-				continue;
-			}
-
-			qualifying.Add(creature);
+			_rewardedDoomTargets.UnionWith(killed.Select(static creature => creature.CombatId!.Value));
+			Flash(killed);
+			_pendingRewards += killed.Count;
 		}
 
-		if (qualifying.Count == 0)
-		{
-			return Task.CompletedTask;
-		}
-
-		Flash(qualifying);
-		// round119：Doom 秒杀同样挂起到 AfterCombatVictory；多怪中段不立刻跑 AfterObtained。
-		_pendingKillRewards += qualifying.Count;
 		return Task.CompletedTask;
 	}
+
 	public override async Task AfterCombatVictory(CombatRoom room)
 	{
-		if (_pendingKillRewards <= 0 || Owner.Creature.IsDead)
+		if (_pendingRewards <= 0 || Owner.Creature.IsDead)
 		{
 			return;
 		}
 
-		int count = _pendingKillRewards;
-		_pendingKillRewards = 0;
-		await GrantKillRewardsAsync(count, "rzdiy-hex093-kill-deferred");
+		int count = _pendingRewards;
+		_pendingRewards = 0;
+		await CrossCharacterHexes.ObtainRandomAsync(Owner, CrossCharacterHexes.GetAllConfigurable(), count, "rzdiy-hex093-kill-deferred");
 	}
 
-	private async Task GrantKillRewardsAsync(int count, string context)
+	private void ResetCombatState()
 	{
-		List<Type> candidates = RzdiyHexCrossCharacterSupport.GetAllConfigurableTypes();
-		if (candidates.Count == 0)
+		_rewardedDoomTargets.Clear();
+		ExactDoomTargets.Clear();
+	}
+
+	// 与原版“致命”同口径：爪牙不算。
+	private static bool CountsAsKill(Creature target)
+	{
+		return target.Side == CombatSide.Enemy && target.Powers.All(static power => power.ShouldOwnerDeathTriggerFatal());
+	}
+
+	private bool IsOwnerKill(Creature? dealer, ValueProp props, Creature target, CardModel? cardSource)
+	{
+		if (IsDamageFromOwner(dealer, cardSource))
 		{
-			return;
+			return true;
 		}
 
-		await RzdiyHexCrossCharacterSupport.ObtainRandomRunes(Owner, candidates, count, context);
+		// 中毒和灼烧的伤害没有来源，形状与其他无来源伤害相同，靠“正在结算哪一种”区分。
+		if (dealer != null || cardSource != null || !props.HasFlag(ValueProp.Unpowered))
+		{
+			return false;
+		}
+
+		return HextechInternals.IsResolvingBurnDamage
+			? HasAppliedByOwner<HextechBurnPower>(target)
+			: PoisonTick.IsActive && HasAppliedByOwner<PoisonPower>(target);
 	}
-	// 2026-12-21 round114：DoomPower.DoomKill 入口保存「灾厄值 == 当前生命」的 CombatId；AfterDiedToDoom 时
-	// CurrentHp 已成 0、DoomPower 已被移除，靠这个精确匹配判断无溢出。HarmonyPatch 由 ModEntry 自动发现。
+
+	/// <summary>持有者或其宠物是否给目标施加过该能力。多人叠加时，只要有一份来自持有者就算。</summary>
+	private bool HasAppliedByOwner<TPower>(Creature target) where TPower : PowerModel
+	{
+		List<PowerReceivedEntry> applications = CombatManager.Instance.History.Entries
+			.OfType<PowerReceivedEntry>()
+			.Where(entry => entry.Actor == target && entry.Amount > 0m && entry.Power is TPower)
+			.ToList();
+		return applications.Count > 0
+			? applications.Any(entry => IsOwnerOrPet(entry.Applier))
+			: IsOwnerOrPet(target.GetPower<TPower>()?.Applier);
+	}
+
+	/// <summary>标记中毒的一次结算，供无来源伤害判断是不是中毒造成的。</summary>
+	[HarmonyPatch(typeof(PoisonPower), nameof(PoisonPower.Trigger))]
+	[PackPatch("rune.rzdiy-093.poison-source", "弑神者", Hexes = [typeof(RzdiyHex093Rune)])]
+	private static class PoisonTickPatch
+	{
+		[HarmonyPrefix]
+		private static void Prefix()
+		{
+			PoisonTick.Enter();
+		}
+
+		[HarmonyPostfix]
+		private static void Postfix(ref Task __result)
+		{
+			__result = PoisonTick.WrapEnteredTask(__result);
+		}
+	}
+
+	/// <summary>在灾厄处决之前记录哪些敌人没有溢出。</summary>
 	[HarmonyPatch(typeof(DoomPower), nameof(DoomPower.DoomKill))]
-	[PackPatch("rzdiy-hex093.doom-exact-kill", "弑神者", Hexes = [typeof(RzdiyHex093Rune)])]
-	private static class DoomExactKillPatch
+	[PackPatch("rune.rzdiy-093.doom-exact-kill", "弑神者", Hexes = [typeof(RzdiyHex093Rune)])]
+	private static class DoomKillPatch
 	{
 		[HarmonyPrefix]
 		private static void Prefix(IReadOnlyList<Creature> creatures)
 		{
 			foreach (Creature creature in creatures)
 			{
-				if (creature.CombatId is not uint combatId)
+				if (creature.CombatId is not { } combatId)
 				{
 					continue;
 				}
 
-				if (IsNonMinionEnemy(creature))
+				if (!creature.IsDead && CountsAsKill(creature) && creature.GetPower<DoomPower>()?.Amount == creature.CurrentHp)
 				{
-					DoomNonMinionPreKillCombatIds.Add(combatId);
+					ExactDoomTargets.Add(combatId);
 				}
 				else
 				{
-					DoomNonMinionPreKillCombatIds.Remove(combatId);
-				}
-
-				DoomPower? doom = creature.GetPower<DoomPower>();
-				if (!creature.IsDead && doom != null && doom.Amount == creature.CurrentHp)
-				{
-					DoomExactPreKillCombatIds.Add(combatId);
-				}
-				else
-				{
-					DoomExactPreKillCombatIds.Remove(combatId);
+					ExactDoomTargets.Remove(combatId);
 				}
 			}
 		}
 	}
-
 }

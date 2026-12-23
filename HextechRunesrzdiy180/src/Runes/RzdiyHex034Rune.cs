@@ -1,62 +1,74 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>打出技能牌时，你手上每额外有一张技能牌，这张牌多获得3点格挡</summary>
-public sealed partial class RzdiyHex034Rune : RzdiyHexBatchRune
+/// <summary>「飞镖型护盾」（通用）：打出技能牌时，手牌里每有一张其他技能牌，这张牌多获得 3 点格挡；不给格挡的技能牌在打出后直接获得。</summary>
+public sealed class RzdiyHex034Rune : PackHexRune
 {
 	private const decimal BlockPerOtherSkill = 3m;
-	private int _otherSkillsAtPlay;
-	private bool _blockModifiedThisPlay;
 
-	protected override bool IsRoleAllowed(Player player) => true;
+	// 正在打出、加成还没有发放的技能牌，值是打出时手牌里其他技能牌的数量。技能牌结算中途可能再打出别的技能牌，所以逐张记。
+	private Dictionary<CardModel, int> _pendingOtherSkills = [];
 
-	// 在打出前快照“手上除这张牌外的技能牌数量”。
+	protected override void AfterCloned()
+	{
+		base.AfterCloned();
+		_pendingOtherSkills = [];
+	}
+
+	public override Task BeforeCombatStart()
+	{
+		_pendingOtherSkills.Clear();
+		return Task.CompletedTask;
+	}
+
 	public override Task BeforeCardPlayed(CardPlay cardPlay)
 	{
 		if (cardPlay.Player == Owner && HextechCardEffectTypes.IsSkillForEffects(cardPlay.Card))
 		{
-			_otherSkillsAtPlay = PileType.Hand.GetPile(Owner).Cards.Count(
-				card => !ReferenceEquals(card, cardPlay.Card) && HextechCardEffectTypes.IsSkillForEffects(card));
-			_blockModifiedThisPlay = false;
+			_pendingOtherSkills[cardPlay.Card] = PileType.Hand.GetPile(Owner).Cards
+				.Count(card => card != cardPlay.Card && HextechCardEffectTypes.IsSkillForEffects(card));
 		}
 
 		return Task.CompletedTask;
 	}
 
-	// “这张牌多获得3点格挡”：走原版格挡数值管线，为本次技能牌获得的格挡加上 3 × 其它手牌技能数。
-	public override decimal ModifyBlockAdditive(Creature target, decimal block, ValueProp props, CardModel? cardSource, CardPlay? cardPlay)
+	// 流光溢彩先直接查询一次下回合的格挡，再获得当前的格挡；加成已经算进下回合那份，这里不再重复给。
+	public override Task BeforeBlockGained(Creature creature, decimal amount, ValueProp props, CardModel? cardSource)
 	{
-		if (cardPlay == null
-			|| cardSource == null
-			|| cardSource.Owner != Owner
-			|| !ReferenceEquals(cardPlay.Card, cardSource)
-			|| target != Owner.Creature
-			|| !HextechCardEffectTypes.IsSkillForEffects(cardSource)
-			|| _otherSkillsAtPlay <= 0
-			|| _blockModifiedThisPlay)
+		if (cardSource is Glitterstream)
 		{
-			return 0m;
+			_pendingOtherSkills.Remove(cardSource);
 		}
 
-		_blockModifiedThisPlay = true;
-		return BlockPerOtherSkill * _otherSkillsAtPlay;
+		return Task.CompletedTask;
 	}
 
-	// 兜底：有些技能牌本身不走格挡数值管线（不产生格挡）；此时这张牌按“3 × 其它手牌技能数”获得格挡。
-	public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+	// 卡面预览时 cardPlay 为 null，不计入加成。
+	public override decimal ModifyBlockAdditive(Creature target, decimal block, ValueProp props, CardModel? cardSource, CardPlay? cardPlay)
 	{
-		if (cardPlay.Player != Owner || !HextechCardEffectTypes.IsSkillForEffects(cardPlay.Card))
+		return cardPlay != null
+			&& cardSource != null
+			&& cardSource.Owner == Owner
+			&& target == Owner.Creature
+				? BlockPerOtherSkill * _pendingOtherSkills.GetValueOrDefault(cardSource)
+				: 0m;
+	}
+
+	// 一张牌多次获得格挡时，只有第一次有加成。
+	public override Task AfterModifyingBlockAmount(decimal modifiedAmount, CardModel? cardSource, CardPlay? cardPlay)
+	{
+		if (cardSource != null)
 		{
-			return;
+			_pendingOtherSkills.Remove(cardSource);
 		}
 
-		int otherSkills = _otherSkillsAtPlay;
-		bool blockAlreadyModified = _blockModifiedThisPlay;
-		_otherSkillsAtPlay = 0;
-		_blockModifiedThisPlay = false;
-		if (otherSkills <= 0
-			|| blockAlreadyModified
+		return Task.CompletedTask;
+	}
+
+	public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+	{
+		if (!_pendingOtherSkills.Remove(cardPlay.Card, out int otherSkills)
+			|| otherSkills == 0
 			|| Owner.Creature.IsDead
-			|| Owner.Creature.CombatState == null
 			|| CombatManager.Instance.IsOverOrEnding)
 		{
 			return;

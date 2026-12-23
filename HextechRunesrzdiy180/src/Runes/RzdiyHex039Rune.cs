@@ -2,36 +2,27 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>将你的所有能力牌变化为白噪声+</summary>
-public sealed partial class RzdiyHex039Rune : RzdiyHexBatchRune
+/// <summary>「古怪的旧机箱」（通用）：拾起时，将所有能力牌变化为白噪声+；集齐三件「古怪的」时合成<see cref="RzdiyHex040Rune">幸运方块</see>。</summary>
+public sealed class RzdiyHex039Rune : PackHexRune
 {
+	protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<WhiteNoise>(upgrade: true)];
+
 	public override bool HasUponPickupEffect => true;
-
-	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-	[
-		HoverTipFactory.FromCard<WhiteNoise>(upgrade: true)
-	];
-
-	protected override bool IsRoleAllowed(Player player) => true;
 
 	public override async Task AfterObtained()
 	{
-		List<CardModel> cards = Owner.Deck.Cards
-			.Where(static card => card.Type == CardType.Power && card.IsTransformable)
+		// 合成会移除自身，先留下持有者。
+		Player owner = Owner;
+		List<CardTransformation> transformations = owner.Deck.Cards
+			.Where(static card => card.IsTransformable && card.Type == CardType.Power)
+			.Select(card => new CardTransformation(card, UpgradedCards.CreateForDeck<WhiteNoise>(owner)))
 			.ToList();
-		if (cards.Count == 0)
+		if (transformations.Count > 0)
 		{
-			await RzdiyHex040AssemblyHelper.TryAssemble(Owner);
-			return;
+			Flash();
+			await CardCmd.Transform(transformations, null, CardPreviewStyle.GridLayout);
 		}
 
-		List<CardTransformation> transformations = cards
-			.Select(card => new CardTransformation(
-				card,
-				RzdiyHexBatch024046Helper.CreateMaxUpgradedCard<WhiteNoise>(Owner)))
-			.ToList();
-		Flash();
-		await CardCmd.Transform(transformations, null, CardPreviewStyle.GridLayout);
-		await RzdiyHex040AssemblyHelper.TryAssemble(Owner);
+		await RzdiyHex040Rune.TryAssembleAsync(owner);
 	}
 }

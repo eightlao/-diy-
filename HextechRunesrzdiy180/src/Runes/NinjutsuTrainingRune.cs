@@ -3,12 +3,16 @@ using MegaCrit.Sts2.Core.Saves;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>忍术修炼（猎人，黄金）：获得忍术卷轴。每场战斗每打出 7 张小刀得 1 点计数；到 3 随机获得苦无/手里剑，到 5 获得另一件。</summary>
-public sealed class NinjutsuTrainingRune : HextechRelicBase
+/// <summary>「忍术修炼」（猎人）：拾起时获得忍术卷轴。每场战斗中每打出 7 张小刀计 1 点；计到 3 点时随机获得苦无或手里剑，计到 5 点时获得另一件。</summary>
+public sealed class NinjutsuTrainingRune : PackHexRune
 {
 	private const int ShivsPerCount = 7;
 	private const int FirstRewardCount = 3;
 	private const int SecondRewardCount = 5;
+
+	// 随存档保存的首件奖励。
+	private const int FirstGrantKunai = 1;
+	private const int FirstGrantShuriken = 2;
 
 	private int _count;
 	private int _countedThisCombat;
@@ -25,6 +29,7 @@ public sealed class NinjutsuTrainingRune : HextechRelicBase
 		}
 	}
 
+	/// <summary>本场战斗的小刀已经计了几点。不足 7 张的部分不带到下一场。</summary>
 	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
 	public int SavedNinjutsuCountedThisCombat
 	{
@@ -36,8 +41,10 @@ public sealed class NinjutsuTrainingRune : HextechRelicBase
 	public int SavedNinjutsuFirstGrant
 	{
 		get => _firstGrant;
-		set => _firstGrant = Math.Clamp(value, 0, 2);
+		set => _firstGrant = Math.Clamp(value, 0, FirstGrantShuriken);
 	}
+
+	public override bool HasUponPickupEffect => true;
 
 	public override bool ShowCounter => true;
 
@@ -48,94 +55,44 @@ public sealed class NinjutsuTrainingRune : HextechRelicBase
 		HoverTipFactory.FromCard<Shiv>()
 	];
 
-	public override bool IsAvailableForPlayer(Player player)
-	{
-		return IsSilentPlayer(player);
-	}
-
-	public override bool HasUponPickupEffect => true;
-
 	public override async Task AfterObtained()
 	{
-		if (Owner.GetRelic<NinjaScroll>() == null)
-		{
-			await ObtainRelic(ModelDb.Relic<NinjaScroll>().ToMutable());
-		}
+		await ObtainIfMissing<NinjaScroll>();
 	}
 
 	public override Task BeforeCombatStart()
 	{
-		SavedNinjutsuCountedThisCombat = 0;
-		return Task.CompletedTask;
-	}
-
-	public override Task AfterCombatEnd(CombatRoom room)
-	{
-		SavedNinjutsuCountedThisCombat = 0;
+		_countedThisCombat = 0;
 		return Task.CompletedTask;
 	}
 
 	public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
-		if (IsCountedShivPlay(cardPlay))
-		{
-			await ResolveShivProgress();
-		}
-	}
-
-	public override async Task AfterCardPlayedLate(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-	{
-		if (IsCountedShivPlay(cardPlay))
-		{
-			await ResolveShivProgress();
-		}
-	}
-
-	private bool IsCountedShivPlay(CardPlay cardPlay)
-	{
-		return cardPlay.Card.Owner == Owner
-			&& HextechKnifeHelper.IsShivLike(cardPlay.Card, Owner);
-	}
-
-	private async Task ResolveShivProgress()
-	{
-		if (Owner.Creature.IsDead || Owner.Creature.CombatState == null)
+		if (cardPlay.Card.Owner != Owner || !cardPlay.Card.Tags.Contains(CardTag.Shiv) || Owner.Creature.IsDead)
 		{
 			return;
 		}
 
-		int shivsPlayed = HextechCombatHistoryHelper.CountOwnedCardsPlayed(
-			Owner,
-			card => HextechKnifeHelper.IsShivLike(card, Owner));
-		int earnedThisCombat = shivsPlayed / ShivsPerCount;
-		if (earnedThisCombat <= _countedThisCombat)
+		int earned = CardHistory.CountShivsPlayed(Owner) / ShivsPerCount;
+		while (_countedThisCombat < earned)
 		{
-			return;
+			_countedThisCombat++;
+			SavedNinjutsuCount++;
+			if (_count == FirstRewardCount)
+			{
+				await GrantFirstReward();
+			}
+			else if (_count == SecondRewardCount)
+			{
+				await GrantSecondReward();
+			}
 		}
-
-		int gained = earnedThisCombat - _countedThisCombat;
-		_countedThisCombat = earnedThisCombat;
-		for (int i = 0; i < gained; i++)
-		{
-			int previous = _count;
-			_count++;
-			await ResolveThresholds(previous, _count);
-		}
-
-		InvokeDisplayAmountChanged();
 	}
 
-	private async Task ResolveThresholds(int previous, int current)
+	public override Task AfterCombatEnd(CombatRoom room)
 	{
-		if (previous < FirstRewardCount && current >= FirstRewardCount)
-		{
-			await GrantFirstReward();
-		}
-
-		if (previous < SecondRewardCount && current >= SecondRewardCount)
-		{
-			await GrantSecondReward();
-		}
+		_countedThisCombat = 0;
+		return Task.CompletedTask;
 	}
 
 	private async Task GrantFirstReward()
@@ -147,60 +104,35 @@ public sealed class NinjutsuTrainingRune : HextechRelicBase
 			return;
 		}
 
-		bool grantKunai;
-		if (hasKunai)
-		{
-			grantKunai = false;
-		}
-		else if (hasShuriken)
-		{
-			grantKunai = true;
-		}
-		else
-		{
-			RunState runState = (RunState)Owner.RunState;
-			grantKunai = HextechStableRandom.Index(
-				runState,
-				2,
-				"ninjutsu-training",
-				"first-reward",
-				HextechStableRandom.PlayerKey(Owner)) == 0;
-		}
-
-		_firstGrant = grantKunai ? 1 : 2;
-		if (grantKunai)
-		{
-			await ObtainRelic(ModelDb.Relic<Kunai>().ToMutable());
-		}
-		else
-		{
-			await ObtainRelic(ModelDb.Relic<Shuriken>().ToMutable());
-		}
+		// 已有其中一件时直接给另一件。
+		bool grantKunai = hasKunai == hasShuriken
+			? HextechStableRandom.Index((RunState)Owner.RunState, 2, "ninjutsu-training", "first-reward", HextechStableRandom.PlayerKey(Owner)) == 0
+			: hasShuriken;
+		_firstGrant = grantKunai ? FirstGrantKunai : FirstGrantShuriken;
+		await (grantKunai ? ObtainIfMissing<Kunai>() : ObtainIfMissing<Shuriken>());
 	}
 
 	private async Task GrantSecondReward()
 	{
-		if (_firstGrant == 1)
+		switch (_firstGrant)
 		{
-			if (Owner.GetRelic<Shuriken>() == null)
-			{
-				await ObtainRelic(ModelDb.Relic<Shuriken>().ToMutable());
-			}
-
-			return;
-		}
-
-		if (_firstGrant == 2)
-		{
-			if (Owner.GetRelic<Kunai>() == null)
-			{
-				await ObtainRelic(ModelDb.Relic<Kunai>().ToMutable());
-			}
+			case FirstGrantKunai:
+				await ObtainIfMissing<Shuriken>();
+				break;
+			case FirstGrantShuriken:
+				await ObtainIfMissing<Kunai>();
+				break;
 		}
 	}
 
-	private async Task ObtainRelic(RelicModel relic)
+	private async Task ObtainIfMissing<TRelic>() where TRelic : RelicModel
 	{
+		if (Owner.GetRelic<TRelic>() != null)
+		{
+			return;
+		}
+
+		RelicModel relic = ModelDb.Relic<TRelic>().ToMutable();
 		SaveManager.Instance.MarkRelicAsSeen(relic);
 		Flash();
 		await RelicCmd.Obtain(relic, Owner);

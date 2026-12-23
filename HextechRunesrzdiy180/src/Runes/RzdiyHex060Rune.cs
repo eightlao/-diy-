@@ -1,14 +1,9 @@
-using Godot;
-
 namespace HextechRunesrzdiy180;
 
-/// <summary>每当你激发一个充能球时，随机获得3点临时敏捷或3点临时力量</summary>
-public sealed partial class RzdiyHex060Rune : RzdiyHexBatchRune
+/// <summary>「核心充能」（故障机器人）：每当你激发一个充能球，随机获得 3 点临时力量或 3 点临时敏捷。</summary>
+public sealed class RzdiyHex060Rune : PackHexRune
 {
 	private int _evokeOrdinal;
-
-	protected override bool IsRoleAllowed(Player player) => IsDefectPlayer(player);
-
 
 	public override Task BeforeCombatStart()
 	{
@@ -42,25 +37,6 @@ public sealed partial class RzdiyHex060Rune : RzdiyHexBatchRune
 		else
 		{
 			await PowerCmd.Apply<RzdiyHex060TemporaryDexterityPower>(choiceContext, Owner.Creature, 3m, Owner.Creature, null);
-		}
-	}
-
-	// 自定义临时力量/敏捷 Power 没有独立图标资源：复用原版力量/敏捷图标，避免 UI 取到空贴图。
-	[PackPatch("rzdiy-hex060.power-icon", "核心充能", Hexes = [typeof(RzdiyHex060Rune)])]
-	[HarmonyPatch(typeof(PowerModel), "Icon", MethodType.Getter)]
-	private static class RzdiyHex060PowerIconPatch
-	{
-		[HarmonyPostfix]
-		private static void Postfix(PowerModel __instance, ref Texture2D __result)
-		{
-			if (__instance is RzdiyHex060TemporaryDexterityPower)
-			{
-				__result = ModelDb.Power<DexterityPower>().Icon;
-			}
-			else if (__instance is RzdiyHex060TemporaryStrengthPower)
-			{
-				__result = ModelDb.Power<StrengthPower>().Icon;
-			}
 		}
 	}
 }

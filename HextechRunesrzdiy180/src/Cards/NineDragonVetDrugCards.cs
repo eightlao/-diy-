@@ -1,12 +1,7 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>
-/// 真.九龙之力 · 九种兽药（0 费、消耗的 Token 技能牌；卡图复用模组既有龙魂卡面）。
-///
-/// 升级数据（用户规则）：升级后所有“正面数值”+2；若正面是“翻倍”类效果（氧雄龙的力量翻倍、
-/// 康力龙获得等同于当前力量的临时力量），则把负面代价减 1。
-/// 正面用 DynamicVars/占位符驱动，升级后用 {X:diff()} 自动显示新数值。
-/// </summary>
+/// <summary>「真·九龙之力」随机发放的九张牌：付出生命、最大生命值或属性，换取力量或生命。</summary>
+/// <remarks>升级时正面数值 +2；正面效果是「翻倍」的两张牌改为负面代价 -1。</remarks>
 public abstract class NineDragonVetDrugCardBase : HextechOwnerPoolTokenCard
 {
 	protected NineDragonVetDrugCardBase()
@@ -15,21 +10,22 @@ public abstract class NineDragonVetDrugCardBase : HextechOwnerPoolTokenCard
 	}
 
 	public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
+	protected Task LoseHpAsync(PlayerChoiceContext choiceContext, decimal amount, CardPlay cardPlay)
+	{
+		return CreatureCmd.Damage(choiceContext, Owner.Creature, amount, ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, cardPlay);
+	}
 }
 
 public sealed class QunbolongCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => PackAssets.QunbolongCardPortraitPath;
+	public override string PortraitPath => PackAssets.CardImages + "qunbolongCard.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<StrengthPower>(3m)];
 
-	public QunbolongCard() : base()
-	{
-	}
-
 	protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
-		await CreatureCmd.Damage(choiceContext, Owner.Creature, 2m, ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, cardPlay);
+		await LoseHpAsync(choiceContext, 2m, cardPlay);
 		await PowerCmd.Apply<StrengthPower>(choiceContext, Owner.Creature, DynamicVars.Strength.BaseValue, Owner.Creature, this);
 	}
 
@@ -41,13 +37,9 @@ public sealed class QunbolongCard : NineDragonVetDrugCardBase
 
 public sealed class QunbolongAcetateCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => PackAssets.QunbolongAcetateCardPortraitPath;
+	public override string PortraitPath => PackAssets.CardImages + "qunbolongAcetateCard.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<StrengthPower>(3m)];
-
-	public QunbolongAcetateCard() : base()
-	{
-	}
 
 	protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
@@ -63,13 +55,9 @@ public sealed class QunbolongAcetateCard : NineDragonVetDrugCardBase
 
 public sealed class MetenoloneCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => PackAssets.MetenoloneCardPortraitPath;
+	public override string PortraitPath => PackAssets.CardImages + "metenoloneCard.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("TempStrength", 7m)];
-
-	public MetenoloneCard() : base()
-	{
-	}
 
 	protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
@@ -85,13 +73,9 @@ public sealed class MetenoloneCard : NineDragonVetDrugCardBase
 
 public sealed class StanozololCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => PackAssets.StanozololCardPortraitPath;
+	public override string PortraitPath => PackAssets.CardImages + "stanozololCard.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("HealAmount", 5m)];
-
-	public StanozololCard() : base()
-	{
-	}
 
 	protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
@@ -107,13 +91,9 @@ public sealed class StanozololCard : NineDragonVetDrugCardBase
 
 public sealed class TrestoloneCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => PackAssets.TrestoloneCardPortraitPath;
+	public override string PortraitPath => PackAssets.CardImages + "trestoloneCard.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<StrengthPower>(3m)];
-
-	public TrestoloneCard() : base()
-	{
-	}
 
 	protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
@@ -129,13 +109,9 @@ public sealed class TrestoloneCard : NineDragonVetDrugCardBase
 
 public sealed class OralMetenoloneCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => PackAssets.OralMetenoloneCardPortraitPath;
+	public override string PortraitPath => PackAssets.CardImages + "oralMetenoloneCard.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<StrengthPower>(2m)];
-
-	public OralMetenoloneCard() : base()
-	{
-	}
 
 	protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
@@ -151,17 +127,14 @@ public sealed class OralMetenoloneCard : NineDragonVetDrugCardBase
 
 public sealed class OxandroloneCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => PackAssets.OxandroloneCardPortraitPath;
+	public override string PortraitPath => PackAssets.CardImages + "oxandroloneCard.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("SelfDamage", 3m)];
 
-	public OxandroloneCard() : base()
-	{
-	}
-
 	protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
-		await CreatureCmd.Damage(choiceContext, Owner.Creature, DynamicVars["SelfDamage"].BaseValue, ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, cardPlay);
+		await LoseHpAsync(choiceContext, DynamicVars["SelfDamage"].BaseValue, cardPlay);
+
 		int strength = Owner.Creature.GetPowerAmount<StrengthPower>();
 		if (strength != 0)
 		{
@@ -171,24 +144,19 @@ public sealed class OxandroloneCard : NineDragonVetDrugCardBase
 
 	protected override void OnUpgrade()
 	{
-		// 翻倍正面：负面代价 3→2。
 		DynamicVars["SelfDamage"].UpgradeValueBy(-1m);
 	}
 }
 
 public sealed class OxymetholoneCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => PackAssets.OxymetholoneCardPortraitPath;
+	public override string PortraitPath => PackAssets.CardImages + "oxymetholoneCard.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("TempStrength", 5m)];
 
-	public OxymetholoneCard() : base()
-	{
-	}
-
 	protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
-		await CreatureCmd.Damage(choiceContext, Owner.Creature, 2m, ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, cardPlay);
+		await LoseHpAsync(choiceContext, 2m, cardPlay);
 		await PowerCmd.Apply<OxymetholoneTemporaryStrengthPower>(choiceContext, Owner.Creature, DynamicVars["TempStrength"].BaseValue, Owner.Creature, this);
 	}
 
@@ -200,13 +168,9 @@ public sealed class OxymetholoneCard : NineDragonVetDrugCardBase
 
 public sealed class WinstrolCard : NineDragonVetDrugCardBase
 {
-	public override string PortraitPath => PackAssets.WinstrolCardPortraitPath;
+	public override string PortraitPath => PackAssets.CardImages + "winstrolCard.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("MaxHpLoss", 1m)];
-
-	public WinstrolCard() : base()
-	{
-	}
 
 	protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
@@ -215,6 +179,7 @@ public sealed class WinstrolCard : NineDragonVetDrugCardBase
 		{
 			await CreatureCmd.LoseMaxHp(choiceContext, Owner.Creature, maxHpLoss, this);
 		}
+
 		int strength = Owner.Creature.GetPowerAmount<StrengthPower>();
 		if (strength > 0)
 		{
@@ -224,7 +189,6 @@ public sealed class WinstrolCard : NineDragonVetDrugCardBase
 
 	protected override void OnUpgrade()
 	{
-		// 翻倍正面：负面代价 1→0（升级后不再失去生命上限）。
 		DynamicVars["MaxHpLoss"].UpgradeValueBy(-1m);
 	}
 }

@@ -3,45 +3,41 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>选择任意张攻击牌，其变化为小刀</summary>
-public sealed partial class RzdiyHex105Rune : RzdiyHexBatchRune
+/// <summary>「无尽刀刃」（通用）：拾起时，选择任意张攻击牌，将其变化为小刀。</summary>
+public sealed class RzdiyHex105Rune : PackHexRune
 {
+	public override bool HasUponPickupEffect => true;
 
 	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
 	[
 		HoverTipFactory.FromCard<Shiv>()
 	];
-	protected override bool IsRoleAllowed(Player player) => true;
-
-	public override bool HasUponPickupEffect => true;
 
 	public override async Task AfterObtained()
 	{
-		List<CardModel> attacks = Owner.Deck.Cards
-			.Where(static card => card.Type == CardType.Attack && card.IsTransformable)
-			.ToList();
-		if (attacks.Count == 0)
+		int candidates = Owner.Deck.Cards.Count(IsTransformableAttack);
+		if (candidates == 0)
 		{
 			return;
 		}
 
-		IEnumerable<CardModel> selected = await CardSelectCmd.FromDeckGeneric(
-			Owner,
-			new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, 0, attacks.Count)
-			{
-				Cancelable = true,
-				RequireManualConfirmation = true
-			},
-			static card => card.Type == CardType.Attack && card.IsTransformable);
-		List<CardTransformation> transformations = selected
+		CardSelectorPrefs prefs = new(CardSelectorPrefs.TransformSelectionPrompt, 0, candidates)
+		{
+			Cancelable = true,
+			RequireManualConfirmation = true
+		};
+		List<CardTransformation> transformations = (await CardSelectCmd.FromDeckGeneric(Owner, prefs, IsTransformableAttack))
 			.Select(card => new CardTransformation(card, Owner.RunState.CreateCard<Shiv>(Owner)))
 			.ToList();
-		if (transformations.Count == 0)
+		if (transformations.Count > 0)
 		{
-			return;
+			Flash();
+			await CardCmd.Transform(transformations, null, CardPreviewStyle.GridLayout);
 		}
+	}
 
-		Flash();
-		await CardCmd.Transform(transformations, null, CardPreviewStyle.GridLayout);
+	private static bool IsTransformableAttack(CardModel card)
+	{
+		return card.Type == CardType.Attack && card.IsTransformable;
 	}
 }

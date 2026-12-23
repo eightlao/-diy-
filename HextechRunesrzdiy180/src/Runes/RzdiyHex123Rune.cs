@@ -1,9 +1,10 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>使用药水后50%立刻生成一瓶药水</summary>
-public sealed partial class RzdiyHex123Rune : RzdiyHexBatchRune
+/// <summary>「再来一杯」（通用）：你使用药水后，有 50% 的概率获得一瓶随机药水。</summary>
+public sealed class RzdiyHex123Rune : PackHexRune
 {
 	private const int PotionChancePercent = 50;
+
 	private int _potionUses;
 
 	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
@@ -13,8 +14,6 @@ public sealed partial class RzdiyHex123Rune : RzdiyHexBatchRune
 		set => _potionUses = Math.Max(0, value);
 	}
 
-	protected override bool IsRoleAllowed(Player player) => true;
-
 	public override async Task AfterPotionUsed(PotionModel potion, Creature? target)
 	{
 		if (potion.Owner != Owner || Owner.Creature.IsDead || !Owner.HasOpenPotionSlots)
@@ -22,30 +21,25 @@ public sealed partial class RzdiyHex123Rune : RzdiyHexBatchRune
 			return;
 		}
 
-		int ordinal = _potionUses;
-		_potionUses++;
 		RunState runState = (RunState)Owner.RunState;
-		if (!HextechStableRandom.PercentChance(runState, PotionChancePercent, "rzdiy-123-potion", HextechStableRandom.PlayerKey(Owner), ordinal.ToString()))
+		string playerKey = HextechStableRandom.PlayerKey(Owner);
+		string ordinal = _potionUses.ToString();
+		_potionUses++;
+		if (!HextechStableRandom.PercentChance(runState, PotionChancePercent, "rzdiy-123-potion", playerKey, ordinal))
 		{
 			return;
 		}
 
 		bool inCombat = Owner.Creature.CombatState != null && CombatManager.Instance.IsInProgress;
 		List<PotionModel> pool = PotionFactory.GetPotionOptions(Owner)
-			.Where(p => !inCombat || p.CanBeGeneratedInCombat)
+			.Where(option => !inCombat || option.CanBeGeneratedInCombat)
 			.ToList();
 		if (pool.Count == 0)
 		{
 			return;
 		}
 
-		PotionModel picked = HextechStableRandom.Pick(
-			pool,
-			runState,
-			HextechStableRandom.PotionKey,
-			"rzdiy-123-roll",
-			HextechStableRandom.PlayerKey(Owner),
-			ordinal.ToString());
+		PotionModel picked = HextechStableRandom.Pick(pool, runState, HextechStableRandom.PotionKey, "rzdiy-123-roll", playerKey, ordinal);
 		Flash();
 		await PotionCmd.TryToProcure(picked.ToMutable(), Owner);
 	}

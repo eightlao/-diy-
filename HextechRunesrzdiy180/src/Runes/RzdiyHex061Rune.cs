@@ -1,7 +1,7 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>等离子充能球被激发时，额外增加一点能量上限</summary>
-public sealed partial class RzdiyHex061Rune : RzdiyHexBatchRune
+/// <summary>「离子聚变」（故障机器人）：每激发一个等离子充能球，能量上限永久加 1，计数显示已增加的点数。</summary>
+public sealed class RzdiyHex061Rune : PackHexRune
 {
 	private int _bonusMaxEnergy;
 
@@ -20,8 +20,6 @@ public sealed partial class RzdiyHex061Rune : RzdiyHexBatchRune
 
 	public override int DisplayAmount => IsCanonical ? 0 : _bonusMaxEnergy;
 
-	protected override bool IsRoleAllowed(Player player) => IsDefectPlayer(player);
-
 	public override decimal ModifyMaxEnergy(Player player, decimal amount)
 	{
 		return player == Owner ? amount + _bonusMaxEnergy : amount;
@@ -29,13 +27,12 @@ public sealed partial class RzdiyHex061Rune : RzdiyHexBatchRune
 
 	public override Task AfterOrbEvoked(PlayerChoiceContext choiceContext, OrbModel orb, IEnumerable<Creature> targets)
 	{
-		if (orb.IsCanonical || orb is not PlasmaOrb || orb.Owner != Owner || Owner.Creature.IsDead)
+		if (orb is PlasmaOrb && orb.Owner == Owner && Owner.Creature.IsAlive)
 		{
-			return Task.CompletedTask;
+			SavedBonusMaxEnergy++;
+			Flash();
 		}
 
-		SavedBonusMaxEnergy++;
-		Flash();
 		return Task.CompletedTask;
 	}
 }

@@ -4,73 +4,51 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>在每回合开始时获得能量，你无法看清敌人意图</summary>
-public sealed partial class RzdiyHex118Rune : RzdiyHexBatchRune
+/// <summary>「符文圆顶」（通用）：能量上限增加 1 点；你看不到敌人的意图。</summary>
+public sealed class RzdiyHex118Rune : PackHexRune
 {
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
 		new EnergyVar(1)
 	];
 
-	protected override bool IsRoleAllowed(Player player) => true;
-
 	public override decimal ModifyMaxEnergy(Player player, decimal amount)
 	{
 		return player == Owner ? amount + DynamicVars.Energy.BaseValue : amount;
 	}
 
-	// 意图隐藏没有模型级开关：复用原版 NIntent 的显示节点，持有符文时把意图容器透明度归零并屏蔽悬停。
-	// 按本地玩家（LocalContext.GetMe）判定是否隐藏本机意图 UI；表现层改动不影响意图逻辑。
+	// 只影响本机画面，因此按本机玩家判断。
+	private static bool IsHiddenForLocalPlayer()
+	{
+		return RunManager.Instance.DebugOnlyGetState() is { } runState
+			&& LocalContext.GetMe(runState.Players)?.GetRelic<RzdiyHex118Rune>() != null;
+	}
+
 	[HarmonyPatch(typeof(NIntent), "UpdateVisuals")]
-	[PackPatch("rune.rdiy-118.intent-icon", "符文圆顶：无法看清敌人意图", Hexes = [typeof(RzdiyHex118Rune)])]
-	private static class IntentVisibilityPatch
+	[PackPatch("rune.rzdiy-118.intent-icon", "符文圆顶：隐藏敌人意图", Hexes = [typeof(RzdiyHex118Rune)], Optional = true)]
+	private static class IntentIconPatch
 	{
 		[HarmonyPostfix]
 		private static void Postfix(NIntent __instance)
 		{
-			try
+			if (IsHiddenForLocalPlayer() && VanillaMembers.IntentHolder?.GetValue(__instance) is Control holder)
 			{
-				if (!IsRuneActive())
-				{
-					return;
-				}
-
-				Control? holder = IntentHolderField?.GetValue(__instance) as Control;
-				if (holder != null)
-				{
-					holder.Modulate = Colors.Transparent;
-				}
-			}
-			catch (Exception ex)
-			{
-				PackLog.Warn("Rzdiy118", $"Intent hiding failed: {ex.GetType().Name}: {ex.Message}");
+				holder.Modulate = Colors.Transparent;
 			}
 		}
 	}
 
+	/// <summary>意图隐藏后，鼠标悬停也不再弹出意图说明。</summary>
+	/// <remarks>只能跳过原方法：它唯一做的事就是弹出说明，没有可以改写的返回值或 Hook。</remarks>
 	[HarmonyPatch(typeof(NIntent), "OnHovered")]
-	[PackPatch("rune.rdiy-118.intent-hover", "符文圆顶：无法看清敌人意图", Hexes = [typeof(RzdiyHex118Rune)])]
+	[PackPatch("rune.rzdiy-118.intent-hover", "符文圆顶：隐藏意图说明", Hexes = [typeof(RzdiyHex118Rune)], Optional = true)]
 	private static class IntentHoverPatch
 	{
 		[HarmonyPrefix]
+		[HarmonyPriority(Priority.Low)]
 		private static bool Prefix()
 		{
-			return !IsRuneActive();
+			return !IsHiddenForLocalPlayer();
 		}
-	}
-
-	private static readonly FieldInfo? IntentHolderField = typeof(NIntent).GetField("_intentHolder", BindingFlags.Instance | BindingFlags.NonPublic);
-	[ThreadStatic] private static ulong _lastIntentFrame;
-	[ThreadStatic] private static bool _lastIntentActive;
-
-	// NIntent.UpdateVisuals 会对每个敌人意图高频触发；同一帧只做一次本地玩家遗物查询。
-	private static bool IsRuneActive()
-	{
-		ulong frame = Engine.GetProcessFrames();
-		if (frame == _lastIntentFrame) return _lastIntentActive;
-		RunState? runState = RunManager.Instance.DebugOnlyGetState();
-		_lastIntentActive = runState != null && LocalContext.GetMe(runState.Players)?.GetRelic<RzdiyHex118Rune>() != null;
-		_lastIntentFrame = frame;
-		return _lastIntentActive;
 	}
 }

@@ -3,80 +3,63 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>你的打击和防御升级后从卡组中移除</summary>
-public sealed partial class RzdiyHex032Rune : RzdiyHexBatchRune
+/// <summary>「淬白」（通用，第一幕出现）：牌组里的打击和防御升级后从牌组中移除。</summary>
+public sealed class RzdiyHex032Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => player.RunState.CurrentActIndex == 0;
+	protected override bool IsSelectable(Player player) => player.RunState.CurrentActIndex == 0;
 
-	// 原版没有“升级后”模型 Hook：CardCmd.Upgrade 是休息处锻造/事件/卡牌等升级路径的统一入口。
-	// 挂在批量重载上（单张重载会转调它），对“刚升级且仍在牌组里”的打击/防御执行移除。
+	private static bool IsStrikeOrDefendInHolderDeck(CardModel card)
+	{
+		return card.Pile?.Type == PileType.Deck
+			&& (card.Tags.Contains(CardTag.Strike) || card.Tags.Contains(CardTag.Defend))
+			&& card.Owner.GetRelic<RzdiyHex032Rune>() != null;
+	}
+
+	private static async Task RemoveFromDeckAsync(List<CardModel> cards)
+	{
+		foreach (CardModel card in cards)
+		{
+			// 移除前一张牌时，其他效果可能已经把这张也移走了。
+			if (card.Pile?.Type == PileType.Deck)
+			{
+				await CardPileCmd.RemoveFromDeck(card);
+			}
+		}
+	}
+
+	/// <summary>移除刚升级的打击和防御。</summary>
+	/// <remarks>
+	/// 原版没有“升级后”的 Hook。休息处、事件、奖励、遗物、商店和战斗中的升级都经过这个命令（单张的重载也转调它），各端都会执行；
+	/// 但命令本身是同步的，这些调用方之后也没有共同的可等待时机，所以移除交给 <c>TaskHelper.RunSafely</c>，出错时由原版记录。
+	/// 移除只在有其他效果响应移牌并播放动画时才需要等待，通常在升级命令返回前就已经完成。
+	/// </remarks>
 	[HarmonyPatch(typeof(CardCmd), nameof(CardCmd.Upgrade), typeof(IEnumerable<CardModel>), typeof(CardPreviewStyle))]
-	private static class UpgradedStrikeOrDefendRemovalPatch
+	[PackPatch("rune.rzdiy-032.remove-upgraded", "淬白", Hexes = [typeof(RzdiyHex032Rune)])]
+	private static class RemoveUpgradedPatch
 	{
 		[HarmonyPrefix]
-		private static void Prefix(IEnumerable<CardModel> cards, out List<CardModel>? __state)
+		private static void Prefix(ref IEnumerable<CardModel> cards, out List<(CardModel Card, int Level)> __state)
 		{
-			__state = null;
-			try
-			{
-				__state = cards.ToList();
-			}
-			catch (Exception)
-			{
-			}
+			// 传进来的可能是惰性序列，先取出来，避免这里和原版各枚举一次。
+			List<CardModel> list = cards.ToList();
+			cards = list;
+			__state = list
+				.Where(IsStrikeOrDefendInHolderDeck)
+				.Select(static card => (card, card.CurrentUpgradeLevel))
+				.ToList();
 		}
 
+		// 已经满级的牌、战斗正在结束时的升级都会被原版跳过，按等级确认真的升级了。
 		[HarmonyPostfix]
-		private static void Postfix(List<CardModel>? __state)
+		private static void Postfix(List<(CardModel Card, int Level)> __state)
 		{
-			if (__state == null || __state.Count == 0)
+			List<CardModel> upgraded = __state
+				.Where(static entry => entry.Card.CurrentUpgradeLevel > entry.Level)
+				.Select(static entry => entry.Card)
+				.ToList();
+			if (upgraded.Count > 0)
 			{
-				return;
-			}
-
-			List<CardModel> toRemove = new();
-			foreach (CardModel card in __state)
-			{
-				try
-				{
-					if (card.Pile?.Type != PileType.Deck)
-					{
-						continue;
-					}
-					Player? owner = card.Owner;
-					if (owner == null || owner.GetRelic<RzdiyHex032Rune>() == null)
-					{
-						continue;
-					}
-					if (!card.Tags.Contains(CardTag.Strike) && !card.Tags.Contains(CardTag.Defend))
-					{
-						continue;
-					}
-					toRemove.Add(card);
-				}
-				catch (Exception)
-				{
-				}
-			}
-
-			if (toRemove.Count > 0)
-			{
-				TaskHelper.RunSafely(RemoveFromDeckAsync(toRemove));
-			}
-		}
-
-		private static async Task RemoveFromDeckAsync(List<CardModel> cards)
-		{
-			try
-			{
-				List<CardModel> remaining = cards.Where(card => card.Pile?.Type == PileType.Deck).ToList();
-				if (remaining.Count > 0)
-				{
-					await CardPileCmd.RemoveFromDeck(remaining, showPreview: true);
-				}
-			}
-			catch (Exception)
-			{
+				TaskHelper.RunSafely(RemoveFromDeckAsync(upgraded));
 			}
 		}
 	}

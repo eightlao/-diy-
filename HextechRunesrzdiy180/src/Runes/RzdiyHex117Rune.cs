@@ -4,69 +4,44 @@ using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>在每回合开始时获得能量，你无法看清房间类型</summary>
-public sealed partial class RzdiyHex117Rune : RzdiyHexBatchRune
+/// <summary>「诅咒项链」（通用）：能量上限增加 1 点；你在地图上看不到房间类型。</summary>
+public sealed class RzdiyHex117Rune : PackHexRune
 {
+	private const string UnknownRoomIcon = "map_unknown";
+
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
 		new EnergyVar(1)
 	];
-
-	protected override bool IsRoleAllowed(Player player) => true;
 
 	public override decimal ModifyMaxEnergy(Player player, decimal amount)
 	{
 		return player == Owner ? amount + DynamicVars.Energy.BaseValue : amount;
 	}
 
-	// 房间类型只体现在地图节点的贴图（NNormalMapPoint.UpdateIcon）上，没有模型钩子可改。
-	// 带条件守卫的针对性 Postfix：仅在持有该符文时把所有普通地图节点图标替换为 Unknown 图标。
+	/// <summary>把普通地图节点的图标都换成未知房间。只影响本机画面，因此按本机玩家判断。</summary>
 	[HarmonyPatch(typeof(NNormalMapPoint), "UpdateIcon")]
-	[PackPatch("rune.rdiy-117.room-type-icon", "诅咒项链：无法看清房间类型", Hexes = [typeof(RzdiyHex117Rune)])]
+	[PackPatch("rune.rzdiy-117.room-type-icon", "诅咒项链：隐藏房间类型", Hexes = [typeof(RzdiyHex117Rune)], Optional = true)]
 	private static class RoomTypeIconPatch
 	{
 		[HarmonyPostfix]
 		private static void Postfix(NNormalMapPoint __instance)
 		{
-			try
+			if (RunManager.Instance.DebugOnlyGetState() is not { } runState
+				|| LocalContext.GetMe(runState.Players)?.GetRelic<RzdiyHex117Rune>() == null)
 			{
-				if (!IsRuneActive())
-				{
-					return;
-				}
-
-				TextureRect? icon = IconField?.GetValue(__instance) as TextureRect;
-				TextureRect? outline = OutlineField?.GetValue(__instance) as TextureRect;
-				if (icon != null)
-				{
-					icon.Texture = ResourceLoader.Load<Texture2D>(NNormalMapPoint.IconPath("map_unknown"), null, ResourceLoader.CacheMode.Reuse);
-				}
-
-				if (outline != null)
-				{
-					outline.Texture = ResourceLoader.Load<Texture2D>(NNormalMapPoint.OutlinePath("map_unknown"), null, ResourceLoader.CacheMode.Reuse);
-				}
+				return;
 			}
-			catch (Exception ex)
+
+			if (VanillaMembers.MapPointIcon?.GetValue(__instance) is TextureRect icon)
 			{
-				PackLog.Warn("Rzdiy117", $"Room type icon hiding failed: {ex.GetType().Name}: {ex.Message}");
+				icon.Texture = ResourceLoader.Load<Texture2D>(NNormalMapPoint.IconPath(UnknownRoomIcon));
 			}
-		}
 
-		private static readonly FieldInfo? IconField = typeof(NNormalMapPoint).GetField("_icon", BindingFlags.Instance | BindingFlags.NonPublic);
-		private static readonly FieldInfo? OutlineField = typeof(NNormalMapPoint).GetField("_outline", BindingFlags.Instance | BindingFlags.NonPublic);
-		[ThreadStatic] private static ulong _lastFrame;
-		[ThreadStatic] private static bool _lastActive;
-
-		// 地图界面一次刷新会对每个节点调用 UpdateIcon；同一帧只查一次本地玩家遗物。
-		private static bool IsRuneActive()
-		{
-			ulong frame = Engine.GetProcessFrames();
-			if (frame == _lastFrame) return _lastActive;
-			RunState? runState = RunManager.Instance.DebugOnlyGetState();
-			_lastActive = runState != null && LocalContext.GetMe(runState.Players)?.GetRelic<RzdiyHex117Rune>() != null;
-			_lastFrame = frame;
-			return _lastActive;
+			if (VanillaMembers.MapPointOutline?.GetValue(__instance) is TextureRect outline)
+			{
+				outline.Texture = ResourceLoader.Load<Texture2D>(NNormalMapPoint.OutlinePath(UnknownRoomIcon));
+			}
 		}
 	}
 }

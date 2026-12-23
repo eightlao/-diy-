@@ -1,38 +1,34 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>你每丢弃一张牌，丢弃牌堆顶的一张牌，以此法丢弃的奇巧牌会打出</summary>
-public sealed partial class RzdiyHex134Rune : RzdiyHexBatchRune
+/// <summary>「极速翻滚」（猎人）：你每丢弃一张牌，就丢弃抽牌堆顶的一张牌；以此法丢弃的奇巧牌会打出。</summary>
+public sealed class RzdiyHex134Rune : PackHexRune
 {
-	private bool _discardingTopCard;
-
-	protected override bool IsRoleAllowed(Player player) => IsSilentPlayer(player);
+	// 处理期间的弃牌（包括奇巧牌打出后引起的）不再触发，否则会一直丢完抽牌堆。
+	private bool _isResolving;
 
 	public override async Task AfterCardDiscarded(PlayerChoiceContext choiceContext, CardModel card)
 	{
-		if (_discardingTopCard
+		if (_isResolving
 			|| card.Owner != Owner
 			|| Owner.Creature.IsDead
-			|| CombatManager.Instance.IsOverOrEnding
-			|| Owner.Creature.CombatState == null)
+			|| CombatManager.Instance.IsOverOrEnding)
 		{
 			return;
 		}
 
-		// 本效果自身造成的弃牌不再反向触发本符文，避免无限连锁；其余所有弃牌都各触发一次。
-		_discardingTopCard = true;
+		_isResolving = true;
 		try
 		{
 			await CardPileCmd.ShuffleIfNecessary(choiceContext, Owner);
-			CardModel? topCard = PileType.Draw.GetPile(Owner).Cards.FirstOrDefault();
-			if (topCard == null)
+			if (PileType.Draw.GetPile(Owner).Cards.FirstOrDefault() is not { } topCard)
 			{
 				return;
 			}
 
 			Flash();
 			await CardCmd.Discard(choiceContext, topCard);
-			// 新版：以此法丢弃的奇巧牌会打出。官方 Sly 的自动打出只收集“从手牌弃掉”的牌，
-			// 从抽牌堆顶弃掉的牌不在其 slyCards 列表里，所以这里显式补一次 SlyDiscard 自动打出。
+
+			// 原版只自动打出从手牌丢弃的奇巧牌，从抽牌堆丢弃的要在这里打出。
 			if (topCard.IsSlyThisTurn && topCard.Pile?.Type == PileType.Discard)
 			{
 				await CardCmd.AutoPlay(choiceContext, topCard, null, AutoPlayType.SlyDiscard);
@@ -40,7 +36,7 @@ public sealed partial class RzdiyHex134Rune : RzdiyHexBatchRune
 		}
 		finally
 		{
-			_discardingTopCard = false;
+			_isResolving = false;
 		}
 	}
 }

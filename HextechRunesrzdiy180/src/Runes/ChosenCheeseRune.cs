@@ -2,8 +2,8 @@ using MegaCrit.Sts2.Core.Models.Relics;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>芝士!（通用，黄金）：获得一个天选芝士；此后每获得 3 个遗物，再获得一个天选芝士（含本效果得到的天选芝士）。</summary>
-public sealed class ChosenCheeseRune : HextechRelicBase
+/// <summary>「芝士！」（通用）：拾起时获得一个天选芝士；之后每获得 3 个遗物，再获得一个天选芝士。</summary>
+public sealed class ChosenCheeseRune : PackHexRune
 {
 	private int _relicsGainedSinceCheese;
 
@@ -18,11 +18,11 @@ public sealed class ChosenCheeseRune : HextechRelicBase
 		}
 	}
 
+	public override bool HasUponPickupEffect => true;
+
 	public override bool ShowCounter => true;
 
 	public override int DisplayAmount => IsCanonical ? 0 : _relicsGainedSinceCheese;
-
-	public override bool HasUponPickupEffect => true;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
@@ -30,60 +30,52 @@ public sealed class ChosenCheeseRune : HextechRelicBase
 		new MaxHpVar(1m)
 	];
 
-
 	public override async Task AfterObtained()
 	{
-		Flash();
-		await RelicBundleGrantHelper.GrantRelics(Owner, [typeof(ChosenCheese)]);
+		await GrantCheese();
 	}
 
-	private async Task OnRelicObtainedAsync(Player player)
+	private async Task CountRelic()
 	{
-		if (player != Owner || player.Creature.IsDead)
+		if (Owner.Creature.IsDead)
 		{
 			return;
 		}
 
 		SavedRelicsGainedSinceCheese++;
-		int threshold = DynamicVars["RelicsPerCheese"].IntValue;
-		if (threshold <= 0 || _relicsGainedSinceCheese < threshold)
+		if (_relicsGainedSinceCheese >= DynamicVars["RelicsPerCheese"].IntValue)
 		{
-			return;
+			SavedRelicsGainedSinceCheese = 0;
+			await GrantCheese();
 		}
+	}
 
-		SavedRelicsGainedSinceCheese = 0;
+	private async Task GrantCheese()
+	{
 		Flash();
 		await RelicBundleGrantHelper.GrantRelics(Owner, [typeof(ChosenCheese)]);
 	}
 
-	// 原版获得遗物没有可挂的模型 Hook（AfterRewardTaken 只覆盖战后奖励屏的 RelicReward，商店/事件直发都漏）。
-	// 这里包住 RelicCmd.Obtain 的返回任务，在原版获得流程结束后计数；海克斯符文自身不计数，
-	// 但通过本效果得到的天选芝士（ChosenCheese）计 1 个遗物（用户 2026-12-19 要求）。
+	/// <summary>获得遗物的流程结束后计数，本效果给的天选芝士也计入，只有本海克斯自己不计。</summary>
+	/// <remarks>原版没有“获得遗物后”的 Hook：AfterRewardTaken 只覆盖奖励界面，商店和事件直接发放的遗物都不经过它。</remarks>
 	[HarmonyPatch(typeof(RelicCmd), nameof(RelicCmd.Obtain), typeof(RelicModel), typeof(Player), typeof(int))]
-	[PackPatch("rune.chosen-cheese.relic-obtain", "芝士!", Hexes = [typeof(ChosenCheeseRune)])]
+	[PackPatch("rune.chosen-cheese.relic-obtain", "芝士！", Hexes = [typeof(ChosenCheeseRune)])]
 	private static class RelicObtainPatch
 	{
 		[HarmonyPostfix]
 		private static void Postfix(RelicModel relic, Player player, ref Task<RelicModel> __result)
 		{
-			if (relic is ChosenCheeseRune)
+			if (relic is not ChosenCheeseRune && player.GetRelic<ChosenCheeseRune>() is { } rune)
 			{
-				return;
+				__result = CountAfterObtain(__result, rune);
 			}
-
-			if (player.GetRelic<ChosenCheeseRune>() is not { } rune)
-			{
-				return;
-			}
-
-			__result = CountAfterAsync(__result, rune, player);
 		}
 
-		private static async Task<RelicModel> CountAfterAsync(Task<RelicModel> original, ChosenCheeseRune rune, Player player)
+		private static async Task<RelicModel> CountAfterObtain(Task<RelicModel> original, ChosenCheeseRune rune)
 		{
-			RelicModel result = await original;
-			await rune.OnRelicObtainedAsync(player);
-			return result;
+			RelicModel obtained = await original;
+			await rune.CountRelic();
+			return obtained;
 		}
 	}
 }

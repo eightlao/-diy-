@@ -2,11 +2,11 @@ using MegaCrit.Sts2.Core.Map;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>探索者（通用，白银）：本层地图额外 2 个 Unknown 节点。</summary>
-public sealed class ExplorerRune : HextechRelicBase
+/// <summary>「探索者」（通用，白银）：每幕地图在首领前多两个未知节点。</summary>
+public sealed class ExplorerRune : PackHexRune
 {
 	public override ActMap ModifyGeneratedMap(IRunState runState, ActMap map, int actIndex)
 	{
-		return HextechMapAugmentation.Apply(runState, map, actIndex);
+		return MapAugmentation.Apply(runState, map);
 	}
 }

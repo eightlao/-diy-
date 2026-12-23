@@ -2,44 +2,34 @@ using MegaCrit.Sts2.Core.CardSelection;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>每当你有卡牌被删除时，可以额外选择一张牌删除；额外效果不会触发本效果。</summary>
-public sealed partial class RzdiyHex096Rune : RzdiyHexBatchRune
+/// <summary>「安东尼的怨恨」（通用）：每当你的牌被移除时，可以额外选择 1 张牌移除；额外移除的牌不再触发。</summary>
+public sealed class RzdiyHex096Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	// 选牌移除时，选中但还没移除的牌。每次克隆都换新列表，否则多名持有者会共用同一份。
+	private List<CardModel> _pendingRemovals = [];
 
-	private bool _selectingExtraRemoval;
-	private static List<CardModel>? _pendingRemovalBatch;
-	private static bool _promptingExtraRemoval;
+	// 正在一次性移除的整批牌，不一定经过选牌界面。稍后还会移除，不能再作为额外移除的候选。
+	private IReadOnlyList<CardModel> _removalBatch = [];
+	private bool _removingExtra;
 
-	// 「每当你有卡牌被删除时」：原版所有删牌统一走 CardPileCmd.RemoveFromDeck → Hook.BeforeCardRemoved。
-	// 2026-12-20 修复：Cook(选2张后逐张删)/融合者(选2张后批量删) 这类「先选多张，再逐张 RemoveFromDeck」流程，
-	// 不能在每张 BeforeCardRemoved 里立刻弹额外删牌：外层其余待删牌还在 deck 中且马上会被删，
-	// 选它会在外层第二次删除时抛空引用（Cook 异常后可反复点=火堆无限），融合者也会变成每删1张额外删1张（多删一张）。
-	// 现在由 FromDeckForRemoval 的返回记录本批待删牌：前几张被删时只消数，等最后一张将删时才弹一次。
+	protected override void AfterCloned()
+	{
+		base.AfterCloned();
+		_pendingRemovals = [];
+	}
+
+	// 一次选多张的移除要等最后一张才询问：其余待移除的牌还在牌组里，选中其中一张会在稍后被移除第二次而抛异常。
 	public override async Task BeforeCardRemoved(CardModel card)
 	{
-		if (_selectingExtraRemoval || card.Owner != Owner || Owner.Creature.IsDead)
+		if (_removingExtra
+			|| card.Owner != Owner
+			|| Owner.Creature.IsDead
+			|| (_pendingRemovals.Remove(card) && _pendingRemovals.Count > 0))
 		{
 			return;
 		}
 
-		if (_pendingRemovalBatch != null)
-		{
-			int index = _pendingRemovalBatch.FindIndex(candidate => ReferenceEquals(candidate, card));
-			if (index >= 0)
-			{
-				_pendingRemovalBatch.RemoveAt(index);
-				if (_pendingRemovalBatch.Count > 0)
-				{
-					return;
-				}
-
-				_pendingRemovalBatch = null;
-			}
-		}
-
-		_selectingExtraRemoval = true;
-		_promptingExtraRemoval = true;
+		_removingExtra = true;
 		try
 		{
 			CardSelectorPrefs prefs = new(CardSelectorPrefs.RemoveSelectionPrompt, 1)
@@ -47,46 +37,52 @@ public sealed partial class RzdiyHex096Rune : RzdiyHexBatchRune
 				Cancelable = true,
 				RequireManualConfirmation = true
 			};
-			List<CardModel> selected = (await CardSelectCmd.FromDeckForRemoval(Owner, prefs, candidate => candidate != card)).ToList();
-			_promptingExtraRemoval = false;
-			if (selected.Count == 0)
+			foreach (CardModel extra in (await CardSelectCmd.FromDeckForRemoval(Owner, prefs, candidate => candidate != card && !_removalBatch.Contains(candidate))).ToList())
 			{
-				return;
-			}
-
-			Flash();
-			foreach (CardModel extra in selected)
-			{
+				Flash();
 				await CardPileCmd.RemoveFromDeck(extra);
 			}
 		}
 		finally
 		{
-			_promptingExtraRemoval = false;
-			_selectingExtraRemoval = false;
+			_removingExtra = false;
 		}
 	}
 
-	// 记录「先选后删」的待删牌批次，供 BeforeCardRemoved 判断当前是不是最后一张。
+	private async Task<IEnumerable<CardModel>> TrackSelectionAsync(Task<IEnumerable<CardModel>> selection)
+	{
+		List<CardModel> selected = (await selection).ToList();
+		_pendingRemovals = [.. selected];
+		return selected;
+	}
+
+	/// <remarks>移除的 Hook 只逐张通知，不知道同一批还剩几张，只能从选牌结果里得到。</remarks>
 	[HarmonyPatch(typeof(CardSelectCmd), nameof(CardSelectCmd.FromDeckForRemoval))]
-	private static class BatchRemovalSelectionPatch
+	[PackPatch("rune.rzdiy-096.selected-removals", "安东尼的怨恨", Hexes = [typeof(RzdiyHex096Rune)])]
+	private static class RemovalSelectionPatch
 	{
 		[HarmonyPostfix]
-		private static void Postfix(ref Task<IEnumerable<CardModel>> __result)
+		private static void Postfix(Player player, ref Task<IEnumerable<CardModel>> __result)
 		{
-			__result = RecordAsync(__result);
-		}
-
-		private static async Task<IEnumerable<CardModel>> RecordAsync(Task<IEnumerable<CardModel>> original)
-		{
-			IEnumerable<CardModel> selected = await original;
-			if (!_promptingExtraRemoval)
+			if (player.GetRelic<RzdiyHex096Rune>() is { _removingExtra: false } rune)
 			{
-				List<CardModel> list = selected.ToList();
-				_pendingRemovalBatch = list.Count > 0 ? list : null;
+				__result = rune.TrackSelectionAsync(__result);
 			}
+		}
+	}
 
-			return selected;
+	/// <remarks>选中同一批里还没轮到的牌，原版轮到它时会因为它已不在牌组里而抛异常。</remarks>
+	[HarmonyPatch(typeof(CardPileCmd), nameof(CardPileCmd.RemoveFromDeck), typeof(IReadOnlyList<CardModel>), typeof(bool))]
+	[PackPatch("rune.rzdiy-096.removal-batch", "安东尼的怨恨", Hexes = [typeof(RzdiyHex096Rune)])]
+	private static class RemovalBatchPatch
+	{
+		[HarmonyPrefix]
+		private static void Prefix(IReadOnlyList<CardModel> cards)
+		{
+			if (cards.Count > 1 && cards[0].Owner?.GetRelic<RzdiyHex096Rune>() is { } rune)
+			{
+				rune._removalBatch = cards;
+			}
 		}
 	}
 }

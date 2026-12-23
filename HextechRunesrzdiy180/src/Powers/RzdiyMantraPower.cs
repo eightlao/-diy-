@@ -1,8 +1,6 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>
-/// 009「真言」：STS1 观者 Mantra。达到 10 层时消耗 10 层（溢出保留）并进入神格：获得 3 点能量，本回合攻击三倍伤害。
-/// </summary>
+/// <summary>「真言」：达到 10 层时消耗 10 层，获得能量并进入神格。移植自《杀戮尖塔》观者的 Mantra。</summary>
 public sealed class RzdiyMantraPower : PowerModel
 {
 	private const int DivinityThreshold = 10;
@@ -20,7 +18,7 @@ public sealed class RzdiyMantraPower : PowerModel
 			|| _enteringDivinity
 			|| Amount < DivinityThreshold
 			|| Owner.IsDead
-			|| Owner.Player == null)
+			|| Owner.Player is not { } player)
 		{
 			return;
 		}
@@ -28,16 +26,15 @@ public sealed class RzdiyMantraPower : PowerModel
 		_enteringDivinity = true;
 		try
 		{
-			// STS1：达到 10 层时立刻消耗恰好 10 层真言（溢出保留），获得 3 点能量并进入神格。
-			await PowerCmd.ModifyAmount(this, -DivinityThreshold, Owner, null);
-			await PlayerCmd.GainEnergy(DivinityEnergy, Owner.Player);
-			await PowerCmd.Apply<RzdiyDivinityPower>(choiceContext, Owner, 1m, Owner, null);
-			// STS1 观者 DivinityStance.onEnterStance：原版 enter/loop 音效 + BorderFlash(粉) + 20 枚放射粒子 + 眼/光晕粒子。
-			RzdiyDivinityFeedback.PlayEnter(Owner.Player);
+			await PowerCmd.ModifyAmount(this, -DivinityThreshold, player.Creature, null);
+			await PlayerCmd.GainEnergy(DivinityEnergy, player);
+			await PowerCmd.Apply<RzdiyDivinityPower>(choiceContext, player.Creature, 1m, player.Creature, null);
 		}
 		finally
 		{
 			_enteringDivinity = false;
 		}
+
+		RzdiyDivinityFeedback.PlayEnter(player);
 	}
 }

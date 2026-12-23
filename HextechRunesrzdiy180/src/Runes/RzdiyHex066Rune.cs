@@ -2,10 +2,11 @@ using MegaCrit.Sts2.Core.Models.CardPools;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>立即获得三组无色牌选牌</summary>
-public sealed partial class RzdiyHex066Rune : RzdiyHexBatchRune
+/// <summary>「超立方体」（通用）：拾起时获得 3 组无色牌奖励，每组三选一。</summary>
+public sealed class RzdiyHex066Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	private const int RewardCount = 3;
+	private const int CardsPerReward = 3;
 
 	public override bool HasUponPickupEffect => true;
 
@@ -13,11 +14,10 @@ public sealed partial class RzdiyHex066Rune : RzdiyHexBatchRune
 	{
 		Flash();
 		List<Reward> rewards = [];
-		for (int i = 0; i < 3; i++)
+		for (int i = 0; i < RewardCount; i++)
 		{
-			CardCreationOptions options = CardCreationOptions.ForNonCombatWithDefaultOdds(
-				[ModelDb.CardPool<ColorlessCardPool>()]);
-			rewards.Add(new CardReward(options, 3, Owner));
+			CardCreationOptions options = CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()]);
+			rewards.Add(new CardReward(options, CardsPerReward, Owner));
 		}
 
 		await RewardsCmd.OfferCustom(Owner, rewards);

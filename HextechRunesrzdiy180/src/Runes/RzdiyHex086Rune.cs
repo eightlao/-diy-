@@ -1,13 +1,11 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>回合开始时，获得两层覆甲并失去一点力量</summary>
-public sealed partial class RzdiyHex086Rune : RzdiyHexBatchRune
+/// <summary>「石化骨骼」（亡灵契约师）：回合开始时，获得 2 层覆甲并失去 1 点力量。</summary>
+public sealed class RzdiyHex086Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => IsNecrobinderPlayer(player);
-
 	public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
 	{
-		if (player != Owner || Owner.Creature.IsDead || Owner.Creature.CombatState == null)
+		if (player != Owner || Owner.Creature.IsDead)
 		{
 			return;
 		}

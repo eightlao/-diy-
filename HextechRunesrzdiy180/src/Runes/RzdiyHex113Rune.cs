@@ -2,15 +2,12 @@ using MegaCrit.Sts2.Core.Entities.RestSite;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>在每回合开始时获得能量，你无法在休息处锻造升级卡牌</summary>
-public sealed partial class RzdiyHex113Rune : RzdiyHexBatchRune
+/// <summary>「融合之锤」（通用）：每回合多 1 点能量；休息处不能锻造。</summary>
+public sealed class RzdiyHex113Rune : PackHexRune
 {
-	protected override IEnumerable<DynamicVar> CanonicalVars =>
-	[
-		new EnergyVar(1)
-	];
+	private const string RemovedOptionId = "SMITH";
 
-	protected override bool IsRoleAllowed(Player player) => true;
+	protected override IEnumerable<DynamicVar> CanonicalVars => [new EnergyVar(1)];
 
 	public override decimal ModifyMaxEnergy(Player player, decimal amount)
 	{
@@ -24,15 +21,8 @@ public sealed partial class RzdiyHex113Rune : RzdiyHexBatchRune
 			return false;
 		}
 
-		int removed = 0;
-		foreach (RestSiteOption option in options.Where(static o => o.OptionId == "SMITH").ToList())
-		{
-			if (options.Remove(option))
-			{
-				removed++;
-			}
-		}
-
-		return removed > 0;
+		List<RestSiteOption> removed = options.Where(static option => option.OptionId == RemovedOptionId).ToList();
+		removed.ForEach(option => options.Remove(option));
+		return removed.Count > 0;
 	}
 }

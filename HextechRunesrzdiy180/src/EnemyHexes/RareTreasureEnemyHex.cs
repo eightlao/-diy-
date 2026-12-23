@@ -1,36 +1,34 @@
-using Godot;
 using MegaCrit.Sts2.Core.Hooks;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>稀世珍宝（敌方）的占位 Power；实际“第 1/2/2 个宝箱为空”由 RareTreasureEnemyHexHook 的 Hook postfix 做。</summary>
-public sealed class RareTreasureEnemyPower : PowerModel
+/// <summary>敌方「稀世珍宝」：每幕前 1/2/2 个宝箱是空的。效果在宝箱生成时判定，能力本身没有行为。</summary>
+public sealed class RareTreasureEnemyPower : EnemyHexPower
 {
-	public override PowerType Type => PowerType.Debuff;
-	public override PowerStackType StackType => PowerStackType.Counter;
-	protected override bool IsVisibleInternal => false;
-	protected override IEnumerable<IHoverTip> ExtraHoverTips => Array.Empty<IHoverTip>(); // 文本严格对齐 H：不显示额外悬浮提示
-}
-
-[HarmonyPatch(typeof(Hook), nameof(Hook.ShouldGenerateTreasure))]
-[PackPatch("enemy-hex.rare-treasure.first-empty", "敌方海克斯:稀世珍宝")]
-internal static class RareTreasureEnemyHexHook
-{
-	[HarmonyPostfix]
-	private static void Postfix(IRunState runState, Player player, ref bool __result)
+	[HarmonyPatch(typeof(Hook), nameof(Hook.ShouldGenerateTreasure))]
+	[PackPatch("enemy-hex.rare-treasure.empty-chest", "敌方海克斯：稀世珍宝")]
+	private static class EmptyChestPatch
 	{
-		if (!__result || !PackEnemyHexState.IsActive(runState, typeof(RareTreasureRune))) return;
-		int act = runState.CurrentActIndex;
-		if (act < 0 || act >= runState.MapPointHistory.Count) return;
-		int treasureRooms = runState.MapPointHistory[act].Count(static entry => entry.HasRoomOfType(RoomType.Treasure));
-		// 2026-12-21：第一/二/三幕分别让第 1/2/2 个宝箱为空（不是每幕都只空第一个）。
-		int emptyChestCount = act switch
+		[HarmonyPostfix]
+		private static void Postfix(IRunState runState, ref bool __result)
 		{
-			0 => 1,
-			1 => 2,
-			2 => 2,
-			_ => 2
-		};
-		if (treasureRooms > 0 && treasureRooms <= emptyChestCount) __result = false;
+			if (!__result || !EnemyHexState.IsActive<RareTreasureRune>(runState))
+			{
+				return;
+			}
+
+			int act = runState.CurrentActIndex;
+			if (act < 0 || act >= runState.MapPointHistory.Count)
+			{
+				return;
+			}
+
+			// 当前房间已写入本幕历史，所以第一个宝箱房时计数为 1。
+			int treasureRooms = runState.MapPointHistory[act].Count(static entry => entry.HasRoomOfType(RoomType.Treasure));
+			if (treasureRooms > 0 && treasureRooms <= EnemyHexRules.TierValue(runState, 1, 2, 2))
+			{
+				__result = false;
+			}
+		}
 	}
 }

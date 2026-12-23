@@ -1,23 +1,22 @@
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Models.Potions;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Potions;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>你的药剂持有上限+2，进入战斗时额外获得两瓶异蛇之油，你的异蛇之油无法丢弃</summary>
-public sealed partial class RzdiyHex026Rune : RzdiyHexBatchRune
+/// <summary>「异蛇精华」（通用）：药水栏位加 2；战斗开始时获得 2 瓶异蛇之油；异蛇之油不能丢弃。</summary>
+public sealed class RzdiyHex026Rune : PackHexRune
 {
-	private const int ExtraPotionSlotCount = 2;
+	private const int ExtraPotionSlots = 2;
 	private const int SneckoOilsPerCombat = 2;
 
 	public override bool HasUponPickupEffect => true;
 
-
-	protected override bool IsRoleAllowed(Player player) => true;
-
 	public override Task AfterObtained()
 	{
 		Flash();
-		Owner.AddToMaxPotionCount(ExtraPotionSlotCount);
+		Owner.AddToMaxPotionCount(ExtraPotionSlots);
 		return Task.CompletedTask;
 	}
 
@@ -30,79 +29,61 @@ public sealed partial class RzdiyHex026Rune : RzdiyHexBatchRune
 
 		for (int i = 0; i < SneckoOilsPerCombat; i++)
 		{
-			PotionProcureResult result = await PotionCmd.TryToProcure<SneckoOil>(Owner);
-			if (!result.success)
+			if (!(await PotionCmd.TryToProcure<SneckoOil>(Owner)).success)
 			{
-				break;
+				return;
 			}
 		}
 	}
 
-	// “你的异蛇之油无法丢弃”：原版丢弃药剂统一走 PotionCmd.Discard（药水栏丢弃按钮/丢弃动作都经它）。
-	// 注意：DiscardPotionGameAction 的 OnDiscardButtonPressed 会先 _holder.DisableUntilPotionRemoved()（关弹窗并把槽置灰），
-	// 然后等 PotionDiscarded 事件来清槽。若只让 PotionCmd.Discard 空返回，事件永远不来，该药水槽永久灰掉=“卡死”。
-	// 因此 UI 层（NPotionPopup.OnDiscardButtonPressed）直接拦截：关弹窗、不入队，槽保持可用。
-	[HarmonyPatch(typeof(NPotionPopup), "OnDiscardButtonPressed")]
-	private static class SneckoOilDiscardButtonPatch
+	private static bool IsUndiscardable(PotionModel? potion)
 	{
-		private static readonly FieldInfo PopupHolderField = typeof(NPotionPopup).GetField("_holder", BindingFlags.Instance | BindingFlags.NonPublic);
+		return potion is SneckoOil && potion.Owner.GetRelic<RzdiyHex026Rune>() != null;
+	}
 
+	/// <summary>点丢弃按钮时只关掉弹窗。</summary>
+	/// <remarks>原版没有“能否丢弃”的 Hook，而且按下后会先把栏位置灰，等药水真的丢掉才恢复，因此只能在这之前跳过。</remarks>
+	[HarmonyPatch(typeof(NPotionPopup), "OnDiscardButtonPressed")]
+	[PackPatch("rune.rzdiy-026.discard-button", "异蛇精华", Hexes = [typeof(RzdiyHex026Rune)])]
+	private static class DiscardButtonPatch
+	{
 		[HarmonyPrefix]
+		[HarmonyPriority(Priority.Low)]
 		private static bool Prefix(NPotionPopup __instance)
 		{
-			try
+			if (VanillaMembers.PotionPopupHolder?.GetValue(__instance) is not NPotionHolder holder || !IsUndiscardable(holder.Potion?.Model))
 			{
-				if (PopupHolderField?.GetValue(__instance) is NPotionHolder { Potion: { Model: SneckoOil potion } }
-					&& potion.Owner.GetRelic<RzdiyHex026Rune>() != null)
-				{
-					__instance.Remove();
-					return false;
-				}
-			}
-			catch (Exception ex)
-			{
-				PackLog.Warn("Rzdiy026", $"SneckoOil discard popup block failed: {ex.GetType().Name}: {ex.Message}");
+				return true;
 			}
 
-			return true;
+			__instance.Remove();
+			return false;
 		}
 	}
 
-	// 其它调用方仍可能直接走 PotionCmd.Discard（脚本/事件）：拦截并复刻 DiscardPotionGameAction.CancelAction 的 UI 取消清理，
-	// 避免出现“药水还在但槽位被置灰”的半取消状态。
-	[HarmonyPatch(typeof(PotionCmd), nameof(PotionCmd.Discard))]
-	private static class SneckoOilCannotBeDiscardedPatch
+	/// <summary>事件等不经过丢弃按钮的丢弃同样无效。</summary>
+	/// <remarks>原版没有“能否丢弃”的 Hook，因此只在目标是异蛇之油时跳过，并照原版取消丢弃的做法恢复药水和栏位的状态。</remarks>
+	[HarmonyPatch(typeof(PotionCmd), nameof(PotionCmd.Discard), typeof(PotionModel))]
+	[PackPatch("rune.rzdiy-026.discard-command", "异蛇精华", Hexes = [typeof(RzdiyHex026Rune)])]
+	private static class DiscardCommandPatch
 	{
 		[HarmonyPrefix]
+		[HarmonyPriority(Priority.Low)]
 		private static bool Prefix(PotionModel potion, ref Task __result)
 		{
-			try
+			if (!IsUndiscardable(potion))
 			{
-				if (potion is SneckoOil && potion.Owner.GetRelic<RzdiyHex026Rune>() != null)
-				{
-					try
-					{
-						if (MegaCrit.Sts2.Core.Context.LocalContext.IsMe(potion.Owner)
-							&& MegaCrit.Sts2.Core.Nodes.NRun.Instance?.GlobalUi?.TopBar?.PotionContainer is { } container)
-						{
-							container.OnPotionUseOrDiscardCanceled(potion);
-						}
-						potion.AfterUsageCanceled();
-					}
-					catch (Exception ex)
-					{
-						PackLog.Warn("Rzdiy026", $"SneckoOil discard cancel cleanup failed: {ex.GetType().Name}: {ex.Message}");
-					}
-
-					__result = Task.CompletedTask;
-					return false;
-				}
-			}
-			catch (Exception)
-			{
+				return true;
 			}
 
-			return true;
+			potion.AfterUsageCanceled();
+			if (LocalContext.IsMe(potion.Owner))
+			{
+				NRun.Instance?.GlobalUi.TopBar.PotionContainer.OnPotionUseOrDiscardCanceled(potion);
+			}
+
+			__result = Task.CompletedTask;
+			return false;
 		}
 	}
 }

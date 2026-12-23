@@ -1,15 +1,14 @@
 using MegaCrit.Sts2.Core.Entities.FoolArrows;
+using MegaCrit.Sts2.Core.Hooks;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>所有消耗[箭矢]的牌不再需要箭矢，手中有几张箭矢的话会额外造成几次等额伤害。</summary>
-public sealed partial class RzdiyHex149Rune : RzdiyHexBatchRune
+/// <summary>「无限」（愚者）：需要箭矢的牌没有箭矢也能射出；打出时每有一根可用箭矢，额外造成一次等额伤害。</summary>
+public sealed class RzdiyHex149Rune : PackHexRune
 {
 	private CardModel? _bonusArrowCard;
 	private int _bonusArrowCount;
-	private bool _hitCountBonusApplied;
-
-	protected override bool IsRoleAllowed(Player player) => IsFoolPlayer(player);
+	private bool _hitCountIncreased;
 
 	public override Task BeforeCardPlayed(CardPlay cardPlay)
 	{
@@ -17,87 +16,90 @@ public sealed partial class RzdiyHex149Rune : RzdiyHexBatchRune
 		{
 			_bonusArrowCard = cardPlay.Card;
 			_bonusArrowCount = ArrowCmd.GetAvailableArrowCount(Owner);
-			_hitCountBonusApplied = false;
+			_hitCountIncreased = false;
 		}
 
 		return Task.CompletedTask;
+	}
+
+	// 原版在同一次攻击里先调用这里，再查询一次命中次数。
+	public override Task BeforeAttack(AttackCommand attack)
+	{
+		if (IsBonusAttack(attack))
+		{
+			_hitCountIncreased = true;
+		}
+
+		return Task.CompletedTask;
+	}
+
+	public override int ModifyAttackHitCount(AttackCommand attack, int hitCount)
+	{
+		return IsBonusAttack(attack) ? hitCount + _bonusArrowCount : hitCount;
+	}
+
+	// 散雨射击等牌直接造成箭矢伤害，没有命中次数可加，改为按箭矢数追加等额伤害。
+	public override decimal ModifyDamageAdditiveCompat(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+	{
+		return amount > 0m
+			&& _bonusArrowCount > 0
+			&& !_hitCountIncreased
+			&& cardSource != null
+			&& cardSource == _bonusArrowCard
+			&& props.HasFlag(ValueProp.FromArrow)
+				? amount * _bonusArrowCount
+				: 0m;
 	}
 
 	public override Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
-		if (ReferenceEquals(cardPlay.Card, _bonusArrowCard))
+		if (cardPlay.Card == _bonusArrowCard)
 		{
 			_bonusArrowCard = null;
 			_bonusArrowCount = 0;
-			_hitCountBonusApplied = false;
+			_hitCountIncreased = false;
 		}
 
 		return Task.CompletedTask;
 	}
 
-	// “额外造成几次等额伤害”：常规 Shoot 牌走原版 AttackCommand 的命中次数 Hook，追加等同于可用箭矢数的等额命中。
-	public override int ModifyAttackHitCount(AttackCommand attack, int hitCount)
+	private bool IsBonusAttack(AttackCommand attack)
 	{
-		if (_bonusArrowCount <= 0
-			|| !attack.DamageProps.HasFlag(ValueProp.FromArrow)
-			|| attack.ModelSource is not CardModel card
-			|| card.Owner != Owner
-			|| !ReferenceEquals(card, _bonusArrowCard))
-		{
-			return hitCount;
-		}
-
-		_hitCountBonusApplied = true;
-		return hitCount + _bonusArrowCount;
+		return _bonusArrowCount > 0
+			&& attack.DamageProps.HasFlag(ValueProp.FromArrow)
+			&& attack.ModelSource is CardModel card
+			&& card == _bonusArrowCard;
 	}
 
-	public override decimal ModifyDamageAdditiveCompat(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
-	{
-		if (amount <= 0m
-			|| _bonusArrowCount <= 0
-			|| _hitCountBonusApplied
-			|| cardSource == null
-			|| !ReferenceEquals(cardSource, _bonusArrowCard)
-			|| !props.HasFlag(ValueProp.FromArrow))
-		{
-			return 0m;
-		}
-
-		// 直伤路径（如 RainShot 不走 AttackCommand）：同样按可用箭矢数追加等额伤害；
-		// 常规 Shoot 牌已由 ModifyAttackHitCount 增加命中次数，这里不再重复。
-		// 每命中一次都按等额数值追加（乘区由伤害管线统一结算）。
-		return amount * _bonusArrowCount;
-	}
-
-	// 没有可用箭矢时，借出原版同形的 ArrowSlot 走完整条射击/扎穿流程，但该槽不进入玩家箭矢列表：
-	// 既不消耗箭矢，也不会让玩家平白多出永久箭矢槽（不再需要箭矢）。
+	/// <summary>没有可用箭矢时，用一根不属于玩家的箭矢走完射击和扎穿流程。</summary>
+	/// <remarks>
+	/// 只能跳过原方法：它没有箭矢时返回 null 并已触发一次 AfterArrowShot，用后缀补箭会让这个 Hook 触发两次；
+	/// 把箭矢加进玩家的箭矢列表则会多出一个永久箭矢槽。
+	/// </remarks>
 	[HarmonyPatch(typeof(ArrowCmd), nameof(ArrowCmd.TryShootArrow), typeof(Player), typeof(PlayerChoiceContext), typeof(CardModel))]
-	[PackPatch("rune.rzdiy149.arrow-supply", "无限", Hexes = [typeof(RzdiyHex149Rune)])]
+	[PackPatch("rune.rzdiy-149.arrow-supply", "无限", Hexes = [typeof(RzdiyHex149Rune)], CopiesVanillaLogic = true)]
 	private static class ArrowSupplyPatch
 	{
 		[HarmonyPrefix]
+		[HarmonyPriority(Priority.Low)]
 		private static bool Prefix(Player player, PlayerChoiceContext context, CardModel? source, ref Task<ArrowSlot?> __result)
 		{
-			if (player.GetRelic<RzdiyHex149Rune>() == null || ArrowCmd.GetAvailableArrowCount(player) > 0)
+			if (player.Creature.CombatState is not { } combatState
+				|| ArrowCmd.GetAvailableArrowCount(player) > 0
+				|| player.GetRelic<RzdiyHex149Rune>() == null)
 			{
 				return true;
 			}
 
-			__result = ShootWithVirtualArrowAsync(player, context, source);
+			__result = ShootTemporaryArrowAsync(combatState, player, context, source);
 			return false;
 		}
 
-		private static async Task<ArrowSlot?> ShootWithVirtualArrowAsync(Player player, PlayerChoiceContext context, CardModel? source)
+		private static async Task<ArrowSlot?> ShootTemporaryArrowAsync(HextechCombatState combatState, Player player, PlayerChoiceContext context, CardModel? source)
 		{
-			HextechCombatState? combatState = player.Creature.CombatState;
-			if (combatState == null)
-			{
-				return null;
-			}
-
 			ArrowSlot arrow = new(player) { Status = ArrowStatus.Away };
 			CombatManager.Instance.History.ArrowShot(combatState, arrow);
-			await MegaCrit.Sts2.Core.Hooks.Hook.AfterArrowShot(combatState, player, arrow, context, source);
+			await Hook.AfterArrowShot(combatState, player, arrow, context, source);
 			return arrow;
 		}
 	}

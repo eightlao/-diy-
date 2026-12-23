@@ -2,54 +2,49 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>拾起时，将你的打击全部替换为球状闪电，防御全部替换为充电</summary>
-public sealed partial class RzdiyHex049Rune : RzdiyHexBatchRune
+/// <summary>「机械动力」（故障机器人，第一幕出现）：拾起时，将所有打击变化为球状闪电、所有防御变化为充电，保留升级等级。</summary>
+public sealed class RzdiyHex049Rune : PackHexRune
 {
-	public override bool HasUponPickupEffect => true;
-
 	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
 	[
 		HoverTipFactory.FromCard<BallLightning>(),
 		HoverTipFactory.FromCard<ChargeBattery>()
 	];
 
-	protected override bool IsRoleAllowed(Player player) => IsDefectPlayer(player) && player.RunState.CurrentActIndex == 0;
+	public override bool HasUponPickupEffect => true;
+
+	protected override bool IsSelectable(Player player) => player.RunState.CurrentActIndex == 0;
 
 	public override async Task AfterObtained()
 	{
-		// round136：跨角色获取时「每个角色的牌标签不同」——不能只认 CardTag.Strike/Defend，
-		// 再兜底认原版基础打击/防御的 ModelId（STRIKE_IRONCLAD / DEFEND_FOOL 等）并保留已升级等级。
-		List<CardModel> cards = Owner.Deck.Cards
-			.Where(static card => card.IsTransformable && (IsStrikeTarget(card) || IsDefendTarget(card)))
+		List<CardTransformation> transformations = Owner.Deck.Cards
+			.Where(static card => card.IsTransformable && (IsStrike(card) || IsDefend(card)))
+			.Select(card => CardTransformUpgradeHelper.CreateFixedReplacementTransformation(card, CreateReplacement(card)))
 			.ToList();
-		if (cards.Count == 0)
+		if (transformations.Count == 0)
 		{
 			return;
 		}
 
-		List<CardTransformation> transformations = cards
-			.Select(card =>
-			{
-				CardModel replacement = IsStrikeTarget(card)
-					? Owner.RunState.CreateCard<BallLightning>(Owner)
-					: Owner.RunState.CreateCard<ChargeBattery>(Owner);
-				return CardTransformUpgradeHelper.CreateFixedReplacementTransformation(card, replacement);
-			})
-			.ToList();
 		Flash();
-		PackLog.Info("Rzdiy049", $"transform targets={cards.Count} (strike={cards.Count(IsStrikeTarget)}, defend={cards.Count(IsDefendTarget)}), owner={Owner.Character.Id.Entry}");
 		await CardCmd.Transform(transformations, null, CardPreviewStyle.GridLayout);
 	}
 
-	private static bool IsStrikeTarget(CardModel card)
+	private CardModel CreateReplacement(CardModel card)
 	{
-		return card.Tags.Contains(CardTag.Strike)
-			|| card.Id.Entry.StartsWith("STRIKE_", StringComparison.Ordinal);
+		return IsStrike(card)
+			? Owner.RunState.CreateCard<BallLightning>(Owner)
+			: Owner.RunState.CreateCard<ChargeBattery>(Owner);
 	}
 
-	private static bool IsDefendTarget(CardModel card)
+	// 其他模组的角色不一定给初始牌加标签，再按 ID 前缀认一次。
+	private static bool IsStrike(CardModel card)
 	{
-		return card.Tags.Contains(CardTag.Defend)
-			|| card.Id.Entry.StartsWith("DEFEND_", StringComparison.Ordinal);
+		return card.Tags.Contains(CardTag.Strike) || card.Id.Entry.StartsWith("STRIKE_", StringComparison.Ordinal);
+	}
+
+	private static bool IsDefend(CardModel card)
+	{
+		return card.Tags.Contains(CardTag.Defend) || card.Id.Entry.StartsWith("DEFEND_", StringComparison.Ordinal);
 	}
 }

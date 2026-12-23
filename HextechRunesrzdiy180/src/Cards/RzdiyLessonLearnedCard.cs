@@ -1,25 +1,20 @@
+using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>
-/// 023「勤学精进」：STS1 观者 Lesson Learned 的 1:1 移植。
-/// 2 费攻击：造成 10 点伤害（升级 13）。若击杀敌人，升级你牌组中的一张随机牌。消耗。
-/// </summary>
+/// <summary>「勤学精进」：造成伤害，斩杀时随机升级牌组中的一张牌。移植自《杀戮尖塔》观者的 Lesson Learned。</summary>
 public sealed class RzdiyLessonLearnedCard : HextechOwnerPoolTokenCard
 {
-	private const string LessonLearnedPortraitPath = "res://HextechRunesrzdiy180/images/cards/sts1_lessonLearned_art.png";
-
 	private int _upgradeOrdinal;
 
-	public override string PortraitPath => LessonLearnedPortraitPath;
+	public override string PortraitPath => PackAssets.CardImages + "sts1_lessonLearned_art.png";
 
 	public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
-	protected override IEnumerable<DynamicVar> CanonicalVars =>
-	[
-		new DamageVar(10m, ValueProp.Move)
-	];
+	protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(10m, ValueProp.Move)];
 
 	public RzdiyLessonLearnedCard()
 		: base(2, CardType.Attack, CardRarity.Token, TargetType.AnyEnemy, shouldShowInCardLibrary: true)
@@ -28,56 +23,51 @@ public sealed class RzdiyLessonLearnedCard : HextechOwnerPoolTokenCard
 
 	protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
-		ArgumentNullException.ThrowIfNull(cardPlay.Target, "cardPlay.Target");
-		// 与原版 Feed/HandOfGreed 同口径：目标身上必须没有阻止“击杀触发”的 Power。
-		bool shouldTriggerFatal = cardPlay.Target.Powers.All(static power => power.ShouldOwnerDeathTriggerFatal());
+		ArgumentNullException.ThrowIfNull(cardPlay.Target);
+
+		// 与原版的斩杀牌相同：在攻击前判断，攻击后能力可能已随目标死亡而移除。
+		bool canTriggerFatal = cardPlay.Target.Powers.All(static power => power.ShouldOwnerDeathTriggerFatal());
 		AttackCommand attack = DamageCmd.Attack(DynamicVars.Damage.BaseValue)
 			.FromCard(this, cardPlay)
 			.Targeting(cardPlay.Target)
 			.WithHitFx("vfx/vfx_attack_slash");
 		await attack.Execute(choiceContext);
 
-		bool fatal = attack.Results
-			.SelectMany(static results => results)
-			.Any(static result => result.WasTargetKilled);
-		if (shouldTriggerFatal && fatal)
+		if (canTriggerFatal
+			&& Owner.Creature.IsAlive
+			&& attack.Results.SelectMany(static results => results).Any(static result => result.WasTargetKilled))
 		{
-			await UpgradeRandomDeckCardAsync();
+			UpgradeRandomDeckCard();
 		}
 	}
 
-	private async Task UpgradeRandomDeckCardAsync()
+	protected override void OnUpgrade()
 	{
-		if (Owner == null || Owner.Creature.IsDead)
-		{
-			return;
-		}
+		DynamicVars.Damage.UpgradeValueBy(3m);
+	}
 
-		List<CardModel> upgradable = Owner.Deck.Cards
-			.Where(static card => card.IsUpgradable)
-			.ToList();
+	private void UpgradeRandomDeckCard()
+	{
+		List<CardModel> upgradable = Owner.Deck.Cards.Where(static card => card.IsUpgradable).ToList();
 		if (upgradable.Count == 0)
 		{
 			return;
 		}
 
-		int ordinal = _upgradeOrdinal++;
 		int index = HextechStableRandom.Index(
 			(RunState)Owner.RunState,
 			upgradable.Count,
 			"rzdiy-023-lesson-learned",
 			HextechStableRandom.PlayerKey(Owner),
-			ordinal.ToString());
-		CardModel chosen = upgradable[index];
-		ApplyUpgrade(chosen);
+			_upgradeOrdinal++.ToString());
+		UpgradeDeckCard(upgradable[index]);
 	}
 
 	/// <summary>
-	/// CardCmd.Upgrade 在 CombatManager.IsEnding（例如斩杀最后一个敌人）时会直接 return，导致“斩杀升级”在收尾一击失效。
-	/// 这里镜像它的无动画路径：记入 UpgradedCards 历史、UpgradeInternal + FinalizeUpgradeInternal；正常战斗仍走原版 CardCmd.Upgrade。
-	/// 两条路径都用原版事件的随机升级展示（CardPreviewStyle.EventLayout 的 NCardUpgradeVfx），让升级结果原地亮一下。
+	/// 斩杀最后一个敌人后战斗进入结束阶段，此时 <see cref="CardCmd"/> 的升级命令会直接返回，
+	/// 所以这种情况要自己走一遍它的步骤：记入本层历史、升级、播放升级动画。
 	/// </summary>
-	private static void ApplyUpgrade(CardModel card)
+	private static void UpgradeDeckCard(CardModel card)
 	{
 		if (!CombatManager.Instance.IsEnding)
 		{
@@ -85,38 +75,15 @@ public sealed class RzdiyLessonLearnedCard : HextechOwnerPoolTokenCard
 			return;
 		}
 
-		CardPile? pile = card.Pile;
-		if (pile != null && pile.Type == PileType.Deck)
-		{
-			card.Owner.RunState.CurrentMapPointHistoryEntry?.GetEntry(card.Owner.NetId).UpgradedCards.Add(card.Id);
-		}
-
+		card.Owner.RunState.CurrentMapPointHistoryEntry?.GetEntry(card.Owner.NetId).UpgradedCards.Add(card.Id);
 		card.UpgradeInternal();
 		card.FinalizeUpgradeInternal();
-		ShowEventUpgradeVfx(card);
-	}
 
-	/// <summary>
-	/// 与 CardCmd.Upgrade(EventLayout) 同一段原版表现：NCardUpgradeVfx 放进 EventCardPreviewContainer。
-	/// 仅用于 IsEnding 时被原版 CardCmd 的早退挡掉的那张已升级牌。
-	/// </summary>
-	private static void ShowEventUpgradeVfx(CardModel card)
-	{
-		if (card.Pile is not { Type: PileType.Deck })
-		{
-			return;
-		}
-
-		MegaCrit.Sts2.Core.Nodes.Vfx.NCardUpgradeVfx? vfx = MegaCrit.Sts2.Core.Nodes.Vfx.NCardUpgradeVfx.Create(card);
-		Godot.Control? container = MegaCrit.Sts2.Core.Nodes.NRun.Instance?.GlobalUi?.EventCardPreviewContainer;
-		if (vfx != null && container != null)
+		if (LocalContext.IsMine(card)
+			&& NRun.Instance?.GlobalUi.EventCardPreviewContainer is { } container
+			&& NCardUpgradeVfx.Create(card) is { } vfx)
 		{
 			container.AddChild(vfx);
 		}
-	}
-
-	protected override void OnUpgrade()
-	{
-		DynamicVars.Damage.UpgradeValueBy(3m);
 	}
 }

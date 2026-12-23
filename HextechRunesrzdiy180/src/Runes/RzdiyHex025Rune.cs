@@ -4,16 +4,11 @@ using MegaCrit.Sts2.Core.Nodes.Screens;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>本层每场战斗胜利后，固定掉落一个先古遗物，你无法跳过你的遗物选项</summary>
-public sealed partial class RzdiyHex025Rune : RzdiyHexBatchRune, IHextechSharedCombatVictoryRune
+/// <summary>「瓦库的收藏」（通用）：获得时所在的这一幕里，每场战斗胜利后额外掉落一个先古遗物（可以重复），并且不能跳过遗物奖励。</summary>
+public sealed class RzdiyHex025Rune : PackHexRune, IHextechSharedCombatVictoryRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
-
-	// round139：文案「本层」= 当前幕。记录获得时所在 Act；进入下一幕即失效（给遗物/锁跳过一起失效）。
-	// 旧存档没有此字段（-1）时用 FloorAddedToDeck 推断是否本幕获得，见 IsActiveInCurrentAct。
-	// round156 多人修复：SaveIfNotTypeDefault 会把 ActIndex=0 当作 int 类型默认值而省略（0==default），
-	// 非持有者反序列化后回到属性初始化值 -1，而持有者内存里是 0 → 回合开始 checksum 不同步。
-	// 改用 SaveIfNotPropertyDefault：拿候选值与新建实例的属性默认值 -1 比较，0 会正常写入序列化。
+	/// <summary>获得时所在的幕次，进入下一幕后失效；-1 表示存档里没有这一项。</summary>
+	/// <remarks>第一幕的序号 0 正好是 int 的默认值，按类型默认值省略会让其他玩家读到 -1，联机校验不一致。</remarks>
 	[SavedProperty(SerializationCondition.SaveIfNotPropertyDefault)]
 	public int SavedActiveActIndex { get; set; } = -1;
 
@@ -23,25 +18,7 @@ public sealed partial class RzdiyHex025Rune : RzdiyHexBatchRune, IHextechSharedC
 		return Task.CompletedTask;
 	}
 
-	private bool IsActiveInCurrentAct()
-	{
-		var runState = Owner.RunState;
-		if (SavedActiveActIndex >= 0)
-		{
-			return SavedActiveActIndex == runState.CurrentActIndex;
-		}
-
-		// round139 旧存档没有 SavedActiveActIndex（-1）：用 RelicCmd.Obtain 写入的 FloorAddedToDeck 与当前幕起始
-		// TotalFloor（MapPointHistory 前几幕条目之和）对照，推断是否本幕获得。
-		// round156：这里只判定、不回写字段。不同客户端调用 IsActiveInCurrentAct 的时机可能不同，
-		// 在一边回写 SavedActiveActIndex 会让旧档迁移本身变成新的 state divergence 来源。
-		int priorFloor = 0;
-		var history = runState.MapPointHistory;
-		for (int a = 0; a < runState.CurrentActIndex && a < history.Count; a++) priorFloor += history[a].Count;
-		return FloorAddedToDeck >= priorFloor;
-	}
-
-	// 与 HextechSharedCombatVictoryRuneBase 相同口径：联机由 Mayhem 按玩家顺序统一调用，单机由自身 AfterCombatVictory 调用。
+	// 联机时由本体按玩家次序统一调用 ApplySharedCombatVictory。
 	public override Task AfterCombatVictory(CombatRoom room)
 	{
 		return IsNetworkMultiplayer() ? Task.CompletedTask : ApplySharedCombatVictory(room);
@@ -49,121 +26,78 @@ public sealed partial class RzdiyHex025Rune : RzdiyHexBatchRune, IHextechSharedC
 
 	public Task ApplySharedCombatVictory(CombatRoom room)
 	{
-		if (Owner.Creature.IsDead)
+		if (Owner.Creature.IsAlive && IsActiveInCurrentAct() && PickAncientRelic() is { } relic)
 		{
-			return Task.CompletedTask;
+			Flash();
+			room.AddExtraReward(Owner, new RelicReward(relic, Owner));
 		}
 
-		if (!IsActiveInCurrentAct())
-		{
-			return Task.CompletedTask;
-		}
-
-		RelicModel? relic = PickAncientRelic(Owner);
-		if (relic == null)
-		{
-			return Task.CompletedTask;
-		}
-
-		Flash();
-		room.AddExtraReward(Owner, new RelicReward(relic.ToMutable(), Owner));
 		return Task.CompletedTask;
 	}
 
-	// 先古遗物不在普通遗物池里，只能从各先古之民的“全部可能选项”里收集；按稳定哈希挑选，联机两端一致。
-	private static RelicModel? PickAncientRelic(Player player)
+	private bool IsActiveInCurrentAct()
 	{
-		IRunState runState = player.RunState;
-		try
+		IRunState runState = Owner.RunState;
+		if (SavedActiveActIndex >= 0)
 		{
-			// 注意：EventOption.Relic 是 mutable clone（WithRelic 存的是 ToMutable）。
-			// 直接把它作为候选再 relic.ToMutable() 会抛 MutableModelException，AfterCombatVictory 中断→战后卡死。
-			// 这里先统一转回 canonical（ModelDb.GetById），Pick 后再在 ApplySharedCombatVictory 里 ToMutable 发放。
-			List<RelicModel> pool = ModelDb.AllAncients
-				.SelectMany(static ancient => ancient.AllPossibleOptions)
-				.Select(static option => option.Relic)
-				.OfType<RelicModel>()
-				.Select(static relic => ModelDb.GetById<RelicModel>(relic.Id))
-				.Where(static relic => relic.Rarity == RelicRarity.Ancient)
-				.Where(relic => relic.IsAllowed(runState))
-				.DistinctBy(static relic => relic.Id)
-				.OrderBy(static relic => relic.Id.Entry, StringComparer.Ordinal)
-				.ToList();
-			if (pool.Count == 0)
-			{
-				pool = ModelDb.AllRelics
-					.Where(static relic => relic.Rarity == RelicRarity.Ancient)
-					.Where(relic => relic.IsAllowed(runState))
-					.DistinctBy(static relic => relic.Id)
-					.OrderBy(static relic => relic.Id.Entry, StringComparer.Ordinal)
-					.ToList();
-			}
-			if (pool.Count == 0)
-			{
-				return null;
-			}
+			return SavedActiveActIndex == runState.CurrentActIndex;
+		}
 
-			// round136：用户要求「同个遗物可以反复获取」——不再优先/限制为未持有，始终从完整先古遗物池抽；
-			// 已持有的遗物仍在池内，可以连续多场战斗重复拿到（RelicCmd.Obtain/RelicReward 都允许重复持有）。
-			List<RelicModel> candidates = pool;
-			return HextechStableRandom.Pick(
-				candidates,
-				(RunState)runState,
-				static relic => relic.Id.Entry,
-				"rzdiy025-ancient-relic",
-				HextechStableRandom.PlayerKey(player),
-				runState.CurrentActIndex.ToString(),
-				runState.TotalFloor.ToString());
-		}
-		catch (Exception)
-		{
-			return null;
-		}
+		// 存档里没有幕次时按获得时的楼层推断。这里只判断、不写回：各端走到这里的时机不同，写回会造成不同步。
+		int floorsInEarlierActs = runState.MapPointHistory.Take(runState.CurrentActIndex).Sum(static act => act.Count);
+		return FloorAddedToDeck >= floorsInEarlierActs;
 	}
 
-	// “你无法跳过你的遗物选项”：原版没有单项锁跳 Hook，只有在 NRewardsScreen.TryEnableProceedButton 里才能决定
-	// 跳过/继续按钮是否放行。这里在其 Postfix 后复核：仍存在未领取的 RelicReward 时禁用按钮；
-	// 领走遗物后下一次 TryEnableProceedButton 会照常把按钮（乃至剩余奖励的“跳过”）放行。
+	/// <summary>从各位先古之民可能给出的遗物里抽一件，已按玩家初始化，可以直接发放。</summary>
+	private RelicModel? PickAncientRelic()
+	{
+		RunState runState = (RunState)Owner.RunState;
+		List<RelicModel> candidates = ModelDb.AllAncients
+			.SelectMany(static ancient => ancient.AllPossibleOptions)
+			.Select(static option => option.Relic?.CanonicalInstance)
+			.OfType<RelicModel>()
+			.Where(relic => relic.Rarity == RelicRarity.Ancient && relic.IsAllowed(runState))
+			.DistinctBy(static relic => relic.Id)
+			.ToList();
+		while (candidates.Count > 0)
+		{
+			RelicModel picked = HextechStableRandom.Pick(
+				candidates,
+				runState,
+				static relic => relic.Id.Entry,
+				"rzdiy025-ancient-relic",
+				HextechStableRandom.PlayerKey(Owner),
+				runState.CurrentActIndex.ToString(),
+				runState.TotalFloor.ToString());
+			RelicModel relic = picked.ToMutable();
+
+			// 有些先古遗物对当前玩家不可用（例如「古老牙齿」需要牌组里有可转化的初始牌），领取时会出错。
+			// 奖励又不能跳过，会卡在奖励界面，所以换一件。
+			if (AncientRelicSetup.TryPrepare(relic, Owner, runState))
+			{
+				return relic;
+			}
+
+			candidates.Remove(picked);
+		}
+
+		return null;
+	}
+
+	/// <summary>还有遗物奖励没领取时，禁用奖励界面的跳过按钮。</summary>
 	[HarmonyPatch(typeof(NRewardsScreen), "TryEnableProceedButton")]
-	private static class RelicRewardCannotBeSkippedPatch
+	[PackPatch("rune.rzdiy-025.relic-not-skippable", "瓦库的收藏", Hexes = [typeof(RzdiyHex025Rune)])]
+	private static class RelicNotSkippablePatch
 	{
 		[HarmonyPostfix]
 		private static void Postfix(NRewardsScreen __instance)
 		{
-			try
+			if (VanillaMembers.RewardsScreenRewards?.GetValue(__instance) is RewardsSet rewards
+				&& rewards.Player.Relics.OfType<RzdiyHex025Rune>().Any(static rune => rune.IsActiveInCurrentAct())
+				&& rewards.Rewards.Any(static reward => reward is RelicReward && !reward.SuccessfullySelected)
+				&& VanillaMembers.RewardsScreenProceedButton?.GetValue(__instance) is NProceedButton proceedButton)
 			{
-				Traverse traverse = Traverse.Create(__instance);
-				RewardsSet? rewardsSet = traverse.Field("_rewardsSet").GetValue<RewardsSet>();
-				if (rewardsSet == null)
-				{
-					return;
-				}
-
-				bool hasActiveRune = false;
-				foreach (RzdiyHex025Rune rune in rewardsSet.Player.Relics.OfType<RzdiyHex025Rune>())
-				{
-					if (rune.IsActiveInCurrentAct())
-					{
-						hasActiveRune = true;
-						break;
-					}
-				}
-				if (!hasActiveRune)
-				{
-					return;
-				}
-
-				bool hasUnclaimedRelicReward = rewardsSet.Rewards.Any(static reward => reward is RelicReward && !reward.SuccessfullySelected);
-				if (!hasUnclaimedRelicReward)
-				{
-					return;
-				}
-
-				NProceedButton? proceedButton = traverse.Field("_proceedButton").GetValue<NProceedButton>();
-				proceedButton?.Disable();
-			}
-			catch (Exception)
-			{
+				proceedButton.Disable();
 			}
 		}
 	}

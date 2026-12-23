@@ -2,29 +2,28 @@ using MegaCrit.Sts2.Core.CardSelection;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>获得时可以移除牌组中一半的牌，每移除一张获得3点最大生命</summary>
-public sealed partial class RzdiyHex051Rune : RzdiyHexBatchRune
+/// <summary>「压片战争」（通用）：拾起时可以移除牌组里至多一半的牌，每移除一张，最大生命加 3。</summary>
+public sealed class RzdiyHex051Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	private const decimal MaxHpPerRemovedCard = 3m;
 
 	public override bool HasUponPickupEffect => true;
 
 	public override async Task AfterObtained()
 	{
 		int maxRemoval = Owner.Deck.Cards.Count / 2;
-		if (maxRemoval <= 0)
+		if (maxRemoval == 0)
 		{
 			return;
 		}
 
-		IEnumerable<CardModel> chosen = await CardSelectCmd.FromDeckForRemoval(
+		List<CardModel> cards = (await CardSelectCmd.FromDeckForRemoval(
 			Owner,
 			new CardSelectorPrefs(CardSelectorPrefs.RemoveSelectionPrompt, 0, maxRemoval)
 			{
 				Cancelable = true,
 				RequireManualConfirmation = true
-			});
-		List<CardModel> cards = chosen.Take(maxRemoval).ToList();
+			})).ToList();
 		if (cards.Count == 0)
 		{
 			return;
@@ -34,7 +33,7 @@ public sealed partial class RzdiyHex051Rune : RzdiyHexBatchRune
 		foreach (CardModel card in cards)
 		{
 			await CardPileCmd.RemoveFromDeck(card);
-			await CreatureCmd.GainMaxHp(Owner.Creature, 3m);
+			await CreatureCmd.GainMaxHp(Owner.Creature, MaxHpPerRemovedCard);
 		}
 	}
 }

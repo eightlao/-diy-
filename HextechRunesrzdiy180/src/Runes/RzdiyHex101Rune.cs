@@ -1,7 +1,7 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>战斗结束时受到15点伤害，回合开始时额外获得一点能量</summary>
-public sealed partial class RzdiyHex101Rune : RzdiyHexBatchRune
+/// <summary>「耀变结晶」（通用）：每回合额外获得 1 点能量；战斗结束时受到 15 点伤害，可以用格挡抵挡。</summary>
+public sealed class RzdiyHex101Rune : PackHexRune
 {
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
@@ -9,16 +9,12 @@ public sealed partial class RzdiyHex101Rune : RzdiyHexBatchRune
 		new EnergyVar(1)
 	];
 
-	protected override bool IsRoleAllowed(Player player) => true;
-
 	public override decimal ModifyMaxEnergy(Player player, decimal amount)
 	{
 		return player == Owner ? amount + DynamicVars.Energy.BaseValue : amount;
 	}
 
-	// 必须在 Player.AfterCombatEnd() 清空格挡之前结算（AfterCombatVictory 已经晚了）：
-	// EndCombatInternal → Hook.AfterCombatEnd → room.OnCombatEnded → player.AfterCombatEnd()（LoseBlockInternal 清零）
-	// → Hook.AfterCombatVictory。所以这里用 AfterCombatEnd，且只带 Unpowered（不写 Unblockable）→ 15 点伤害可被格挡。
+	// 不能放到 AfterCombatVictory：原版在两者之间清空玩家的格挡，那时伤害已经挡不住了。
 	public override async Task AfterCombatEnd(CombatRoom room)
 	{
 		if (Owner.Creature.IsDead)

@@ -1,20 +1,19 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>你的刀刃陷阱能耗减一，每当你打出三张小刀，无论何处，将刀刃陷阱置入你的手牌（小刀通“小刀”，“小刀+），获得一张刀刃陷阱</summary>
-public sealed partial class RzdiyHex143Rune : RzdiyHexBatchRune
+/// <summary>「升级：刀刃陷阱」（猎人）：拾起时获得一张刀刃陷阱。你的刀刃陷阱耗能减少 1；你每打出三张小刀，将一张新的刀刃陷阱加入手牌。</summary>
+public sealed class RzdiyHex143Rune : PackHexRune
 {
+	private const int ShivsPerTrap = 3;
+
+	private int _trapsThisCombat;
+
+	public override bool HasUponPickupEffect => true;
 
 	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
 	[
 		HoverTipFactory.FromCard<KnifeTrap>(),
 		HoverTipFactory.FromCard<Shiv>()
 	];
-	private const int ShivsPerTrap = 3;
-	private int _countedTraps;
-
-	public override bool HasUponPickupEffect => true;
-
-	protected override bool IsRoleAllowed(Player player) => IsSilentPlayer(player);
 
 	public override async Task AfterObtained()
 	{
@@ -24,51 +23,39 @@ public sealed partial class RzdiyHex143Rune : RzdiyHexBatchRune
 
 	public override Task BeforeCombatStart()
 	{
-		_countedTraps = 0;
-		return Task.CompletedTask;
-	}
-
-	public override Task AfterCombatEnd(CombatRoom room)
-	{
-		_countedTraps = 0;
+		_trapsThisCombat = 0;
 		return Task.CompletedTask;
 	}
 
 	public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
 	{
-		modifiedCost = originalCost;
 		if (card.Owner != Owner || card is not KnifeTrap || originalCost <= 0m)
 		{
+			modifiedCost = originalCost;
 			return false;
 		}
 
 		modifiedCost = Math.Max(0m, originalCost - 1m);
-		return modifiedCost != originalCost;
+		return true;
 	}
 
 	public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
-		if (Owner.Creature.IsDead
-			|| cardPlay.Card.Owner != Owner
-			|| !HextechKnifeHelper.IsShivLike(cardPlay.Card, Owner)
-			|| Owner.Creature.CombatState is not HextechCombatState combatState)
+		if (cardPlay.Card.Owner != Owner || !cardPlay.Card.Tags.Contains(CardTag.Shiv))
 		{
 			return;
 		}
 
-		int playedShivs = HextechCombatHistoryHelper.CountOwnedCardsPlayed(Owner, card => HextechKnifeHelper.IsShivLike(card, Owner));
-		int earnedTraps = playedShivs / ShivsPerTrap;
-		int gained = earnedTraps - _countedTraps;
-		if (gained <= 0)
+		int earned = CardHistory.CountShivsPlayed(Owner) / ShivsPerTrap;
+		while (_trapsThisCombat < earned)
 		{
-			return;
-		}
+			if (Owner.Creature.IsDead || Owner.Creature.CombatState is not { } combatState)
+			{
+				return;
+			}
 
-		_countedTraps = earnedTraps;
-		for (int i = 0; i < gained; i++)
-		{
-			CardModel trap = combatState.CreateCard<KnifeTrap>(Owner);
-			await HextechCardGeneration.AddGeneratedCardToCombat(trap, PileType.Hand, addedByPlayer: true);
+			_trapsThisCombat++;
+			await HextechCardGeneration.AddGeneratedCardToCombat(combatState.CreateCard<KnifeTrap>(Owner), PileType.Hand, addedByPlayer: true);
 			Flash();
 		}
 	}

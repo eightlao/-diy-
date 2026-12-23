@@ -1,9 +1,9 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>你现在可以获得其他角色的专属海克斯，立即进行三次随机品阶的海克斯选择</summary>
-public sealed partial class RzdiyHex083Rune : RzdiyHexBatchRune
+/// <summary>「多彩结晶」（通用，棱彩）：可以获得其他角色的专属海克斯；拾起时进行三次随机稀有度的海克斯选择。</summary>
+public sealed class RzdiyHex083Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	private const int SelectionCount = 3;
 
 	public override bool HasUponPickupEffect => true;
 
@@ -16,33 +16,20 @@ public sealed partial class RzdiyHex083Rune : RzdiyHexBatchRune
 
 		Flash();
 		HextechRarityTier[] rarities = Enum.GetValues<HextechRarityTier>();
-		for (int i = 0; i < 3; i++)
+		for (int i = 0; i < SelectionCount && !Owner.Creature.IsDead; i++)
 		{
-			if (Owner.Creature.IsDead)
-			{
-				break;
-			}
-
 			HextechRarityTier rarity = rarities[HextechStableRandom.Index(
 				(RunState)Owner.RunState,
 				rarities.Length,
 				"rzdiy-hex083-rarity",
 				HextechStableRandom.PlayerKey(Owner),
 				i.ToString())];
-			List<RelicModel> options = RzdiyHexCrossCharacterSupport.BuildSelectionOptions(Owner, rarity);
-			if (options.Count == 0)
+			List<RelicModel> options = CrossCharacterHexes.RollSelectionOptions(Owner, rarity);
+			if (options.Count > 0
+				&& await HextechRunesApi.SelectRelicOption(Owner, options, "rzdiy-hex083-selection-" + i) is { } selected)
 			{
-				continue;
+				await RelicCmd.Obtain(selected.IsCanonical ? selected.ToMutable() : selected, Owner);
 			}
-
-			RelicModel? selected = await HextechRunesApi.SelectRelicOption(Owner, options, "rzdiy-hex083-selection-" + i);
-			if (selected == null)
-			{
-				continue;
-			}
-
-			RelicModel toObtain = selected.IsCanonical ? selected.ToMutable() : selected;
-			await RelicCmd.Obtain(toObtain, Owner);
 		}
 	}
 }

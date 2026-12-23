@@ -1,9 +1,9 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>回合结束时，如果没有格挡，则获得10点格挡</summary>
-public sealed partial class RzdiyHex110Rune : RzdiyHexBatchRune
+/// <summary>「自动防御」（通用）：回合结束时，如果没有格挡，获得 10 点格挡。</summary>
+public sealed class RzdiyHex110Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	private const decimal TurnEndBlock = 10m;
 
 	public override async Task BeforeTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
 	{
@@ -12,7 +12,7 @@ public sealed partial class RzdiyHex110Rune : RzdiyHexBatchRune
 			return;
 		}
 
-		Flash([Owner.Creature]);
-		await CreatureCmd.GainBlock(Owner.Creature, 10m, ValueProp.Unpowered, null);
+		Flash();
+		await CreatureCmd.GainBlock(Owner.Creature, TurnEndBlock, ValueProp.Unpowered, null);
 	}
 }

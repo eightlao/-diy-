@@ -2,12 +2,11 @@ using MegaCrit.Sts2.Core.Models.Relics;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>掉落遗物时，有50%概率替换为黑星</summary>
-public sealed partial class RzdiyHex057Rune : RzdiyHexBatchRune
+/// <summary>「恶性畸变」（通用）：奖励里的每个遗物都有 50% 概率替换为黑星。</summary>
+public sealed class RzdiyHex057Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	private const int ReplaceChancePercent = 50;
 
-	// 战后/宝箱等房间奖励里出现的遗物奖励逐项做稳定 50% 判定；命中则整项替换为黑星。
 	public override bool TryModifyRewards(Player player, List<Reward> rewards, AbstractRoom? room)
 	{
 		if (player != Owner || Owner.Creature.IsDead)
@@ -32,13 +31,11 @@ public sealed partial class RzdiyHex057Rune : RzdiyHexBatchRune
 				runState.TotalFloor.ToString(),
 				HextechStableRandom.PlayerKey(player),
 				i.ToString());
-			if (roll >= 50)
+			if (roll < ReplaceChancePercent)
 			{
-				continue;
+				rewards[i] = new RelicReward(ModelDb.Relic<BlackStar>().ToMutable(), player);
+				changed = true;
 			}
-
-			rewards[i] = new RelicReward(ModelDb.Relic<BlackStar>().ToMutable(), player);
-			changed = true;
 		}
 
 		return changed;

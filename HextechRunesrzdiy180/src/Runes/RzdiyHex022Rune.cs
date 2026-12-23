@@ -1,17 +1,12 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>你的欺凌会额外给予目标敌人造成伤害值一半的易伤层数，拾起时将一张欺凌加入牌组</summary>
-public sealed partial class RzdiyHex022Rune : RzdiyHexBatchRune
+/// <summary>「升级：欺凌」（战士）：欺凌额外给予目标造成伤害一半的易伤；拾起时将一张欺凌加入牌组。</summary>
+public sealed class RzdiyHex022Rune : PackHexRune
 {
-
-	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-	[
-		HoverTipFactory.FromCard<Bully>()
-	];
-	// AsyncLocal 重入闸：防止本次施加的易伤本身再次触发 AfterDamageGiven；并发事件不互相抑制。
+	// 易伤以欺凌为来源，如果给予易伤又引出伤害，不再触发一轮。
 	private static readonly HextechScopedDepthGuard VulnerableApplyGuard = new();
 
-	protected override bool IsRoleAllowed(Player player) => IsIroncladPlayer(player);
+	protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<Bully>()];
 
 	public override bool HasUponPickupEffect => true;
 
@@ -29,18 +24,15 @@ public sealed partial class RzdiyHex022Rune : RzdiyHexBatchRune
 		Creature target,
 		CardModel? cardSource)
 	{
+		int vulnerable = result.TotalDamage / 2;
 		if (VulnerableApplyGuard.IsActive
-			|| Owner.Creature.IsDead
-			|| target.Side != CombatSide.Enemy
 			|| cardSource is not Bully
 			|| cardSource.Owner != Owner
-			|| !IsDamageFromOwner(dealer, cardSource))
-		{
-			return;
-		}
-
-		int vulnerable = result.TotalDamage / 2;
-		if (vulnerable <= 0 || !target.IsAlive)
+			|| !IsDamageFromOwner(dealer, cardSource)
+			|| Owner.Creature.IsDead
+			|| target.Side != CombatSide.Enemy
+			|| target.IsDead
+			|| vulnerable <= 0)
 		{
 			return;
 		}

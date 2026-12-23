@@ -1,41 +1,27 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>回合开始时所有玩家获得两点敏捷，敌人全体获得一点力量</summary>
-public sealed partial class RzdiyHex055Rune : RzdiyHexBatchRune
+/// <summary>「你强化不过我」（通用，联机）：自己的回合开始时，所有玩家获得 2 点敏捷，所有敌人获得 1 点力量。</summary>
+public sealed class RzdiyHex055Rune : PackHexRune, IMultiplayerOnlyHex
 {
-	// 2026-12-23 round156：xlsx C87 归类改为“通用（联机专属）”；单机不进入选池/发放。
-	protected override bool IsRoleAllowed(Player player) => IsNetworkMultiplayer();
+	private const decimal PlayerDexterity = 2m;
+	private const decimal EnemyStrength = 1m;
 
 	public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
 	{
-		if (player != Owner || Owner.Creature.IsDead || Owner.Creature.CombatState is not HextechCombatState combatState)
+		if (player != Owner || Owner.Creature.IsDead || Owner.Creature.CombatState is not { } combatState)
 		{
 			return;
 		}
 
-		// 2026-12-23 round155：E87 改为“所有玩家获得两点敏捷”（不再只给 Owner）。
-		List<Creature> targets = combatState.Players
-			.Where(static target => target.Creature != null && target.Creature.IsAlive)
-			.OrderBy(static target => target.NetId)
-			.Select(static target => target.Creature)
-			.ToList();
-
 		Flash();
-		foreach (Creature target in targets)
+		foreach (Player target in combatState.Players.Where(static target => target.Creature.IsAlive).OrderBy(static target => target.NetId).ToList())
 		{
-			try
-			{
-				await PowerCmd.Apply<DexterityPower>(choiceContext, target, 2m, Owner.Creature, null);
-			}
-			catch (Exception ex)
-			{
-				PackLog.Warn("RzdiyHex055", $"all-player dexterity apply failed: target={target.CombatId} error={ex.GetType().Name}: {ex.Message}");
-			}
+			await PowerCmd.Apply<DexterityPower>(choiceContext, target.Creature, PlayerDexterity, Owner.Creature, null);
 		}
 
-		foreach (Creature enemy in combatState.Enemies.Where(static e => !e.IsDead).ToList())
+		foreach (Creature enemy in combatState.Enemies.Where(static enemy => enemy.IsAlive).ToList())
 		{
-			await PowerCmd.Apply<StrengthPower>(choiceContext, enemy, 1m, Owner.Creature, null);
+			await PowerCmd.Apply<StrengthPower>(choiceContext, enemy, EnemyStrength, Owner.Creature, null);
 		}
 	}
 }

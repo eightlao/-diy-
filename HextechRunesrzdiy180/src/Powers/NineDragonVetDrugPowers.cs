@@ -1,6 +1,7 @@
 namespace HextechRunesrzdiy180;
 
-// 真.九龙之力四张临时力量牌专用 Power（OriginModel 指向各自卡片；不共享 HextechTemporary*，否则悬停显示主宰）。
+// 「真·九龙之力」里给予临时力量的四张牌。各用各的能力，悬停时才能显示正确的来源牌。
+
 public sealed class MetenoloneTemporaryStrengthPower : TemporaryStrengthPower
 {
 	public override AbstractModel OriginModel => ModelDb.Card<MetenoloneCard>();

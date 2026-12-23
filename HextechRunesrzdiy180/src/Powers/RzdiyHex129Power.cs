@@ -1,10 +1,7 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>
-/// 散热片能力：每当你打出一张能力牌，抽 X 张牌（X = Amount）。
-/// 照原版 StormPower/SubroutinePower 的 Data 记账法：在 BeforeCardPlayed 记下当时已生效的 Amount，只在
-/// 出牌前就已存在的本能力才触发，从而不会因为打出「散热片」自身而抽牌（塔一行为）。
-/// </summary>
+/// <summary>「散热片」：每当你打出一张能力牌时抽牌。</summary>
+/// <remarks>与原版「雷暴」相同，在打出前记下层数、打出后按记下的层数抽，所以打出散热片自己不会抽牌。</remarks>
 public sealed class RzdiyHex129Power : PowerModel
 {
 	private sealed class Data

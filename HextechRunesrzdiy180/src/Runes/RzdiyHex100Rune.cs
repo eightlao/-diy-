@@ -1,15 +1,13 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>第一回合开始时少抽三张，回合开始时额外获得一点能量</summary>
-public sealed partial class RzdiyHex100Rune : RzdiyHexBatchRune
+/// <summary>「暗淡多面体」（通用）：每回合额外获得 1 点能量；每场战斗第一回合少抽 3 张牌。</summary>
+public sealed class RzdiyHex100Rune : PackHexRune
 {
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
 		new CardsVar(3),
 		new EnergyVar(1)
 	];
-
-	protected override bool IsRoleAllowed(Player player) => true;
 
 	public override decimal ModifyMaxEnergy(Player player, decimal amount)
 	{
@@ -18,11 +16,8 @@ public sealed partial class RzdiyHex100Rune : RzdiyHexBatchRune
 
 	public override decimal ModifyHandDraw(Player player, decimal count)
 	{
-		if (player != Owner || !IsOwnersFirstTurn)
-		{
-			return count;
-		}
-
-		return Math.Max(0m, count - DynamicVars.Cards.BaseValue);
+		return player == Owner && IsOwnersFirstTurn
+			? Math.Max(0m, count - DynamicVars.Cards.BaseValue)
+			: count;
 	}
 }

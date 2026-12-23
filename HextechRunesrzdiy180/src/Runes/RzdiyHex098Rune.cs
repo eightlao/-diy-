@@ -1,54 +1,53 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>你的中毒改为3倍灾厄</summary>
-public sealed partial class RzdiyHex098Rune : RzdiyHexBatchRune
+/// <summary>「死期将至」（猎人）：你给予的中毒改为三倍层数的灾厄。</summary>
+/// <remarks>转换方式与 <see cref="RzdiyHex097Rune"/> 相同。</remarks>
+public sealed class RzdiyHex098Rune : PackHexRune
 {
-	private readonly List<(Creature Target, decimal Amount)> _pendingPoisonConversions = [];
+	private const decimal DoomPerPoison = 3m;
 
-	protected override bool IsRoleAllowed(Player player) => IsSilentPlayer(player);
+	// 每次克隆都换新队列，否则多名持有者会共用同一份。
+	private Queue<(Creature Target, decimal Poison)> _pending = new();
 
-	// 在"中毒的数值被接收前"截住：把这次中毒改成 0，再在修改后钩子里立刻对同一目标施加 3 倍灾厄。
-	// 这样敌人从头到尾不会真的获得这次中毒，也不会有中毒跳伤/减层，等价于把"你的中毒"替换成"3 倍灾厄"。
+	protected override void AfterCloned()
+	{
+		base.AfterCloned();
+		_pending = new();
+	}
+
+	public override Task BeforeCombatStart()
+	{
+		_pending.Clear();
+		return Task.CompletedTask;
+	}
+
 	public override bool TryModifyPowerAmountReceived(PowerModel canonicalPower, Creature target, decimal amount, Creature? applier, out decimal modifiedAmount)
 	{
 		modifiedAmount = amount;
-		if (RzdiyHex097098Compatibility.IsConverting)
-		{
-			return false;
-		}
-		if (Owner.Creature.IsDead
+		if (RzdiyHex097Rune.Converting.IsActive
+			|| Owner.Creature.IsDead
 			|| canonicalPower is not PoisonPower
+			|| amount <= 0m
 			|| target.Side != CombatSide.Enemy
 			|| target.IsDead
-			|| applier != Owner.Creature
-			|| amount <= 0m)
+			|| applier != Owner.Creature)
 		{
 			return false;
 		}
 
-		_pendingPoisonConversions.Add((target, amount));
+		_pending.Enqueue((target, amount));
 		modifiedAmount = 0m;
 		return true;
 	}
 
 	public override async Task AfterModifyingPowerAmountReceived(PowerModel power)
 	{
-		if (power is not PoisonPower || _pendingPoisonConversions.Count == 0)
-		{
-			return;
-		}
-
-		(Creature Target, decimal Amount) pending = _pendingPoisonConversions[^1];
-		_pendingPoisonConversions.RemoveAt(_pendingPoisonConversions.Count - 1);
-		if (pending.Target.IsDead)
+		if (power is not PoisonPower || !_pending.TryDequeue(out (Creature Target, decimal Poison) pending) || pending.Target.IsDead)
 		{
 			return;
 		}
 
 		Flash([pending.Target]);
-		using (RzdiyHex097098Compatibility.BeginConversion())
-		{
-			await PowerCmd.Apply<DoomPower>(null, pending.Target, pending.Amount * 3m, Owner.Creature, null);
-		}
+		await RzdiyHex097Rune.Converting.RunAsync(() => PowerCmd.Apply<DoomPower>(null, pending.Target, pending.Poison * DoomPerPoison, Owner.Creature, null));
 	}
 }

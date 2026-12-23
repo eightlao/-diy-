@@ -1,59 +1,41 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>在可以打出的情况下，你必须优先打出稀有度更高的牌，回合开始时额外获得一点能量</summary>
-public sealed partial class RzdiyHex103Rune : RzdiyHexBatchRune
+/// <summary>「虚冕」（储君）：每回合额外获得 1 点能量；手牌里有能打出的更高稀有度的牌时，必须先打出那张牌。</summary>
+public sealed class RzdiyHex103Rune : PackHexRune
 {
-	[ThreadStatic]
-	private static bool _evaluatingPriority;
+	// 判断其他手牌能不能打出时，原版会再次询问 ShouldPlay；这时只看其他限制，不再比较稀有度。同步进出，不会留到查询之后。
+	private bool _checkingOtherCards;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
 		new EnergyVar(1)
 	];
 
-	protected override bool IsRoleAllowed(Player player) => IsRegentPlayer(player);
-
 	public override decimal ModifyMaxEnergy(Player player, decimal amount)
 	{
 		return player == Owner ? amount + DynamicVars.Energy.BaseValue : amount;
 	}
 
-	// "在可以打出的情况下" 用原版 CanPlay() 判断（它本身也走 ShouldPlay 钩子，用静态递归守卫避免自递归）。
 	public override bool ShouldPlay(CardModel card, AutoPlayType autoPlayType)
 	{
-		// 只约束玩家手动选牌（CanPlay 用 AutoPlayType.None 询问）；自动打出不受"优先"限制。
-		if (_evaluatingPriority
+		// 只限制玩家手动出牌，自动打出不受影响。
+		if (_checkingOtherCards
 			|| autoPlayType != AutoPlayType.None
 			|| card.Owner != Owner
 			|| Owner.Creature.IsDead
-			|| card.Pile is not { Type: PileType.Hand })
+			|| card.Pile is not { Type: PileType.Hand } hand)
 		{
 			return true;
 		}
 
-		_evaluatingPriority = true;
+		_checkingOtherCards = true;
 		try
 		{
-			int rank = (int)card.Rarity;
-			foreach (CardModel other in PileType.Hand.GetPile(Owner).Cards)
-			{
-				if (ReferenceEquals(other, card) || (int)other.Rarity <= rank)
-				{
-					continue;
-				}
-
-				if (other.CanPlay())
-				{
-					return false;
-				}
-			}
-
-			return true;
+			return !hand.Cards.Any(other => other.Rarity > card.Rarity && other.CanPlay());
 		}
 		finally
 		{
-			_evaluatingPriority = false;
+			_checkingOtherCards = false;
 		}
 	}
-
 }

@@ -1,20 +1,14 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>战斗开始时，你每有20点已损失的生命值，获得一点敏捷</summary>
-public sealed partial class RzdiyHex008Rune : RzdiyHexBatchRune
+/// <summary>「隐秘之袍」（通用）：战斗开始时，每有 20 点已损失的生命值，获得 1 点敏捷。</summary>
+public sealed class RzdiyHex008Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	private const int LostHpPerDexterity = 20;
 
 	public override async Task BeforeCombatStart()
 	{
-		if (Owner.Creature.IsDead)
-		{
-			return;
-		}
-
-		int lostHp = Owner.Creature.MaxHp - Owner.Creature.CurrentHp;
-		int dexterity = lostHp / 20;
-		if (dexterity <= 0)
+		int dexterity = (Owner.Creature.MaxHp - Owner.Creature.CurrentHp) / LostHpPerDexterity;
+		if (Owner.Creature.IsDead || dexterity <= 0)
 		{
 			return;
 		}

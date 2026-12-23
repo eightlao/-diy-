@@ -1,14 +1,15 @@
+using MegaCrit.Sts2.Core.Entities.Gold;
+
 namespace HextechRunesrzdiy180;
 
-/// <summary>每当你失去金币时，获得一点最大生命上限</summary>
-public sealed partial class RzdiyHex030Rune : RzdiyHexBatchRune
+/// <summary>「柠檬」（通用）：每次失去金币，最大生命加 1。</summary>
+public sealed class RzdiyHex030Rune : PackHexRune
 {
 	private const decimal MaxHpPerGoldLoss = 1m;
 
-	protected override bool IsRoleAllowed(Player player) => true;
-
-	internal async Task GrantMaxHpForGoldLossAsync()
+	private async Task AfterGoldLostAsync(Task goldLoss)
 	{
+		await goldLoss;
 		if (Owner.Creature.IsDead)
 		{
 			return;
@@ -18,10 +19,10 @@ public sealed partial class RzdiyHex030Rune : RzdiyHexBatchRune
 		await CreatureCmd.GainMaxHp(Owner.Creature, MaxHpPerGoldLoss);
 	}
 
-	// 原版没有“失去金币后”的模型 Hook：PlayerCmd.LoseGold 是商店/事件/偷钱等扣金币的统一入口。
-	// 用余额差额确认确实扣掉了金币（扣款被 0 下限截断、并没有真的失去时不触发）；每次失去事件获得 1 点最大生命。
-	[HarmonyPatch(typeof(PlayerCmd), nameof(PlayerCmd.LoseGold))]
-	private static class LoseGoldGrantsMaxHpPatch
+	/// <summary>原版没有“失去金币后”的 Hook，商店、事件和偷钱都经过这个命令。</summary>
+	[HarmonyPatch(typeof(PlayerCmd), nameof(PlayerCmd.LoseGold), typeof(decimal), typeof(Player), typeof(GoldLossType))]
+	[PackPatch("rune.rzdiy-030.gold-loss", "柠檬", Hexes = [typeof(RzdiyHex030Rune)])]
+	private static class GoldLossPatch
 	{
 		[HarmonyPrefix]
 		private static void Prefix(Player player, out int __state)
@@ -29,27 +30,14 @@ public sealed partial class RzdiyHex030Rune : RzdiyHexBatchRune
 			__state = player.Gold;
 		}
 
+		// 身上没有金币时命令照样会执行，按余额确认真的少了才算。
 		[HarmonyPostfix]
 		private static void Postfix(Player player, int __state, ref Task __result)
 		{
-			if (player.Gold >= __state)
+			if (player.Gold < __state && player.GetRelic<RzdiyHex030Rune>() is { } rune)
 			{
-				return;
+				__result = rune.AfterGoldLostAsync(__result);
 			}
-
-			RzdiyHex030Rune? rune = player.GetRelic<RzdiyHex030Rune>();
-			if (rune == null || player.Creature.IsDead)
-			{
-				return;
-			}
-
-			__result = GrantAfterAsync(__result, rune);
-		}
-
-		private static async Task GrantAfterAsync(Task original, RzdiyHex030Rune rune)
-		{
-			await original;
-			await rune.GrantMaxHpForGoldLossAsync();
 		}
 	}
 }

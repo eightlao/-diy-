@@ -1,44 +1,38 @@
 using MegaCrit.Sts2.Core.Entities.Merchant;
+using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>你的属性锻造器费用为0，你在每个商店最多购买4个属性锻造器。</summary>
-public sealed partial class RzdiyHex043Rune : RzdiyHexBatchRune
+/// <summary>「超前消费」（通用）：商店的随机属性锻造器不花金币，每个商店最多购买 4 个。</summary>
+public sealed class RzdiyHex043Rune : PackHexRune
 {
+	private const int ForgePrice = 0;
 	private const int MaxForgePurchasesPerShop = 4;
-	private const int ForgeShopPrice = 0;
 
-	protected override bool IsRoleAllowed(Player player) => true;
-
-	// “属性锻造器”= 主模组的商店随机属性锻造器条目（RandomForgeShopRelic）；{Price} 说明文字与实付价都取自它的 DynamicVars。
-	// 只改当前拥有本符文的玩家，按持有者逐个生效（不再使用全局售价修正器，避免联机时连累队友）。
 	public override decimal ModifyMerchantPrice(Player player, MerchantEntry entry, decimal cost)
 	{
-		if (player == Owner && entry is MerchantRelicEntry { Model: RandomForgeShopRelic shopRelic })
-		{
-			shopRelic.SetDisplayedPrice(ForgeShopPrice);
-			return ForgeShopPrice;
-		}
-
-		return cost;
+		return player == Owner && entry is MerchantRelicEntry { Model: RandomForgeShopRelic } ? ForgePrice : cost;
 	}
 
-	// 每个商店的“随机锻造器”条目购买次数记在 RandomForgeShopRelic.PurchaseCount（主模组每次购买成功后 +1，新商店是新实例）。
-	// 超过 4 次时在原版购买入口前拦下（主模组 0.113+ 的随机锻造器购买外层的统一入口就是它）。
-	[HarmonyPatch(typeof(MerchantEntry), nameof(MerchantEntry.OnTryPurchaseUnsynchronized))]
-	private static class ForgePurchaseLimitPatch
+	/// <summary>货位是持有者的随机属性锻造器时返回它，否则为 null。</summary>
+	private static RandomForgeShopRelic? GetHolderForge(MerchantEntry entry)
+	{
+		return entry is MerchantRelicEntry { Model: RandomForgeShopRelic forge } && entry.Player.GetRelic<RzdiyHex043Rune>() != null
+			? forge
+			: null;
+	}
+
+	/// <summary>买满 4 个后按售罄处理。购买次数由本体记在货架的锻造器上，每个商店重新计。</summary>
+	/// <remarks>原版没有“能否购买”的 Hook，把货位改成缺货又会让它从货架上消失，因此只在买满后跳过购买。</remarks>
+	[HarmonyPatch(typeof(MerchantEntry), nameof(MerchantEntry.OnTryPurchaseUnsynchronized), typeof(MerchantInventory), typeof(bool))]
+	[PackPatch("rune.rzdiy-043.purchase-limit", "超前消费", Hexes = [typeof(RzdiyHex043Rune)])]
+	private static class PurchaseLimitPatch
 	{
 		[HarmonyPrefix]
+		[HarmonyPriority(Priority.Low)]
 		private static bool Prefix(MerchantEntry __instance, ref Task<bool> __result)
 		{
-			if (__instance is not MerchantRelicEntry { Model: RandomForgeShopRelic shopRelic })
-			{
-				return true;
-			}
-
-			Player player = __instance.Player;
-			if (player.GetRelic<RzdiyHex043Rune>() == null
-				|| shopRelic.PurchaseCount < MaxForgePurchasesPerShop)
+			if (GetHolderForge(__instance) is not { PurchaseCount: >= MaxForgePurchasesPerShop })
 			{
 				return true;
 			}
@@ -46,6 +40,26 @@ public sealed partial class RzdiyHex043Rune : RzdiyHexBatchRune
 			__instance.InvokePurchaseFailed(PurchaseStatus.FailureOutOfStock);
 			__result = Task.FromResult(false);
 			return false;
+		}
+	}
+
+	/// <summary>锻造器说明里的售价也显示为 0。</summary>
+	/// <remarks>本体每次查价都会把说明里的售价写回配置值，所以在生成说明之前才改。</remarks>
+	[HarmonyPatch]
+	[PackPatch("rune.rzdiy-043.displayed-price", "超前消费", Hexes = [typeof(RzdiyHex043Rune)], Optional = true)]
+	private static class DisplayedPricePatch
+	{
+		[HarmonyTargetMethods]
+		private static IEnumerable<MethodBase> TargetMethods()
+		{
+			yield return AccessTools.DeclaredMethod(typeof(NMerchantRelic), "CreateHoverTip");
+			yield return AccessTools.DeclaredMethod(typeof(NMerchantRelic), "OnPreview");
+		}
+
+		[HarmonyPrefix]
+		private static void Prefix(NMerchantRelic __instance)
+		{
+			GetHolderForge(__instance.Entry)?.SetDisplayedPrice(ForgePrice);
 		}
 	}
 }

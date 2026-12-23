@@ -1,42 +1,36 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>当你用小刀攻击到带虚弱的敌人，生成一张小刀，每回合最多触发两次</summary>
-public sealed partial class RzdiyHex106Rune : RzdiyHexBatchRune
+/// <summary>「虚弱戳击」（猎人）：用小刀对带有虚弱的敌人造成伤害时，将一张小刀加入手牌；每回合最多触发 2 次。</summary>
+public sealed class RzdiyHex106Rune : PackHexRune
 {
+	private const int MaxTriggersPerTurn = 2;
+
+	private int _triggersThisTurn;
 
 	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
 	[
 		HoverTipFactory.FromCard<Shiv>()
 	];
-	private int _triggersThisTurn;
-
-	protected override bool IsRoleAllowed(Player player) => IsSilentPlayer(player);
 
 	public override async Task AfterDamageGiven(PlayerChoiceContext choiceContext, Creature? dealer, DamageResult result, ValueProp props, Creature target, CardModel? cardSource)
 	{
-		if (Owner.Creature.IsDead
+		if (cardSource is not Shiv
+			|| result.TotalDamage <= 0
 			|| target.Side != CombatSide.Enemy
 			|| target.IsDead
-			|| result.TotalDamage <= 0
-			|| cardSource is not Shiv
+			|| target.GetPowerAmount<WeakPower>() <= 0
+			|| Owner.Creature.IsDead
 			|| !IsDamageFromOwner(dealer, cardSource)
-			|| target.GetPowerAmount<WeakPower>() <= 0)
-		{
-			return;
-		}
-
-		if (Owner.Creature.CombatState is not { } combatState)
+			|| Owner.Creature.CombatState is not { } combatState)
 		{
 			return;
 		}
 
 		EnsureTurnScopedStateCurrent(() => _triggersThisTurn = 0);
-		if (!TryConsumeTurnProc(ref _triggersThisTurn, 2))
+		if (TryConsumeTurnProc(ref _triggersThisTurn, MaxTriggersPerTurn))
 		{
-			return;
+			Flash([target]);
+			await Shiv.CreateInHand(Owner, combatState, Owner);
 		}
-
-		Flash([target]);
-		await Shiv.CreateInHand(Owner, combatState, Owner);
 	}
 }

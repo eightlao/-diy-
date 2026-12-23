@@ -1,9 +1,9 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>你每打出一张能力牌，恢复两点生命</summary>
-public sealed partial class RzdiyHex017Rune : RzdiyHexBatchRune
+/// <summary>「鸟面瓮」（通用）：每打出一张能力牌，回复 2 点生命。</summary>
+public sealed class RzdiyHex017Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	private const decimal HealPerPowerCard = 2m;
 
 	public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
@@ -13,6 +13,6 @@ public sealed partial class RzdiyHex017Rune : RzdiyHexBatchRune
 		}
 
 		Flash();
-		await CreatureCmd.Heal(Owner.Creature, 2m);
+		await CreatureCmd.Heal(Owner.Creature, HealPerPowerCard);
 	}
 }

@@ -2,13 +2,8 @@ using MegaCrit.Sts2.Core.Models.Relics;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>
-/// 实验体（通用，棱彩）：每经过五个房间获得一个蜥蜴尾巴；每当你触发蜥蜴尾巴时，力量 +3、最大生命值提升 25%。
-/// 2026-12-22 round128：RoomsPerTail 4→5（H/块/11语同步）。
-/// 蜥蜴尾巴的触发只回调 preventer 自身（Hook.AfterPreventingDeath 只调 preventer），所以用 Postfix 包住
-/// LizardTail.AfterPreventingDeath 的返回任务来识别“这次确实是蜥蜴尾巴救了命”。
-/// </summary>
-public sealed class ExperimentSubjectRune : HextechRelicBase
+/// <summary>「实验体」（通用）：每经过 5 个房间获得一个蜥蜴尾巴；你触发蜥蜴尾巴时，获得 3 点力量，最大生命提升 25%。</summary>
+public sealed class ExperimentSubjectRune : PackHexRune
 {
 	private int _roomsEntered;
 
@@ -34,7 +29,6 @@ public sealed class ExperimentSubjectRune : HextechRelicBase
 		new DynamicVar("MaxHpPercent", 25m)
 	];
 
-
 	public override async Task AfterRoomEntered(AbstractRoom room)
 	{
 		if (Owner.Creature.IsDead)
@@ -43,29 +37,33 @@ public sealed class ExperimentSubjectRune : HextechRelicBase
 		}
 
 		SavedRoomsEntered++;
-		if (_roomsEntered < DynamicVars["RoomsPerTail"].IntValue)
+		if (_roomsEntered >= DynamicVars["RoomsPerTail"].IntValue)
 		{
-			return;
+			SavedRoomsEntered = 0;
+			Flash();
+			await RelicBundleGrantHelper.GrantRelics(Owner, [typeof(LizardTail)]);
 		}
-
-		SavedRoomsEntered = 0;
-		Flash();
-		await RelicBundleGrantHelper.GrantRelics(Owner, [typeof(LizardTail)]);
 	}
 
-	internal async Task OnLizardTailTriggered(Player player)
+	private async Task OnLizardTailTriggered()
 	{
-		if (player != Owner || player.Creature.IsDead)
+		Creature creature = Owner.Creature;
+		if (creature.IsDead)
 		{
 			return;
 		}
 
-		Flash([player.Creature]);
-		await PowerCmd.Apply<StrengthPower>(player.Creature, DynamicVars.Strength.BaseValue, player.Creature, null);
-		decimal maxHpGain = Math.Max(1m, Math.Floor((decimal)player.Creature.MaxHp * DynamicVars["MaxHpPercent"].BaseValue / 100m));
-		await CreatureCmd.GainMaxHp(player.Creature, maxHpGain);
+		Flash();
+		await PowerCmd.Apply<StrengthPower>(creature, DynamicVars.Strength.BaseValue, creature, null);
+		if (!creature.IsDead)
+		{
+			decimal maxHpGain = Math.Max(1m, Math.Floor(creature.MaxHp * DynamicVars["MaxHpPercent"].BaseValue / 100m));
+			await CreatureCmd.GainMaxHp(creature, maxHpGain);
+		}
 	}
 
+	/// <summary>蜥蜴尾巴救回持有者之后触发。</summary>
+	/// <remarks>原版只通知阻止死亡的那个模型自己，其他模型没有对应的 Hook。</remarks>
 	[HarmonyPatch(typeof(LizardTail), nameof(LizardTail.AfterPreventingDeath))]
 	[PackPatch("rune.experiment-subject.lizard-tail", "实验体", Hexes = [typeof(ExperimentSubjectRune)])]
 	private static class LizardTailPatch
@@ -73,24 +71,16 @@ public sealed class ExperimentSubjectRune : HextechRelicBase
 		[HarmonyPostfix]
 		private static void Postfix(LizardTail __instance, Creature creature, ref Task __result)
 		{
-			Player? owner = __instance.Owner;
-			if (owner == null || creature != owner.Creature)
+			if (creature == __instance.Owner.Creature && __instance.Owner.GetRelic<ExperimentSubjectRune>() is { } rune)
 			{
-				return;
+				__result = TriggerAfterRevive(__result, rune);
 			}
-
-			if (owner.GetRelic<ExperimentSubjectRune>() is not { } rune)
-			{
-				return;
-			}
-
-			__result = AfterLizardTailAsync(__result, rune, owner);
 		}
 
-		private static async Task AfterLizardTailAsync(Task original, ExperimentSubjectRune rune, Player owner)
+		private static async Task TriggerAfterRevive(Task original, ExperimentSubjectRune rune)
 		{
 			await original;
-			await rune.OnLizardTailTriggered(owner);
+			await rune.OnLizardTailTriggered();
 		}
 	}
 }

@@ -1,9 +1,9 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>回合结束时弃置你的所有手牌，你所有耗能为二的牌耗能减一</summary>
-public sealed partial class RzdiyHex046Rune : RzdiyHexBatchRune
+/// <summary>「蛇咬是错的」（通用）：自己的回合结束时丢弃所有手牌；耗能为 2 的牌耗能减 1。</summary>
+public sealed class RzdiyHex046Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	private const int ReducedCost = 2;
 
 	public override async Task BeforeTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
 	{
@@ -22,15 +22,14 @@ public sealed partial class RzdiyHex046Rune : RzdiyHexBatchRune
 		await CardCmd.Discard(choiceContext, hand);
 	}
 
-	// “耗能为二的牌”：按牌的当前基础耗能（含升级、不含本回合等临时修正）判定为 2；
-	// 再在当前费用上减 1（已有临时减费时不会反而加费）。
+	// 是否为 2 按牌自身的耗能（含升级）判断，再从当前耗能里减 1，这样已有的临时减费仍然有效。
 	public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
 	{
 		modifiedCost = originalCost;
 		if (card.Owner != Owner
 			|| card.EnergyCost.CostsX
 			|| originalCost <= 0m
-			|| card.EnergyCost.GetWithModifiers(CostModifiers.None) != 2)
+			|| card.EnergyCost.GetWithModifiers(CostModifiers.None) != ReducedCost)
 		{
 			return false;
 		}

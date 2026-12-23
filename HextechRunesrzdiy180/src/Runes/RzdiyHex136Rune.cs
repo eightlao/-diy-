@@ -1,19 +1,12 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>当你持有易伤时，获得的40%伤害减免</summary>
-public sealed partial class RzdiyHex136Rune : RzdiyHexBatchRune
+/// <summary>「凶煞」（战士）：你带有易伤时，受到的伤害减少 40%。</summary>
+public sealed class RzdiyHex136Rune : PackHexRune
 {
 	private const decimal VulnerableDamageMultiplier = 0.6m;
 
-	protected override bool IsRoleAllowed(Player player) => IsIroncladPlayer(player);
-
 	public override decimal ModifyDamageMultiplicativeCompat(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
 	{
-		if (amount <= 0m || target != Owner.Creature)
-		{
-			return 1m;
-		}
-
-		return Owner.Creature.GetPowerAmount<VulnerablePower>() > 0 ? VulnerableDamageMultiplier : 1m;
+		return amount > 0m && target == Owner.Creature && target.GetPowerAmount<VulnerablePower>() > 0 ? VulnerableDamageMultiplier : 1m;
 	}
 }

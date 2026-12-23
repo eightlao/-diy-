@@ -3,17 +3,10 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>
-/// 问心无愧（通用，白银）：拾起时，从牌组中选择任意张可变化的牌，将其变化为愧疚。
-/// </summary>
-public sealed class ClearConscienceRune : HextechRelicBase
+/// <summary>「问心无愧」（通用）：拾起时，从牌组中选择任意张牌，将其变化为愧疚。</summary>
+public sealed class ClearConscienceRune : PackHexRune
 {
 	public override bool HasUponPickupEffect => true;
-
-	public override bool IsAvailableForPlayer(Player player)
-	{
-		return true;
-	}
 
 	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
 	[
@@ -22,38 +15,28 @@ public sealed class ClearConscienceRune : HextechRelicBase
 
 	public override async Task AfterObtained()
 	{
-		List<CardModel> transformableCards = Owner.Deck.Cards
-			.Where(CanTransformToGuilty)
-			.ToList();
-		if (transformableCards.Count == 0)
+		int selectable = Owner.Deck.Cards.Count(CanTransform);
+		if (selectable == 0)
 		{
 			return;
 		}
 
-		IEnumerable<CardModel> selected = await CardSelectCmd.FromDeckGeneric(
-			Owner,
-			new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, 0, transformableCards.Count)
-			{
-				Cancelable = true,
-				RequireManualConfirmation = true
-			},
-			CanTransformToGuilty);
-
-		List<CardTransformation> transformations = selected
-			.Select(card => CardTransformUpgradeHelper.CreateFixedReplacementTransformation(
-				card,
-				Owner.RunState.CreateCard<Guilty>(Owner)))
-			.ToList();
-		if (transformations.Count == 0)
+		CardSelectorPrefs prefs = new(CardSelectorPrefs.TransformSelectionPrompt, 0, selectable)
 		{
-			return;
+			Cancelable = true,
+			RequireManualConfirmation = true
+		};
+		List<CardTransformation> transformations = (await CardSelectCmd.FromDeckGeneric(Owner, prefs, CanTransform))
+			.Select(card => CardTransformUpgradeHelper.CreateFixedReplacementTransformation(card, Owner.RunState.CreateCard<Guilty>(Owner)))
+			.ToList();
+		if (transformations.Count > 0)
+		{
+			Flash();
+			await CardCmd.Transform(transformations, null, CardPreviewStyle.GridLayout);
 		}
-
-		Flash();
-		await CardCmd.Transform(transformations, null, CardPreviewStyle.GridLayout);
 	}
 
-	private static bool CanTransformToGuilty(CardModel card)
+	private static bool CanTransform(CardModel card)
 	{
 		return card.IsTransformable && card is not Guilty;
 	}

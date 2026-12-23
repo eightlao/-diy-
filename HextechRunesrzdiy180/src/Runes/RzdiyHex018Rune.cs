@@ -1,16 +1,15 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>每回合你打出的第一张耗能 2 点或以上的攻击牌，会被连续打出两次，将死灵诅咒加入你的牌组（死灵诅咒是塔一诅咒，查询相关数值与效果和卡图并一比一复刻，括号内容不显示）</summary>
-public sealed partial class RzdiyHex018Rune : RzdiyHexBatchRune
+/// <summary>「死灵之书」（通用）：每回合打出的第一张耗能 2 点或以上的攻击牌会额外打出一次；拾起时将一张死灵诅咒加入牌组。</summary>
+public sealed class RzdiyHex018Rune : PackHexRune
 {
-	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-	[
-		HoverTipFactory.FromCard<RzdiyNecronomicurseCard>()
-	];
+	private const decimal MinimumCost = 2m;
+	private const int NotTriggered = -1;
 
-	private bool _triggeredThisTurn;
+	// 已经触发过的回合，按持有者自己的回合号记，额外回合也算新的一回合。
+	private int _triggeredTurn = NotTriggered;
 
-	protected override bool IsRoleAllowed(Player player) => true;
+	protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<RzdiyNecronomicurseCard>()];
 
 	public override bool HasUponPickupEffect => true;
 
@@ -22,35 +21,23 @@ public sealed partial class RzdiyHex018Rune : RzdiyHexBatchRune
 
 	public override Task BeforeCombatStart()
 	{
-		_triggeredThisTurn = false;
-		UpdateTurnScopedStateIdentity();
+		_triggeredTurn = NotTriggered;
 		return Task.CompletedTask;
 	}
 
-	private void ResetTurnScopedTrigger() => _triggeredThisTurn = false;
-
-	// 与官方「每回合第一张」重放类符文同口径：EnsureTurnScopedStateCurrent 按持有者
-	// 的回合号（含额外回合）懒清零；ModifyCardPlayCount 可能被预测轮询多次，只读；
-	// 真正消费标记放在 AfterModifyingCardPlayCount（每次真实出牌只触发一次）。
 	public override int ModifyCardPlayCount(CardModel card, Creature? target, int playCount)
 	{
-		EnsureTurnScopedStateCurrent(ResetTurnScopedTrigger);
-		if (_triggeredThisTurn || !IsOwnedAttack(card) || !IsOwnedCardWithEffectiveCostAtLeast(card, 2m))
-		{
-			return playCount;
-		}
-
-		return playCount + 1;
+		return IsOwnedAttack(card)
+			&& IsOwnedCardWithEffectiveCostAtLeast(card, MinimumCost)
+			&& Owner.PlayerCombatState?.TurnNumber != _triggeredTurn
+				? playCount + 1
+				: playCount;
 	}
 
 	public override Task AfterModifyingCardPlayCount(CardModel card)
 	{
-		EnsureTurnScopedStateCurrent(ResetTurnScopedTrigger);
-		if (IsOwnedAttack(card) && IsOwnedCardWithEffectiveCostAtLeast(card, 2m) && TryConsumeTurnProc(ref _triggeredThisTurn))
-		{
-			Flash();
-		}
-
+		_triggeredTurn = Owner.PlayerCombatState?.TurnNumber ?? NotTriggered;
+		Flash();
 		return Task.CompletedTask;
 	}
 }

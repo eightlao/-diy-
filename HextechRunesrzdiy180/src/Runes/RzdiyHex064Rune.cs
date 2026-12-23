@@ -1,10 +1,8 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>获得30点生命上限，现在你在火堆休息时，只能恢复已损生命值的15%</summary>
-public sealed partial class RzdiyHex064Rune : RzdiyHexBatchRune
+/// <summary>「奇异果」（通用）：拾起时获得 30 点最大生命值；在休息处休息时改为回复已损失生命值的 15%。</summary>
+public sealed class RzdiyHex064Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
-
 	public override bool HasUponPickupEffect => true;
 
 	public override async Task AfterObtained()
@@ -15,12 +13,8 @@ public sealed partial class RzdiyHex064Rune : RzdiyHexBatchRune
 
 	public override decimal ModifyRestSiteHealAmount(Creature creature, decimal amount)
 	{
-		if (creature != Owner.Creature)
-		{
-			return amount;
-		}
-
-		decimal missingHp = Math.Max(0m, creature.MaxHp - creature.CurrentHp);
-		return Math.Floor(missingHp * 0.15m);
+		return creature == Owner.Creature
+			? Math.Floor(Math.Max(0m, creature.MaxHp - creature.CurrentHp) * 0.15m)
+			: amount;
 	}
 }

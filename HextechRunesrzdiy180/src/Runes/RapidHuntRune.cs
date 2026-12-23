@@ -2,14 +2,14 @@ using MegaCrit.Sts2.Core.Map;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>极速追杀（通用，黄金）：本层地图额外增加两层全是精英的节点；进入精英节点时回复 25% 最大生命。</summary>
-public sealed class RapidHuntRune : HextechRelicBase
+/// <summary>「极速追杀」（通用，黄金）：每幕地图多两层精英；进入精英战时回复 25% 最大生命。</summary>
+public sealed class RapidHuntRune : PackHexRune
 {
 	private const decimal EliteHealPercent = 25m;
 
 	public override ActMap ModifyGeneratedMap(IRunState runState, ActMap map, int actIndex)
 	{
-		return HextechMapAugmentation.Apply(runState, map, actIndex);
+		return MapAugmentation.Apply(runState, map);
 	}
 
 	public override Task AfterRoomEntered(AbstractRoom room)

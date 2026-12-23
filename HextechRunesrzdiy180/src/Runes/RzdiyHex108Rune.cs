@@ -1,19 +1,12 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>战斗开始时，随机将一张未升级的塔罗牌置入手牌，这章牌带有保留</summary>
-public sealed partial class RzdiyHex108Rune : RzdiyHexBatchRune
+/// <summary>「命运占卜」（通用）：每场战斗开始时，随机将一张未升级的塔罗牌加入手牌，并让它保留。</summary>
+public sealed class RzdiyHex108Rune : PackHexRune
 {
+	// 按“本场是否给过”判断，而不是第一回合：战斗中途拾起时，下个回合开始仍会给一张。
 	private bool _grantedThisCombat;
 
-	protected override bool IsRoleAllowed(Player player) => true;
-
 	public override Task BeforeCombatStart()
-	{
-		_grantedThisCombat = false;
-		return Task.CompletedTask;
-	}
-
-	public override Task AfterCombatEnd(CombatRoom room)
 	{
 		_grantedThisCombat = false;
 		return Task.CompletedTask;
@@ -26,9 +19,7 @@ public sealed partial class RzdiyHex108Rune : RzdiyHexBatchRune
 			return;
 		}
 
-		List<CardModel> pool = TarotCards.All
-			.Where(card => card.IsAllowedInRun(Owner.RunState) && !card.IsUpgraded)
-			.ToList();
+		List<CardModel> pool = TarotCards.All.Where(card => card.IsAllowedInRun(Owner.RunState)).ToList();
 		if (pool.Count == 0)
 		{
 			return;

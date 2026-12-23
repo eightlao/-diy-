@@ -2,38 +2,25 @@ using MegaCrit.Sts2.Core.CardSelection;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>当你在休息处锻造卡牌时，可以额外升级一张卡牌</summary>
-public sealed partial class RzdiyHex079Rune : RzdiyHexBatchRune
+/// <summary>「化作尘泥」（通用）：在休息处锻造后，可以额外升级 1 张牌。</summary>
+public sealed class RzdiyHex079Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
-
-	private bool _selectingExtraUpgrade;
-
 	public override async Task AfterRestSiteSmith(Player player)
 	{
-		if (player != Owner || Owner.Creature.IsDead || _selectingExtraUpgrade)
+		if (player != Owner || Owner.Creature.IsDead)
 		{
 			return;
 		}
 
-		_selectingExtraUpgrade = true;
-		try
+		CardSelectorPrefs prefs = new(CardSelectorPrefs.UpgradeSelectionPrompt, 1)
 		{
-			CardSelectorPrefs prefs = new(CardSelectorPrefs.UpgradeSelectionPrompt, 1)
-			{
-				Cancelable = true,
-				RequireManualConfirmation = true
-			};
-			IEnumerable<CardModel> selected = await CardSelectCmd.FromDeckForUpgrade(Owner, prefs);
-			foreach (CardModel card in selected)
-			{
-				Flash();
-				CardCmd.Upgrade(card);
-			}
-		}
-		finally
+			Cancelable = true,
+			RequireManualConfirmation = true
+		};
+		foreach (CardModel card in await CardSelectCmd.FromDeckForUpgrade(Owner, prefs))
 		{
-			_selectingExtraUpgrade = false;
+			Flash();
+			CardCmd.Upgrade(card);
 		}
 	}
 }

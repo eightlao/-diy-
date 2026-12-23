@@ -1,34 +1,35 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>你的灾厄变为一半中毒</summary>
-public sealed partial class RzdiyHex097Rune : RzdiyHexBatchRune
+/// <summary>「生不如死」（亡灵契约师）：你给予的灾厄改为一半层数的中毒。</summary>
+/// <remarks>
+/// 在数值被接收之前改成 0，再由原版成对调用的 <see cref="AfterModifyingPowerAmountReceived"/> 补上转换后的能力，
+/// 目标自始至终不会得到原来的能力。与「死期将至」方向相反，同时持有时每次给予只转换一次。
+/// </remarks>
+public sealed class RzdiyHex097Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => IsNecrobinderPlayer(player);
+	/// <summary>正在补上转换后的能力；此期间「生不如死」和「死期将至」都不再转换，避免来回循环。</summary>
+	internal static readonly HextechScopedDepthGuard Converting = new();
 
-	private readonly Queue<(Creature Target, decimal Poison)> _pendingDoomConversions = new();
+	// 每次克隆都换新队列，否则多名持有者会共用同一份。
+	private Queue<(Creature Target, decimal Poison)> _pending = new();
+
+	protected override void AfterCloned()
+	{
+		base.AfterCloned();
+		_pending = new();
+	}
 
 	public override Task BeforeCombatStart()
 	{
-		_pendingDoomConversions.Clear();
+		_pending.Clear();
 		return Task.CompletedTask;
 	}
 
-	public override Task AfterCombatEnd(CombatRoom room)
-	{
-		_pendingDoomConversions.Clear();
-		return Task.CompletedTask;
-	}
-
-	// 「你的灾厄」= 由你（持有者）施加的 DoomPower。把它按 50% 改为中毒：TryModify 里把本次 Doom 数值压成 0，
-	// 再在 AfterModifyingPowerAmountReceived 里给同一目标补 PoisonPower。
 	public override bool TryModifyPowerAmountReceived(PowerModel canonicalPower, Creature target, decimal amount, Creature? applier, out decimal modifiedAmount)
 	{
 		modifiedAmount = amount;
-		if (RzdiyHex097098Compatibility.IsConverting)
-		{
-			return false;
-		}
-		if (canonicalPower is not DoomPower
+		if (Converting.IsActive
+			|| canonicalPower is not DoomPower
 			|| amount <= 0m
 			|| target.Side != CombatSide.Enemy
 			|| applier != Owner.Creature)
@@ -36,28 +37,22 @@ public sealed partial class RzdiyHex097Rune : RzdiyHexBatchRune
 			return false;
 		}
 
-		_pendingDoomConversions.Enqueue((target, Math.Floor(amount / 2m)));
+		_pending.Enqueue((target, Math.Floor(amount / 2m)));
 		modifiedAmount = 0m;
 		return true;
 	}
 
 	public override async Task AfterModifyingPowerAmountReceived(PowerModel power)
 	{
-		if (power is not DoomPower || _pendingDoomConversions.Count == 0)
+		if (power is not DoomPower || !_pending.TryDequeue(out (Creature Target, decimal Poison) pending))
 		{
 			return;
 		}
 
-		(Creature target, decimal poison) = _pendingDoomConversions.Dequeue();
-		if (poison <= 0m || target.IsDead)
+		if (pending.Poison > 0m && !pending.Target.IsDead)
 		{
-			return;
-		}
-
-		Flash([target]);
-		using (RzdiyHex097098Compatibility.BeginConversion())
-		{
-			await PowerCmd.Apply<PoisonPower>(new BlockingPlayerChoiceContext(), target, poison, Owner.Creature, null);
+			Flash([pending.Target]);
+			await Converting.RunAsync(() => PowerCmd.Apply<PoisonPower>(new BlockingPlayerChoiceContext(), pending.Target, pending.Poison, Owner.Creature, null));
 		}
 	}
 }

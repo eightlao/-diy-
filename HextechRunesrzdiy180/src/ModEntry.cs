@@ -2,10 +2,15 @@ using MegaCrit.Sts2.Core.Modding;
 
 namespace HextechRunesrzdiy180;
 
+/// <summary>模组入口，只做编排：等待本体 → 登记内容 → 应用补丁 → 启动摘要。</summary>
 [ModInitializer(nameof(Initialize))]
 public static class ModEntry
 {
 	private const string PrerequisiteAssemblyName = "HextechRunes";
+	private const string HarmonyId = "Natsuki.HextechRunesrzdiy180";
+	private const string LogTag = "Init";
+	private const int RequiredApiVersion = 3;
+
 	private static readonly object InitializeLock = new();
 	private static bool _initializationAttempted;
 	private static bool _waitingForPrerequisite;
@@ -16,20 +21,21 @@ public static class ModEntry
 		{
 			if (_initializationAttempted)
 			{
-				PackLog.Info("Init", "Initialization already attempted; skipping duplicate call.");
+				PackLog.Info(LogTag, "Initialization already attempted; skipping duplicate call.");
 				return;
 			}
 
-			if (IsHextechRunesAssemblyPresent())
+			if (IsPrerequisiteLoaded())
 			{
 				RegisterAll();
 				return;
 			}
 
+			// 本体可能晚于拓展包载入：等它的程序集出现再登记，但必须赶在模型登记窗口关闭之前。
 			if (!_waitingForPrerequisite)
 			{
 				_waitingForPrerequisite = true;
-				PackLog.Info("Init", "HextechRunes assembly not loaded yet; deferring registration until it loads.");
+				PackLog.Info(LogTag, "HextechRunes is not loaded yet; registration is deferred until it loads.");
 				AppDomain.CurrentDomain.AssemblyLoad += OnAssemblyLoad;
 			}
 		}
@@ -37,7 +43,7 @@ public static class ModEntry
 
 	private static void OnAssemblyLoad(object? sender, AssemblyLoadEventArgs args)
 	{
-		if (!string.Equals(args.LoadedAssembly.GetName().Name, PrerequisiteAssemblyName, StringComparison.Ordinal))
+		if (args.LoadedAssembly.GetName().Name != PrerequisiteAssemblyName)
 		{
 			return;
 		}
@@ -46,9 +52,11 @@ public static class ModEntry
 		{
 			AppDomain.CurrentDomain.AssemblyLoad -= OnAssemblyLoad;
 			_waitingForPrerequisite = false;
+
+			// ModManager.State 在全部模组初始化完之后才离开 None；此后模型与存档字段布局已冻结，不能再登记。
 			if (ModManager.State != ModManagerState.None)
 			{
-				PackLog.Warn("Init", "HextechRunes loaded too late (model registration window closed); expansion content was not registered.");
+				PackLog.Error(LogTag, "HextechRunes was loaded after the model registration window closed; no content was registered.");
 				return;
 			}
 
@@ -56,64 +64,39 @@ public static class ModEntry
 		}
 	}
 
-
 	private static void RegisterAll()
 	{
-		if (_initializationAttempted) return;
-		_initializationAttempted = true;
-		if (HextechRunesInterop.ApiVersion < 3)
+		if (_initializationAttempted)
 		{
-			PackLog.Error("Init", $"此拓展包需要 HextechRunes API ≥ 3（官方 HextechRunes 0.10.2+，推荐 0.11.0/0.115.0 变体）；当前 ApiVersion={HextechRunesInterop.ApiVersion}，跳过注册。");
 			return;
 		}
-		int failures = ExpansionCatalog.RegisterAll();
-		failures += RzdiyBatchCatalog.RegisterAll();
-		failures += RzdiyBatchEnemyCatalog.RegisterAll();
-		try
+
+		_initializationAttempted = true;
+		if (HextechRunesInterop.ApiVersion < RequiredApiVersion)
 		{
-			Harmony harmony = new("Natsuki.HextechRunesrzdiy180");
-			int appliedPatches = 0;
-			foreach (Type patchType in typeof(ModEntry).Assembly.GetTypes())
-			{
-				if (patchType.GetCustomAttributes(typeof(HarmonyPatch), inherit: false).Length == 0) continue;
-				try
-				{
-					harmony.CreateClassProcessor(patchType).Patch();
-					appliedPatches++;
-				}
-				catch (Exception ex)
-				{
-					failures++;
-					PackLog.Error("Init", $"Harmony patch {patchType.FullName} failed: {ex.GetType().Name}: {ex.Message}");
-				}
-			}
-			// round126：按用户反馈「感染棱柱看不到效果」，联机专属 4 枚不再从配置菜单/图鉴/检视列表隐藏；
-			// 选池与发放仍由各自 IsAvailableForPlayer=>IsNetworkMultiplayer() 拦住（单机仍不可选）。
-			PackBottledStormTitleFitter.Apply(harmony);
-			PackEnemyHexRarityDisplayFix.Apply(harmony);
-			PackEnemyHexPowerHoverFix.Apply(harmony);
-			PackMapRuneRefreshPatch.Apply(harmony);
-			PackCrossCharacterEffectGuardPatch.Apply(harmony);
-			PackLog.Info("Init", $"Applied {appliedPatches} HextechRunesrzdiy180 Harmony patch class(es).");
+			PackLog.Error(LogTag, $"HextechRunes API {RequiredApiVersion} or newer is required, found {HextechRunesInterop.ApiVersion}; no content was registered.");
+			return;
 		}
-		catch (Exception ex)
-		{
-			failures++;
-			PackLog.Error("Init", $"Harmony patching setup failed: {ex}");
-		}
+
+		// 登记不是事务：个别条目失败时其余内容已经入池，因此补丁照常应用，避免抽得到却没有效果。
+		int failures = PackCatalog.RegisterAll();
+		Harmony harmony = new(HarmonyId);
+		failures += PackPatcher.ApplyAll(harmony, typeof(ModEntry).Assembly);
+		PackPatcher.LogSummary(harmony);
+
 		if (failures == 0)
 		{
-			PackLog.Info("Init", "Loaded and registered HextechRunesrzdiy180 content.");
+			PackLog.Info(LogTag, $"Loaded for Slay the Spire 2 {ModInfo.TargetGameVersion}.");
 		}
 		else
 		{
-			PackLog.Warn("Init", $"Expansion content registered with {failures} failure(s). See registration log above.");
+			PackLog.Error(LogTag, $"Loaded with {failures} failure(s); see the entries above.");
 		}
 	}
 
-	private static bool IsHextechRunesAssemblyPresent()
+	private static bool IsPrerequisiteLoaded()
 	{
 		return AppDomain.CurrentDomain.GetAssemblies()
-			.Any(assembly => string.Equals(assembly.GetName().Name, PrerequisiteAssemblyName, StringComparison.Ordinal));
+			.Any(static assembly => assembly.GetName().Name == PrerequisiteAssemblyName);
 	}
 }

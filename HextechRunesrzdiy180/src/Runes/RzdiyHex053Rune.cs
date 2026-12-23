@@ -1,20 +1,22 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>移除该符文，随机获取八个白银阶海克斯符文。</summary>
-public sealed partial class RzdiyHex053Rune : RzdiyHexBatchRune
+/// <summary>「裂变：棱彩阶」（通用）：移除自身，随机获得八个白银海克斯。</summary>
+public sealed class RzdiyHex053Rune : PackHexRune
 {
-	private const int SilverRuneCount = 8;
-
-	protected override bool IsRoleAllowed(Player player) => true;
+	private const int GrantCount = 8;
 
 	public override bool HasUponPickupEffect => true;
 
 	public override async Task AfterObtained()
 	{
+		// 移除之后就取不到持有者，先留下来。
 		Player owner = Owner;
 		Flash();
 		await RelicCmd.Remove(this);
-		List<Type> candidates = RzdiyHexCrossCharacterSupport.GetSelectableRuneTypesForRarity(owner, HextechRarityTier.Silver);
-		await RzdiyHexCrossCharacterSupport.ObtainRandomRunes(owner, candidates, SilverRuneCount, "rzdiy-hex053-fission");
+		await CrossCharacterHexes.ObtainRandomAsync(
+			owner,
+			CrossCharacterHexes.GetSelectable(owner, HextechRarityTier.Silver),
+			GrantCount,
+			"rzdiy-hex053-fission");
 	}
 }

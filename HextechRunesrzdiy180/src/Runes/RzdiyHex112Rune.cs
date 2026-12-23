@@ -1,71 +1,70 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>拾起时，获得一瓶药水，获得50金币，将你的最大生命提升五，获得一张牌，随机升级一张牌</summary>
-public sealed partial class RzdiyHex112Rune : RzdiyHexBatchRune
+/// <summary>「小屋子」（通用）：拾起时获得 50 金币和 5 点最大生命，再获得一次卡牌奖励和一瓶药水，最后随机升级一张牌。</summary>
+public sealed class RzdiyHex112Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	private const int GoldGain = 50;
+	private const decimal MaxHpGain = 5m;
+	private const int CardChoices = 3;
+
+	// 与原版战斗外随机药水的稀有度分布相同。
+	private const int RareChancePercent = 10;
+	private const int UncommonChancePercent = 25;
 
 	public override bool HasUponPickupEffect => true;
 
-	// 2026-12-22 round119 新 E：获得一瓶药水、50金币、最大生命+5、获得一张牌、随机升级一张牌。
-	// 「获得药水和卡牌参考原版遗物失物盒」→ 同 LostCoffer 的 RewardsCmd.OfferCustom：
-	//   CardReward(角色卡池/Other/RegularEncounter, 3 选 1) + PotionReward。
-	// 药水仍按 round44 的稳定加权选出（10/25/65，同分布），再用 PotionReward 展示，保多人一致。
 	public override async Task AfterObtained()
 	{
-		await PlayerCmd.GainGold(50, Owner);
-		await CreatureCmd.GainMaxHp(Owner.Creature, 5m);
+		await PlayerCmd.GainGold(GoldGain, Owner);
+		await CreatureCmd.GainMaxHp(Owner.Creature, MaxHpGain);
+		await OfferRewards();
 
-		List<Reward> rewards = [];
-		CardCreationOptions cardOptions = new(
-			[Owner.Character.CardPool],
-			CardCreationSource.Other,
-			CardRarityOddsType.RegularEncounter);
-		rewards.Add(new CardReward(cardOptions, 3, Owner));
-		PotionModel? potion = PickStableOutOfCombatPotion(Owner);
-		if (potion != null)
-		{
-			rewards.Add(new PotionReward(potion.ToMutable(), Owner));
-		}
-
-		await RewardsCmd.OfferCustom(Owner, rewards);
-
-		// 领完牌后（新选的牌也已入牌组）再随机升级一张可升级牌。
+		// 刚领取的牌也可能被升级。
 		List<CardModel> upgradable = Owner.Deck.Cards.Where(static card => card.IsUpgradable).ToList();
 		if (upgradable.Count > 0)
 		{
-			CardModel chosen = HextechStableRandom.Pick(
+			CardCmd.Upgrade(HextechStableRandom.Pick(
 				upgradable,
 				(RunState)Owner.RunState,
 				HextechStableRandom.CardKey,
 				"rdiy-112-upgrade",
-				HextechStableRandom.PlayerKey(Owner));
-			CardCmd.Upgrade(chosen);
+				HextechStableRandom.PlayerKey(Owner)));
 		}
 
 		Flash();
 	}
 
-	// 多人同步：原版 CreateRandomPotionsOutOfCombat(Owner.PlayerRng.NonCombatGeneration) 会读取玩家本地 RNG。
-	// 改为 HextechStableRandom 的同分布随机（10% rare / 25% uncommon / 65% common），同状态同结果。
-	private static PotionModel? PickStableOutOfCombatPotion(Player owner)
+	private async Task OfferRewards()
 	{
-		RunState runState = (RunState)owner.RunState;
-		List<PotionModel> pool = PotionFactory.GetPotionOptions(owner).ToList();
+		CardCreationOptions cardOptions = new([Owner.Character.CardPool], CardCreationSource.Other, CardRarityOddsType.RegularEncounter);
+		List<Reward> rewards = [new CardReward(cardOptions, CardChoices, Owner)];
+		if (PickPotion() is { } potion)
+		{
+			rewards.Add(new PotionReward(potion.ToMutable(), Owner));
+		}
+
+		await RewardsCmd.OfferCustom(Owner, rewards);
+	}
+
+	// 不用原版的随机药水：它消耗玩家的随机数序列，会改变之后的随机结果。
+	private PotionModel? PickPotion()
+	{
+		RunState runState = (RunState)Owner.RunState;
+		string playerKey = HextechStableRandom.PlayerKey(Owner);
+		List<PotionModel> pool = PotionFactory.GetPotionOptions(Owner).ToList();
 		if (pool.Count == 0)
 		{
 			return null;
 		}
 
-		int rarityRoll = HextechStableRandom.Index(runState, 100, "rdiy-112-potion-rarity", HextechStableRandom.PlayerKey(owner));
-		PotionRarity rarity = rarityRoll < 10 ? PotionRarity.Rare : rarityRoll < 35 ? PotionRarity.Uncommon : PotionRarity.Common;
-		List<PotionModel> candidates = pool.Where(p => p.Rarity == rarity).ToList();
-		if (candidates.Count == 0)
+		int roll = HextechStableRandom.Index(runState, 100, "rdiy-112-potion-rarity", playerKey);
+		PotionRarity rarity = roll switch
 		{
-			candidates = pool;
-		}
-
-		return HextechStableRandom.Pick(candidates, runState, HextechStableRandom.PotionKey, "rdiy-112-potion", HextechStableRandom.PlayerKey(owner));
+			< RareChancePercent => PotionRarity.Rare,
+			< RareChancePercent + UncommonChancePercent => PotionRarity.Uncommon,
+			_ => PotionRarity.Common
+		};
+		List<PotionModel> candidates = pool.Where(potion => potion.Rarity == rarity).ToList();
+		return HextechStableRandom.Pick(candidates.Count > 0 ? candidates : pool, runState, HextechStableRandom.PotionKey, "rdiy-112-potion", playerKey);
 	}
-
 }

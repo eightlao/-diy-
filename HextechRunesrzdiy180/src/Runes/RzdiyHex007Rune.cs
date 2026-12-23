@@ -1,14 +1,9 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>将三张伤口加入你的牌组，能量上限+1</summary>
-public sealed partial class RzdiyHex007Rune : RzdiyHexBatchRune
+/// <summary>「不愈之伤」（战士）：拾起时将 3 张伤口加入牌组；能量上限加 1。</summary>
+public sealed class RzdiyHex007Rune : PackHexRune
 {
-
-	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-	[
-		HoverTipFactory.FromCard<Wound>()
-	];
-	protected override bool IsRoleAllowed(Player player) => IsIroncladPlayer(player);
+	protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<Wound>()];
 
 	public override bool HasUponPickupEffect => true;
 

@@ -3,42 +3,30 @@ using MegaCrit.Sts2.Core.Saves;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>能量上限加一，将三张不同稀有度的随机牌加入卡组，这些牌附带永恒并且每场战斗结束后都会变化（变化不受永恒影响）</summary>
-public sealed partial class RzdiyHex122Rune : RzdiyHexBatchRune
+/// <summary>「魔方」（通用）：能量上限增加 1 点。拾起时将普通、罕见、稀有牌各一张加入牌组；它们带有永恒，并在每场战斗结束后变化为同稀有度的其他牌。</summary>
+public sealed class RzdiyHex122Rune : PackHexRune
 {
-	private static readonly CardRarity[] RotatingRarities = [CardRarity.Common, CardRarity.Uncommon, CardRarity.Rare];
+	private const float PreviewSeconds = 2f;
 
-	private int[] _savedCardHashes = [];
+	private static readonly CardRarity[] Rarities = [CardRarity.Common, CardRarity.Uncommon, CardRarity.Rare];
 
+	/// <summary>这几张牌的特征值。存档里的牌没有编号，只能按名称、升级次数和加入牌组的楼层认出。</summary>
 	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
-	public int[] SavedCardHashes
-	{
-		get => _savedCardHashes;
-		set => _savedCardHashes = value ?? [];
-	}
+	public int[] SavedCardHashes { get; set; } = [];
+
+	public override bool HasUponPickupEffect => true;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
 		new EnergyVar(1)
 	];
 
-	protected override bool IsRoleAllowed(Player player) => true;
-
-	public override bool HasUponPickupEffect => true;
-
-	public override decimal ModifyMaxEnergy(Player player, decimal amount)
-	{
-		return player == Owner ? amount + DynamicVars.Energy.BaseValue : amount;
-	}
-
 	public override async Task AfterObtained()
 	{
 		List<CardPileAddResult> results = [];
-		List<int> hashes = [];
-		for (int i = 0; i < RotatingRarities.Length; i++)
+		for (int i = 0; i < Rarities.Length; i++)
 		{
-			CardModel? canonical = PickCardOfRarity(RotatingRarities[i], null, "grant", i);
-			if (canonical == null)
+			if (PickCard(Rarities[i], null, "grant", i) is not { } canonical)
 			{
 				continue;
 			}
@@ -48,123 +36,113 @@ public sealed partial class RzdiyHex122Rune : RzdiyHexBatchRune
 			CardCmd.ApplyKeyword(result.cardAdded, CardKeyword.Eternal);
 			SaveManager.Instance.MarkCardAsSeen(card);
 			results.Add(result);
-			hashes.Add(HashCard(result.cardAdded));
 		}
 
-		if (hashes.Count > 0)
+		if (results.Count > 0)
 		{
-			SavedCardHashes = hashes.ToArray();
+			SavedCardHashes = results.Select(static result => HashCard(result.cardAdded)).ToArray();
 			Flash();
-			CardCmd.PreviewCardPileAdd(results, 2f);
+			CardCmd.PreviewCardPileAdd(results, PreviewSeconds);
 		}
+	}
+
+	public override decimal ModifyMaxEnergy(Player player, decimal amount)
+	{
+		return player == Owner ? amount + DynamicVars.Energy.BaseValue : amount;
 	}
 
 	public override async Task AfterCombatEnd(CombatRoom room)
 	{
-		if (Owner.Creature.IsDead || _savedCardHashes.Length == 0)
+		if (Owner.Creature.IsDead)
 		{
 			return;
 		}
 
-		List<CardModel> deck = Owner.Deck.Cards.ToList();
-		HashSet<CardModel> used = new(ReferenceEqualityComparer.Instance);
-		List<CardTransformation> transformations = [];
-		for (int i = 0; i < _savedCardHashes.Length; i++)
-		{
-			int hash = _savedCardHashes[i];
-			CardModel? card = deck.FirstOrDefault(candidate => !used.Contains(candidate) && HashCard(candidate) == hash);
-			if (card == null)
-			{
-				continue;
-			}
-
-			// 三张牌附带永恒；原版 IsTransformable 对牌组中的永恒牌返回 false。
-			// 这是本符文自己的“战斗结束变化”，不受永恒影响：临时摘掉永恒，换完牌再给新牌补回。
-			bool hadEternal = card.Keywords.Contains(CardKeyword.Eternal);
-			if (!card.IsTransformable && !hadEternal)
-			{
-				continue;
-			}
-
-			CardModel? canonical = PickCardOfRarity(card.Rarity, card, "rotate", i);
-			if (canonical == null)
-			{
-				continue;
-			}
-
-			if (hadEternal)
-			{
-				CardCmd.RemoveKeyword(card, CardKeyword.Eternal);
-			}
-
-			used.Add(card);
-			transformations.Add(new CardTransformation(card, Owner.RunState.CreateCard(canonical, Owner)));
-		}
-
+		List<CardTransformation> transformations = CreateTransformations();
 		if (transformations.Count == 0)
 		{
 			return;
 		}
 
 		Flash();
-		IEnumerable<CardPileAddResult> results = await CardCmd.Transform(transformations, null, CardPreviewStyle.GridLayout);
-		foreach (CardPileAddResult result in results)
+		List<CardModel> added = (await CardCmd.Transform(transformations, null, CardPreviewStyle.GridLayout))
+			.Select(static result => result.cardAdded)
+			.ToList();
+		foreach (CardModel card in added)
 		{
-			if (result.cardAdded != null)
-			{
-				CardCmd.ApplyKeyword(result.cardAdded, CardKeyword.Eternal);
-			}
+			CardCmd.ApplyKeyword(card, CardKeyword.Eternal);
 		}
 
-		List<int> newHashes = results
-			.Where(static result => result.cardAdded != null)
-			.Select(static result => HashCard(result.cardAdded))
-			.ToList();
-		if (newHashes.Count > 0)
+		if (added.Count > 0)
 		{
-			SavedCardHashes = newHashes.ToArray();
+			SavedCardHashes = added.Select(HashCard).ToArray();
 		}
 	}
 
-	private CardModel? PickCardOfRarity(CardRarity rarity, CardModel? exclude, string phase, int ordinal)
+	private List<CardTransformation> CreateTransformations()
+	{
+		List<CardModel> remaining = Owner.Deck.Cards.ToList();
+		List<CardTransformation> transformations = [];
+		for (int i = 0; i < SavedCardHashes.Length; i++)
+		{
+			int hash = SavedCardHashes[i];
+			if (remaining.FirstOrDefault(candidate => HashCard(candidate) == hash) is not { } card)
+			{
+				continue;
+			}
+
+			// 原版不允许变化牌组里的永恒牌，这里先移除永恒，变化后再给新牌加上。
+			bool isEternal = card.Keywords.Contains(CardKeyword.Eternal);
+			if ((!card.IsTransformable && !isEternal) || PickCard(card.Rarity, card, "rotate", i) is not { } canonical)
+			{
+				continue;
+			}
+
+			if (isEternal)
+			{
+				CardCmd.RemoveKeyword(card, CardKeyword.Eternal);
+			}
+
+			remaining.Remove(card);
+			transformations.Add(new CardTransformation(card, Owner.RunState.CreateCard(canonical, Owner)));
+		}
+
+		return transformations;
+	}
+
+	private CardModel? PickCard(CardRarity rarity, CardModel? exclude, string phase, int ordinal)
 	{
 		List<CardModel> pool = BuildStableCombatGenerationPool(
 			Owner.Character.CardPool
 				.GetUnlockedCards(Owner.UnlockState, Owner.RunState.CardMultiplayerConstraint)
-				.Where(card => card.Rarity == rarity
-					&& card.IsAllowedInRun(Owner.RunState)
-					&& (exclude == null || !card.Id.Equals(exclude.Id))));
-		if (pool.Count == 0)
-		{
-			return null;
-		}
-
-		return HextechStableRandom.Pick(
-			pool,
-			(RunState)Owner.RunState,
-			HextechStableRandom.CardKey,
-			"rdiy-122",
-			phase,
-			ordinal.ToString(),
-			HextechStableRandom.PlayerKey(Owner),
-			Owner.RunState.TotalFloor.ToString());
+				.Where(card => card.Rarity == rarity && card.IsAllowedInRun(Owner.RunState) && card.Id != exclude?.Id));
+		return pool.Count == 0
+			? null
+			: HextechStableRandom.Pick(
+				pool,
+				(RunState)Owner.RunState,
+				HextechStableRandom.CardKey,
+				"rdiy-122",
+				phase,
+				ordinal.ToString(),
+				HextechStableRandom.PlayerKey(Owner),
+				Owner.RunState.TotalFloor.ToString());
 	}
 
+	// FNV-1a。结果写入存档，算法不能改。
 	private static int HashCard(CardModel card)
 	{
+		const uint prime = 16777619;
 		unchecked
 		{
 			uint hash = 2166136261;
 			foreach (char ch in card.Id.Entry)
 			{
-				hash ^= ch;
-				hash *= 16777619;
+				hash = (hash ^ ch) * prime;
 			}
 
-			hash ^= (uint)card.CurrentUpgradeLevel;
-			hash *= 16777619;
-			hash ^= (uint)card.FloorAddedToDeck;
-			hash *= 16777619;
+			hash = (hash ^ (uint)card.CurrentUpgradeLevel) * prime;
+			hash = (hash ^ (uint)(card.FloorAddedToDeck ?? 0)) * prime;
 			return (int)hash;
 		}
 	}

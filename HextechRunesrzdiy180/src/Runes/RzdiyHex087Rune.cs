@@ -4,11 +4,9 @@ using MegaCrit.Sts2.Core.Saves;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>从牌组中移除2张牌，随机获得2张无色牌</summary>
-public sealed partial class RzdiyHex087Rune : RzdiyHexBatchRune
+/// <summary>「纯洁」（通用）：拾起时，从牌组中移除 2 张牌，再随机获得 2 张无色牌。</summary>
+public sealed class RzdiyHex087Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
-
 	private const int RemoveCount = 2;
 	private const int ColorlessCount = 2;
 
@@ -32,26 +30,18 @@ public sealed partial class RzdiyHex087Rune : RzdiyHexBatchRune
 			}
 		}
 
-		await GrantRandomColorlessCards(ColorlessCount);
+		await AddRandomColorlessCards();
 	}
 
-	private async Task GrantRandomColorlessCards(int count)
+	private async Task AddRandomColorlessCards()
 	{
-		List<CardModel> pool = ModelDb.CardPool<ColorlessCardPool>()
+		IEnumerable<CardModel> pool = ModelDb.CardPool<ColorlessCardPool>()
 			.GetUnlockedCards(Owner.UnlockState, Owner.RunState.CardMultiplayerConstraint)
-			.Where(static card => card.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare)
-			.Where(static card => card.CanBeGeneratedByModifiers)
-			.DistinctBy(static card => card.Id)
-			.OrderBy(static card => card.Id.Entry, StringComparer.Ordinal)
-			.ToList();
-		if (pool.Count == 0)
-		{
-			return;
-		}
-
+			.Where(static card => card.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare && card.CanBeGeneratedByModifiers)
+			.DistinctBy(static card => card.Id);
 		List<CardModel> picked = HextechStableRandom.PickDistinct(
 			pool,
-			count,
+			ColorlessCount,
 			(RunState)Owner.RunState,
 			HextechStableRandom.CardKey,
 			"rzdiy-hex087-colorless",

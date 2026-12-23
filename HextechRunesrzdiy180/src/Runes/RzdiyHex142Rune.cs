@@ -1,20 +1,16 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>每当你打出一张小刀，获得一点精准</summary>
-public sealed partial class RzdiyHex142Rune : RzdiyHexBatchRune
+/// <summary>「剐鳞」（猎人）：你每打出一张小刀，获得 1 点精准。</summary>
+public sealed class RzdiyHex142Rune : PackHexRune
 {
-
 	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
 	[
 		HoverTipFactory.FromCard<Shiv>()
 	];
-	protected override bool IsRoleAllowed(Player player) => IsSilentPlayer(player);
 
 	public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
-		if (Owner.Creature.IsDead
-			|| cardPlay.Card.Owner != Owner
-			|| !HextechKnifeHelper.IsShivLike(cardPlay.Card, Owner))
+		if (cardPlay.Card.Owner != Owner || !cardPlay.Card.Tags.Contains(CardTag.Shiv) || Owner.Creature.IsDead)
 		{
 			return;
 		}

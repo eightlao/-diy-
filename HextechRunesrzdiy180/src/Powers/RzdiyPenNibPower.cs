@@ -2,10 +2,8 @@ using MegaCrit.Sts2.Core.Models.Relics;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>
-/// 094 尖端发明家跨过钢笔尖阈值时授予的“下一张攻击牌双倍伤害”buff（原版无 PenNib buff，照 GigantificationPower 的 next-attack 结构写）。
-/// 图标由 PackPowerIconHooks 重定向为原版 PenNib 遗物图标；PowerModel.Id = RZDIY_PEN_NIB_POWER。
-/// </summary>
+/// <summary>「尖端发明家」让钢笔尖提前触发时给予：你的下一张攻击牌造成双倍伤害。</summary>
+/// <remarks>原版没有这样的能力，结构照原版的「巨大化」：攻击开始时锁定这次攻击，结束后减少 1 层。</remarks>
 public sealed class RzdiyPenNibPower : PowerModel
 {
 	private sealed class Data
@@ -21,29 +19,13 @@ public sealed class RzdiyPenNibPower : PowerModel
 
 	public override Task BeforeAttack(AttackCommand command)
 	{
-		if (command.ModelSource is not CardModel cardModel)
+		if (command.ModelSource is CardModel { Type: CardType.Attack } card
+			&& card.Owner.Creature == Owner
+			&& command.DamageProps.IsPoweredAttack())
 		{
-			return Task.CompletedTask;
-		}
-		if (cardModel.Owner.Creature != Owner)
-		{
-			return Task.CompletedTask;
-		}
-		if (cardModel.Type != CardType.Attack)
-		{
-			return Task.CompletedTask;
-		}
-		if (!command.DamageProps.IsPoweredAttack())
-		{
-			return Task.CompletedTask;
+			GetInternalData<Data>().CommandToModify ??= command;
 		}
 
-		Data data = GetInternalData<Data>();
-		if (data.CommandToModify != null)
-		{
-			return Task.CompletedTask;
-		}
-		data.CommandToModify = command;
 		return Task.CompletedTask;
 	}
 
@@ -54,18 +36,15 @@ public sealed class RzdiyPenNibPower : PowerModel
 			return 1m;
 		}
 
-		Data data = GetInternalData<Data>();
-		if (data.CommandToModify == null || cardSource == data.CommandToModify.ModelSource)
+		if (GetInternalData<Data>().CommandToModify is { } command && cardSource != command.ModelSource)
 		{
-			// 原版 PenNib 的 AttackToDouble 若会在同一击也 ×2，则本 buff 只当“替代”不叠乘（避免 ×4）。
-			PenNib? penNib = Owner.Player?.GetRelic<PenNib>();
-			if (penNib != null && penNib.ModifyDamageMultiplicative(target, amount, props, dealer, cardSource, cardPlay) > 1m)
-			{
-				return 1m;
-			}
-			return 2m;
+			return 1m;
 		}
-		return 1m;
+
+		// 钢笔尖自己也在这一击翻倍时不再叠乘。
+		bool doubledByRelic = Owner.Player?.GetRelic<PenNib>() is { } penNib
+			&& penNib.ModifyDamageMultiplicative(target, amount, props, dealer, cardSource, cardPlay) > 1m;
+		return doubledByRelic ? 1m : 2m;
 	}
 
 	public override async Task AfterAttack(PlayerChoiceContext choiceContext, AttackCommand command)

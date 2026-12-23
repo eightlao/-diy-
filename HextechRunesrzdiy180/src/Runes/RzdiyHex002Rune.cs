@@ -1,17 +1,15 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>战斗开始时，打出肉盾，回合结束时，打出巨像并将其消耗</summary>
-public sealed partial class RzdiyHex002Rune : RzdiyHexBatchRune
+/// <summary>「最佳队友」（战士，联机）：每场战斗的第一个回合开始时打出肉盾；自己的回合结束时打出巨像并将其消耗。</summary>
+public sealed class RzdiyHex002Rune : PackHexRune, IMultiplayerOnlyHex
 {
+	private bool _startedThisCombat;
 
 	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
 	[
 		HoverTipFactory.FromCard<Tank>(),
 		HoverTipFactory.FromCard<Colossus>()
 	];
-	private bool _startedThisCombat;
-
-	protected override bool IsRoleAllowed(Player player) => IsNetworkMultiplayer() && IsIroncladPlayer(player);
 
 	public override Task BeforeCombatStart()
 	{
@@ -19,8 +17,7 @@ public sealed partial class RzdiyHex002Rune : RzdiyHexBatchRune
 		return Task.CompletedTask;
 	}
 
-	// 「战斗开始时自动打出」按本模组既定口径挂持有者首回合开始（此时牌堆/能量/出牌管线已就绪，
-	// 也避免在 BeforeCombatStart 里打出被随后的能量重置覆盖）。每场战斗只触发一次。
+	// 开场的牌放在首回合开始时打出：BeforeCombatStart 时牌堆和能量都还没准备好。
 	public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
 	{
 		if (_startedThisCombat || player != Owner || Owner.Creature.IsDead || Owner.Creature.CombatState == null)
@@ -30,7 +27,7 @@ public sealed partial class RzdiyHex002Rune : RzdiyHexBatchRune
 
 		_startedThisCombat = true;
 		Flash();
-		await RzdiyHexBatch001_023_Helper.CreateAndAutoPlay<Tank>(Owner, choiceContext);
+		await AutoPlay.PlayGeneratedAsync<Tank>(Owner, choiceContext);
 	}
 
 	public override async Task AfterTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
@@ -41,6 +38,6 @@ public sealed partial class RzdiyHex002Rune : RzdiyHexBatchRune
 		}
 
 		Flash();
-		await RzdiyHexBatch001_023_Helper.CreateAndAutoPlay<Colossus>(Owner, choiceContext, exhaustAfterPlay: true);
+		await AutoPlay.PlayGeneratedAsync<Colossus>(Owner, choiceContext, exhaust: true);
 	}
 }

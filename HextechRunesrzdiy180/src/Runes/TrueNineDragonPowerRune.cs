@@ -1,11 +1,11 @@
+using System.Numerics;
+
 namespace HextechRunesrzdiy180;
 
-/// <summary>
-/// 真.九龙之力（通用，黄金）：战斗开始时随机获得一张兽药；每张兽药消耗后，随机获得一张尚未获得的兽药，
-/// 直到九种全部获得（按场重置；已获得集合用 9-bit SavedProperty 记录）。
-/// </summary>
-public sealed class TrueNineDragonPowerRune : HextechRelicBase
+/// <summary>「真·九龙之力」（通用）：战斗开始时，随机将一张兽药加入手牌；每张兽药被消耗后，再随机加入一张本场尚未获得的兽药，直到九种全部获得。</summary>
+public sealed class TrueNineDragonPowerRune : PackHexRune
 {
+	// 次序对应存档里的位掩码，不能调整。
 	private static readonly Func<CardModel>[] Drugs =
 	[
 		ModelDb.Card<QunbolongCard>,
@@ -19,61 +19,49 @@ public sealed class TrueNineDragonPowerRune : HextechRelicBase
 		ModelDb.Card<WinstrolCard>
 	];
 
-	private int _mask;
+	private int _obtainedMask;
 
+	/// <summary>本场战斗已获得的兽药，每种一位。</summary>
 	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
 	public int SavedNineDragonMask
 	{
-		get => _mask;
+		get => _obtainedMask;
 		set
 		{
-			_mask = value & 0x1FF;
+			_obtainedMask = value & ((1 << Drugs.Length) - 1);
 			InvokeDisplayAmountChanged();
 		}
 	}
 
 	public override bool ShowCounter => true;
 
-	public override int DisplayAmount => IsCanonical ? 0 : System.Numerics.BitOperations.PopCount((uint)_mask);
+	public override int DisplayAmount => IsCanonical ? 0 : BitOperations.PopCount((uint)_obtainedMask);
 
-	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-	[
-		.. Drugs.Select(static drug => HoverTipFactory.FromCard(drug()))
-	];
+	protected override IEnumerable<IHoverTip> ExtraHoverTips => Drugs.Select(static drug => HoverTipFactory.FromCard(drug()));
 
 	public override async Task BeforeCombatStart()
 	{
 		SavedNineDragonMask = 0;
-		if (Owner.PlayerCombatState == null
-			|| CombatManager.Instance.IsOverOrEnding
-			|| Owner.Creature.CombatState is not HextechCombatState combatState)
+		if (!CombatManager.Instance.IsOverOrEnding)
 		{
-			return;
+			await GrantNextDrug("combat-start");
 		}
-
-		Flash();
-		await GrantNextDrug(combatState, "combat-start");
 	}
 
 	public override async Task AfterCardExhausted(PlayerChoiceContext choiceContext, CardModel card, bool causedByEthereal)
 	{
-		if (card.Owner != Owner
-			|| card is not NineDragonVetDrugCardBase
-			|| Owner.Creature.IsDead
-			|| Owner.Creature.CombatState is not HextechCombatState combatState)
+		if (card is NineDragonVetDrugCardBase && card.Owner == Owner && !Owner.Creature.IsDead)
 		{
-			return;
+			await GrantNextDrug("exhaust");
 		}
-
-		await GrantNextDrug(combatState, "exhaust");
 	}
 
-	private async Task GrantNextDrug(HextechCombatState combatState, string source)
+	private async Task GrantNextDrug(string source)
 	{
 		int[] remaining = Enumerable.Range(0, Drugs.Length)
-			.Where(index => (_mask & (1 << index)) == 0)
+			.Where(index => (_obtainedMask & (1 << index)) == 0)
 			.ToArray();
-		if (remaining.Length == 0)
+		if (remaining.Length == 0 || Owner.Creature.CombatState is not { } combatState)
 		{
 			return;
 		}
@@ -85,7 +73,7 @@ public sealed class TrueNineDragonPowerRune : HextechRelicBase
 			"true-nine-dragon",
 			HextechStableRandom.PlayerKey(Owner),
 			source,
-			_mask.ToString());
+			_obtainedMask.ToString());
 		SavedNineDragonMask |= 1 << chosen;
 		Flash();
 		CardModel card = combatState.CreateCard(Drugs[chosen](), Owner);

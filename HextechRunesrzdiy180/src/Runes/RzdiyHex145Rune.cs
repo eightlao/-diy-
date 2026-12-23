@@ -1,12 +1,11 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>每当你造成未被格挡的伤害时，下回合你的能量+1，每回合至多触发两次。</summary>
-public sealed partial class RzdiyHex145Rune : RzdiyHexBatchRune
+/// <summary>「能量汲取」（通用）：你对敌人造成未被格挡的伤害时，下回合获得 1 点能量，每回合最多触发 2 次。</summary>
+public sealed class RzdiyHex145Rune : PackHexRune
 {
 	private const int MaxTriggersPerTurn = 2;
-	private int _triggersThisTurn;
 
-	protected override bool IsRoleAllowed(Player player) => true;
+	private int _triggersThisTurn;
 
 	public override async Task AfterDamageGiven(PlayerChoiceContext choiceContext, Creature? dealer, DamageResult result, ValueProp props, Creature target, CardModel? cardSource)
 	{
@@ -14,19 +13,16 @@ public sealed partial class RzdiyHex145Rune : RzdiyHexBatchRune
 			|| result.UnblockedDamage <= 0
 			|| target.Side != CombatSide.Enemy
 			|| !IsDamageFromOwner(dealer, cardSource)
-			|| !CombatManager.Instance.IsInProgress
-			|| Owner.Creature.CombatState == null)
+			|| !CombatManager.Instance.IsInProgress)
 		{
 			return;
 		}
 
 		EnsureTurnScopedStateCurrent(() => _triggersThisTurn = 0);
-		if (!TryConsumeTurnProc(ref _triggersThisTurn, MaxTriggersPerTurn))
+		if (TryConsumeTurnProc(ref _triggersThisTurn, MaxTriggersPerTurn))
 		{
-			return;
+			Flash();
+			await PowerCmd.Apply<EnergyNextTurnPower>(choiceContext, Owner.Creature, 1m, Owner.Creature, null);
 		}
-
-		Flash();
-		await PowerCmd.Apply<EnergyNextTurnPower>(choiceContext, Owner.Creature, 1m, Owner.Creature, null);
 	}
 }

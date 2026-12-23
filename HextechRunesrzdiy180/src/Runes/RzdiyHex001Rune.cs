@@ -1,14 +1,9 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>获得一张耗尽（耗尽能耗减一，同其它蓝色塔一移植，括号内容不显示）</summary>
-public sealed partial class RzdiyHex001Rune : RzdiyHexBatchRune
+/// <summary>「耗尽」（故障机器人）：拾起时获得一张耗尽。</summary>
+public sealed class RzdiyHex001Rune : PackHexRune
 {
-	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-	[
-		HoverTipFactory.FromCard<RzdiyConsumeCard>()
-	];
-
-	protected override bool IsRoleAllowed(Player player) => IsDefectPlayer(player);
+	protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<RzdiyConsumeCard>()];
 
 	public override bool HasUponPickupEffect => true;
 

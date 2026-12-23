@@ -1,27 +1,22 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>
-/// 009「神格」：STS1 观者 Divinity。持有时你的攻击造成三倍伤害，在你（参与）的回合结束时移除。
-/// </summary>
+/// <summary>「神格」：你的攻击造成三倍伤害，回合结束时移除。移植自《杀戮尖塔》观者的 Divinity。</summary>
 public sealed class RzdiyDivinityPower : PowerModel
 {
+	private const decimal DamageMultiplier = 3m;
+
 	public override PowerType Type => PowerType.Buff;
 
 	public override PowerStackType StackType => PowerStackType.Counter;
 
 	public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
 	{
-		if (dealer != Owner && !Owner.Pets.Contains(dealer))
-		{
-			return 1m;
-		}
-
-		if (!props.IsPoweredAttack() || cardSource == null)
-		{
-			return 1m;
-		}
-
-		return 3m;
+		return cardSource != null
+			&& dealer != null
+			&& (dealer == Owner || Owner.Pets.Contains(dealer))
+			&& props.IsPoweredAttack()
+				? DamageMultiplier
+				: 1m;
 	}
 
 	public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
@@ -34,13 +29,13 @@ public sealed class RzdiyDivinityPower : PowerModel
 
 	public override Task AfterRemoved(Creature oldOwner)
 	{
-		RzdiyDivinityFeedback.Stop();
+		RzdiyDivinityFeedback.Stop(oldOwner.Player);
 		return Task.CompletedTask;
 	}
 
 	public override Task AfterCombatEnd(CombatRoom room)
 	{
-		RzdiyDivinityFeedback.Stop();
+		RzdiyDivinityFeedback.Stop(Owner.Player);
 		return Task.CompletedTask;
 	}
 }

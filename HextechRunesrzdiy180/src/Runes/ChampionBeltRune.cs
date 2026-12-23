@@ -1,33 +1,25 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>
-/// 冠军腰带（通用，白银）：每当你给予敌人易伤时，再对其施加 1 层虚弱。
-/// </summary>
-public sealed class ChampionBeltRune : HextechRelicBase
+/// <summary>「冠军腰带」（通用）：你给予敌人易伤时，额外给予 1 层虚弱。</summary>
+public sealed class ChampionBeltRune : PackHexRune
 {
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
 		new PowerVar<WeakPower>(1m)
 	];
 
-
-	public override bool IsAvailableForPlayer(Player player)
-	{
-		return true;
-	}
-
-	public override Task AfterPowerAmountChanged(PlayerChoiceContext choiceContext, PowerModel power, decimal amount, Creature? applier, CardModel? cardSource)
+	public override async Task AfterPowerAmountChanged(PlayerChoiceContext choiceContext, PowerModel power, decimal amount, Creature? applier, CardModel? cardSource)
 	{
 		if (Owner.Creature.IsDead
+			|| amount <= 0m
 			|| power is not VulnerablePower
 			|| power.Owner.Side != CombatSide.Enemy
-			|| applier != Owner.Creature
-			|| amount <= 0m)
+			|| applier != Owner.Creature)
 		{
-			return Task.CompletedTask;
+			return;
 		}
 
 		Flash([power.Owner]);
-		return PowerCmd.Apply<WeakPower>(choiceContext, power.Owner, DynamicVars.Weak.BaseValue, Owner.Creature, cardSource);
+		await PowerCmd.Apply<WeakPower>(choiceContext, power.Owner, DynamicVars.Weak.BaseValue, Owner.Creature, cardSource);
 	}
 }

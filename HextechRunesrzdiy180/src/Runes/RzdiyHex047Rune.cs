@@ -1,64 +1,47 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>回合开始，所有敌人获得一点力量，每有一个敌人因此获得力量，我方所有成员便获得两点力量</summary>
-public sealed partial class RzdiyHex047Rune : RzdiyHexBatchRune
+/// <summary>「谁选的硫磺！」（通用，联机）：自己的回合开始时，所有敌人获得 1 点力量；每有一个敌人因此获得力量，我方所有成员（包括奥斯提等宠物）获得 2 点力量。</summary>
+public sealed class RzdiyHex047Rune : PackHexRune, IMultiplayerOnlyHex
 {
-	private const decimal EnemyStrengthGain = 1m;
+	private const decimal EnemyStrength = 1m;
 	private const decimal AllyStrengthPerEnemy = 2m;
-
-
-	protected override bool IsRoleAllowed(Player player) => IsNetworkMultiplayer();
 
 	public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
 	{
 		if (player != Owner
 			|| Owner.Creature.IsDead
-			|| Owner.Creature.CombatState is not HextechCombatState combatState
+			|| Owner.Creature.CombatState is not { } combatState
 			|| CombatManager.Instance.IsOverOrEnding)
 		{
 			return;
 		}
 
-		List<Creature> enemies = combatState.Enemies.Where(static enemy => enemy.IsAlive).ToList();
-		if (enemies.Count == 0)
-		{
-			return;
-		}
-
-		int strengthened = 0;
-		foreach (Creature enemy in enemies)
+		// 其他效果可能挡掉这点力量，所以按给予前后的层数统计。
+		int strengthenedEnemies = 0;
+		foreach (Creature enemy in combatState.Enemies.Where(static enemy => enemy.IsAlive).ToList())
 		{
 			int before = enemy.GetPowerAmount<StrengthPower>();
-			await PowerCmd.Apply<StrengthPower>(choiceContext, enemy, EnemyStrengthGain, Owner.Creature, null);
+			await PowerCmd.Apply<StrengthPower>(choiceContext, enemy, EnemyStrength, Owner.Creature, null);
 			if (enemy.GetPowerAmount<StrengthPower>() > before)
 			{
-				strengthened++;
+				strengthenedEnemies++;
 			}
 		}
 
-		if (strengthened <= 0)
+		if (strengthenedEnemies == 0)
 		{
 			return;
 		}
 
-		decimal allyAmount = AllyStrengthPerEnemy * strengthened;
-		// 2026-12-23 round155：“我方所有成员”包含所有玩家侧生物（含奥斯提等宠物/召唤物），不能只遍历 Players。
 		List<Creature> allies = combatState.Allies
-			.Where(static ally => ally != null && ally.IsAlive)
-			.OrderBy(static ally => ally.IsPlayer ? ally.Player.NetId : 0UL)
+			.Where(static ally => ally.IsAlive)
+			.OrderBy(static ally => ally.Player?.NetId ?? 0UL)
 			.ThenBy(static ally => ally.CombatId ?? uint.MaxValue)
 			.ToList();
 		Flash(allies);
 		foreach (Creature ally in allies)
 		{
-			try
-			{
-				await PowerCmd.Apply<StrengthPower>(choiceContext, ally, allyAmount, Owner.Creature, null);
-			}
-			catch (Exception ex)
-			{
-				PackLog.Warn("RzdiyHex047", $"all-ally Strength apply failed: source={Owner.NetId} target={ally.CombatId} amount={allyAmount} error={ex.GetType().Name}: {ex.Message}");
-			}
+			await PowerCmd.Apply<StrengthPower>(choiceContext, ally, AllyStrengthPerEnemy * strengthenedEnemies, Owner.Creature, null);
 		}
 	}
 }

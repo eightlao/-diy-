@@ -1,34 +1,15 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>卡牌可以无限强化（同more upgrade），每一场普通/精英/首领战胜利后，随机升级一/二/三张牌。</summary>
-public sealed partial class RzdiyHex092Rune : RzdiyHexBatchRune
+/// <summary>「登神长阶」（通用）：你的牌可以无限次升级；战胜普通敌人、精英、首领后，分别随机升级 1、2、3 张牌。</summary>
+public sealed class RzdiyHex092Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
-
-	private const int UpgradeLevelCap = int.MaxValue;
+	private static readonly HextechScopedDepthGuard LoadingCard = new();
+	private static readonly HextechScopedDepthGuard DowngradingOrphan = new();
 
 	private int _victoryOrdinal;
 
-	// 无限强化（同 more upgrade）：借鉴 HextechStarterUpgradeHooks 的多级升级做法，把持有者的卡牌 MaxUpgradeLevel 放宽到 int.MaxValue。
-	// 原版 MaxUpgradeLevel>1 时标题会显示「牌名+n」并按 OnUpgrade 逐级成长。
-	// 反序列化时 Owner 尚为空（逐级 UpgradeInternal 会触发 setter 上限检查），用 AsyncLocal 标记放行历史等级。
-	private static readonly AsyncLocal<int> DeserializationDepth = new();
-
-	// round150：DowngradeInternal 作用域：仅当 092 已不在场且该牌等级已超原版 MaxUpgradeLevel 时 +1 放宽。
-	private static readonly AsyncLocal<int> DowngradeGraceDepth = new();
-
-	private static int CapUpgradeLevel(int current)
-	{
-		return Math.Max(current, UpgradeLevelCap);
-	}
-
 	public override Task AfterCombatVictory(CombatRoom room)
 	{
-		if (Owner.Creature.IsDead)
-		{
-			return Task.CompletedTask;
-		}
-
 		int count = room.RoomType switch
 		{
 			RoomType.Monster => 1,
@@ -36,34 +17,23 @@ public sealed partial class RzdiyHex092Rune : RzdiyHexBatchRune
 			RoomType.Boss => 3,
 			_ => 0
 		};
-		if (count <= 0)
-		{
-			return Task.CompletedTask;
-		}
-
 		List<CardModel> upgradable = Owner.Deck.Cards.Where(static card => card.IsUpgradable).ToList();
-		if (upgradable.Count == 0)
+		if (Owner.Creature.IsDead || count == 0 || upgradable.Count == 0)
 		{
 			return Task.CompletedTask;
 		}
 
-		int ordinal = _victoryOrdinal++;
 		List<CardModel> chosen = HextechStableRandom.PickDistinct(
 			upgradable,
 			count,
 			(RunState)Owner.RunState,
-			static card => card.Id.Entry,
+			HextechStableRandom.CardKey,
 			"rzdiy-hex092-victory-upgrade",
 			HextechStableRandom.PlayerKey(Owner),
 			Owner.RunState.CurrentActIndex.ToString(),
 			Owner.RunState.ActFloor.ToString(),
 			room.RoomType.ToString(),
-			ordinal.ToString());
-		if (chosen.Count == 0)
-		{
-			return Task.CompletedTask;
-		}
-
+			_victoryOrdinal++.ToString());
 		Flash();
 		foreach (CardModel card in chosen)
 		{
@@ -73,136 +43,90 @@ public sealed partial class RzdiyHex092Rune : RzdiyHexBatchRune
 		return Task.CompletedTask;
 	}
 
+	/// <remarks>
+	/// 等级上限大于 1 时原版会自动显示“牌名+N”并逐级成长。本体的起始牌升级只在上限仍是 1 时放宽到 999，
+	/// 必须排在它后面，否则保住已有等级的那一步会让它误以为上限已经放宽过。
+	/// </remarks>
 	[HarmonyPatch(typeof(CardModel), nameof(CardModel.MaxUpgradeLevel), MethodType.Getter)]
-	[PackPatch("rzdiy-hex092.unlimited-upgrade", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
+	[PackPatch("rune.rzdiy-092.unlimited-upgrade", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
 	private static class MaxUpgradeLevelPatch
 	{
 		[HarmonyPostfix]
+		[HarmonyAfter(PackPatcher.HextechRunesHarmonyId)]
 		private static void Postfix(CardModel __instance, ref int __result)
 		{
+			// 规范模型没有 Owner，读取会抛异常；上限为 0 的牌本来就不能升级。
 			if (__result <= 0 || __instance.IsCanonical)
 			{
 				return;
 			}
 
-			// round150：092 被潘多拉/质变移除后，留下 CurrentUpgradeLevel > 基础上限的历史高等级牌。
-			// 随机降级的 DowngradeInternal 会先清0再逐级 UpgradeInternal；这里在降级前缀开的小窗口内放宽到
-			// 当前等级+1，让原版能安全降一级（此前会在 setter 的 max 检查处抛 InvalidOperationException）。
-			if (DowngradeGraceDepth.Value > 0)
+			if (DowngradingOrphan.IsActive)
 			{
-				__result = Math.Max(__result, __instance.CurrentUpgradeLevel == int.MaxValue ? int.MaxValue : __instance.CurrentUpgradeLevel + 1);
-				return;
+				__result = Math.Max(__result, __instance.CurrentUpgradeLevel + 1);
 			}
-
-			Player? owner;
-			try
+			else if (__instance.Owner is not { } owner)
 			{
-				owner = __instance.Owner;
-			}
-			catch (Exception)
-			{
-				return;
-			}
-
-			if (owner == null)
-			{
-				if (DeserializationDepth.Value > 0)
+				if (LoadingCard.IsActive)
 				{
-					__result = CapUpgradeLevel(__result);
+					__result = int.MaxValue;
 				}
-
-				return;
-			}
-
-			if (HasUnlimitedUpgradeRune(owner))
-			{
-				__result = CapUpgradeLevel(__result);
 			}
 			else
 			{
-				// round150：失去 092 后历史高等级牌「以当前等级为上限」（不再增长，标题仍显示 +N；
-				// 否则 MaxUpgradeLevel 回落到1，既显示成 + 又会在随机降级时越界）。
-				__result = Math.Max(__result, __instance.CurrentUpgradeLevel);
+				// 失去本海克斯后，已有的高等级以当前等级为上限，不再增长。
+				__result = owner.GetRelic<RzdiyHex092Rune>() != null
+					? int.MaxValue
+					: Math.Max(__result, __instance.CurrentUpgradeLevel);
 			}
-		}
-
-		// round150：去掉 Godot.Engine.GetProcessFrames 帧缓存：MaxUpgradeLevel 是高频 getter，但直接
-		// owner.GetRelic 只是一次很小的遗物表查找（本体 starter-upgrade 同款），还避免在无 Godot native 的
-		// 测试/校验场景调用 Engine 静态构造崩溃。
-		private static bool HasUnlimitedUpgradeRune(Player owner)
-		{
-			return owner.GetRelic<RzdiyHex092Rune>() != null;
 		}
 	}
 
+	/// <remarks>读档时先逐级升回存档里的等级，之后才指定 Owner。这期间查不到海克斯，不放宽上限的话第 2 级就会抛异常，存档读不出来。</remarks>
 	[HarmonyPatch(typeof(CardModel), nameof(CardModel.FromSerializable), typeof(SerializableCard))]
-	[PackPatch("rzdiy-hex092.unlimited-upgrade-load", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
-	private static class FromSerializablePatch
+	[PackPatch("rune.rzdiy-092.unlimited-upgrade-load", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
+	private static class LoadCardPatch
 	{
 		[HarmonyPrefix]
 		private static void Prefix()
 		{
-			DeserializationDepth.Value++;
+			LoadingCard.Enter();
 		}
 
 		[HarmonyFinalizer]
-		private static Exception? Finalizer(Exception? __exception)
+		private static void Finalizer()
 		{
-			DeserializationDepth.Value = Math.Max(0, DeserializationDepth.Value - 1);
-			return __exception;
+			LoadingCard.Exit();
 		}
 	}
 
-
-	// round150：失去 092 后的高等级“历史牌”遇随机降级（镜中倒影/Wongo/敌方升级海克斯）时，
-	// 原版 DowngradeInternal 清0后补 num 级会在 CurrentUpgradeLevel setter 撞 MaxUpgradeLevel=1 抛异常。
-	// 只在「无 092 且 CurrentUpgradeLevel > 原版 Max」时开一个前缀窗口放宽 +1，退出后恢复正常上限。
+	/// <remarks>
+	/// 降级时原版先把等级清零，再逐级升到目标等级。没有本海克斯时上限跟着当前等级一起归零，升到第 2 级就会抛异常，
+	/// 所以降级期间把上限放宽到“当前等级 + 1”，刚好够原版升回去。
+	/// </remarks>
 	[HarmonyPatch(typeof(CardModel), nameof(CardModel.DowngradeInternal), typeof(int))]
-	[PackPatch("rzdiy-hex092.orphan-downgrade-grace", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
-	private static class OrphanHighLevelDowngradePatch
+	[PackPatch("rune.rzdiy-092.orphan-downgrade", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
+	private static class OrphanDowngradePatch
 	{
 		[HarmonyPrefix]
 		private static void Prefix(CardModel __instance, out bool __state)
 		{
-			__state = false;
-			if (__instance.IsCanonical)
+			__state = !__instance.IsCanonical
+				&& __instance.CurrentUpgradeLevel > 1
+				&& __instance.Owner?.GetRelic<RzdiyHex092Rune>() == null;
+			if (__state)
 			{
-				return;
-			}
-
-			Player? owner;
-			try
-			{
-				owner = __instance.Owner;
-			}
-			catch (Exception)
-			{
-				return;
-			}
-
-			if (owner == null || owner.GetRelic<RzdiyHex092Rune>() != null)
-			{
-				return;
-			}
-
-			// 无 092 但牌仍是 >1 级（失去符文前的历史等级）：在降级窗口内放行，否则 DowngradeInternal 的
-			// 清零重放循环会在 setter 的 MaxUpgradeLevel 检查处抛 InvalidOperationException。
-			if (__instance.CurrentUpgradeLevel > 1)
-			{
-				__state = true;
-				DowngradeGraceDepth.Value++;
+				DowngradingOrphan.Enter();
 			}
 		}
 
 		[HarmonyFinalizer]
-		private static Exception? Finalizer(bool __state, Exception? __exception)
+		private static void Finalizer(bool __state)
 		{
 			if (__state)
 			{
-				DowngradeGraceDepth.Value = Math.Max(0, DowngradeGraceDepth.Value - 1);
+				DowngradingOrphan.Exit();
 			}
-
-			return __exception;
 		}
 	}
 }

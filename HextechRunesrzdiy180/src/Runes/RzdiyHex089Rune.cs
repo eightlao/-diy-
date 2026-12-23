@@ -3,29 +3,23 @@ using MegaCrit.Sts2.Core.Entities.Relics;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>商人售卖的普通稀有度货物价格减少80%，并且在售卖后会立即补货</summary>
-public sealed partial class RzdiyHex089Rune : RzdiyHexBatchRune
+/// <summary>「清仓大甩卖」（通用）：商人的普通稀有度卡牌、遗物和药水降价 80%，售出后立即补货。</summary>
+public sealed class RzdiyHex089Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
-
-	private const decimal DiscountMultiplier = 0.2m;
+	private const decimal PriceMultiplier = 0.2m;
 
 	public override decimal ModifyMerchantPrice(Player player, MerchantEntry entry, decimal cost)
 	{
-		if (player != Owner || !IsCommonRarityGoods(entry))
-		{
-			return cost;
-		}
-
-		return cost * DiscountMultiplier;
+		return player == Owner && IsCommon(entry) ? cost * PriceMultiplier : cost;
 	}
 
+	// 这里只决定要不要补货。补上什么由原版重新随机，与送货员相同，不限于普通稀有度。
 	public override bool ShouldRefillMerchantEntry(MerchantEntry entry, Player player)
 	{
-		return player == Owner && IsCommonRarityGoods(entry);
+		return player == Owner && IsCommon(entry);
 	}
 
-	private static bool IsCommonRarityGoods(MerchantEntry entry)
+	private static bool IsCommon(MerchantEntry entry)
 	{
 		return entry switch
 		{

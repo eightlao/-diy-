@@ -4,197 +4,128 @@ using MegaCrit.Sts2.Core.Models.Events;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>现在商人会售卖先古遗物(价格500～999不等，涅奥的100～250)</summary>
-public sealed partial class RzdiyHex063Rune : RzdiyHexBatchRune
+/// <summary>「巨型产业」（通用）：商人会售卖先古遗物，价格 500～999，涅奥的先古遗物 100～250。</summary>
+public sealed class RzdiyHex063Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
+	private static HashSet<ModelId>? _neowRelics;
 
-	private static HashSet<string>? _neowRelicIds;
+	// 涅奥事件可能给出的全部遗物，不只是名字带“涅奥”的几件。
+	private static HashSet<ModelId> NeowRelics => _neowRelics ??= ModelDb.Event<Neow>().AllPossibleOptions
+		.Select(static option => option.Relic?.Id)
+		.OfType<ModelId>()
+		.ToHashSet();
 
-	// “涅奥的”遗物 = 涅奥事件所有可能给出的遗物（即 NeowsBones 所说的“涅奥遗物”），不只是 4 件名字带“涅奥的”的遗物。
-	private static HashSet<string> NeowRelicIds
-	{
-		get
-		{
-			if (_neowRelicIds != null)
-			{
-				return _neowRelicIds;
-			}
-
-			HashSet<string> ids = ModelDb.Event<Neow>()
-				.AllPossibleOptions
-				.Select(static option => option.Relic)
-				.OfType<RelicModel>()
-				.Select(static relic => relic.Id.Entry)
-				.ToHashSet(StringComparer.Ordinal);
-			return _neowRelicIds = ids;
-		}
-	}
-
-	private static bool IsNeowRelic(RelicModel relic)
-	{
-		return NeowRelicIds.Contains(relic.Id.Entry);
-	}
-
-	// 先古遗物原版 MerchantCost 为 999999999（不卖）。这里给持有者商店里的先古遗物定价：
-	// 普通先古 500~999，涅奥事件的那批先古遗物（NeowRelicIds）100~250；按模型与幕确定性定价，UI 重绘不跳价。
+	// 先古遗物的原版价格是不可购买的天文数字。这里按幕次和遗物算出固定价格，重开界面不会变。
 	public override decimal ModifyMerchantPrice(Player player, MerchantEntry entry, decimal cost)
 	{
-		if (player != Owner || entry is not MerchantRelicEntry relicEntry || relicEntry.Model is not { } relic || relic.Rarity != RelicRarity.Ancient)
+		if (player != Owner || entry is not MerchantRelicEntry { Model: { Rarity: RelicRarity.Ancient } relic })
 		{
 			return cost;
 		}
 
-		RunState runState = (RunState)player.RunState;
-		bool neow = IsNeowRelic(relic);
-		int low = neow ? 100 : 500;
-		int span = neow ? 151 : 500;
-		int roll = HextechStableRandom.IndexFromRawParts(
-			span,
-			runState.Rng.StringSeed,
+		(int lowest, int highest) = NeowRelics.Contains(relic.Id) ? (100, 250) : (500, 999);
+		return lowest + HextechStableRandom.IndexFromRawParts(
+			highest - lowest + 1,
+			player.RunState.Rng.StringSeed,
 			"rdiy-hex063-price",
-			runState.CurrentActIndex.ToString(),
+			player.RunState.CurrentActIndex.ToString(),
 			HextechStableRandom.PlayerKey(player),
 			relic.Id.Entry);
-		return low + roll;
 	}
 
-	// 原版 GetDefaultRelicEntries 私有静态：普通商店创建时用它生成 3 个遗物货位。
-	// 持有本符文时保留原版 2 个普通/商店货位，只把第 1 个随机位换成先古遗物（不是整店只卖先古）。
-	[PackPatch("rzdiy-hex063.ancient-shop", "巨型产业", Hexes = [typeof(RzdiyHex063Rune)])]
+	/// <summary>这名玩家现在能买的先古遗物，都已初始化完毕，可以直接上架。</summary>
+	private static List<RelicModel> GetAncientRelicsForSale(Player player, IReadOnlySet<ModelId> onShelf)
+	{
+		RunState runState = (RunState)player.RunState;
+		return ModelDb.AllRelics
+			.Where(relic => relic.Rarity == RelicRarity.Ancient
+				&& relic.IsAllowedInShops
+				&& relic.IsAllowed(runState)
+				&& !onShelf.Contains(relic.Id)
+				&& player.Relics.All(owned => owned.Id != relic.Id))
+			.OrderBy(static relic => relic.Id.Entry, StringComparer.Ordinal)
+			.Select(static relic => relic.ToMutable())
+			.Where(relic => AncientRelicSetup.TryPrepare(relic, player, runState))
+			.ToList();
+	}
+
+	/// <summary>进货时把第一个遗物货位换成先古遗物，另外两个照原版。</summary>
+	/// <remarks>
+	/// 原版方法是私有静态方法，进货没有可用的 Hook；在后缀里替换货位，会让原版先从遗物池抽走一件再丢掉，影响之后的遗物，
+	/// 因此只在持有者进货时跳过原版，并保持原版的稀有度抽取次序。
+	/// </remarks>
 	[HarmonyPatch(typeof(MerchantInventory), "GetDefaultRelicEntries", typeof(Player))]
-	private static class RzdiyHex063AncientShopPatch
+	[PackPatch("rune.rzdiy-063.stock", "巨型产业", Hexes = [typeof(RzdiyHex063Rune)], CopiesVanillaLogic = true)]
+	private static class StockPatch
 	{
 		[HarmonyPrefix]
+		[HarmonyPriority(Priority.Low)]
 		private static bool Prefix(Player player, ref List<MerchantRelicEntry> __result)
 		{
-			if (player.GetRelic<RzdiyHex063Rune>() == null)
-			{
-				return true;
-			}
-
-			// 与 115 会员卡的特殊商店冲突：115 要求只售 Shop 稀有度。若这里塞入 1 个先古位，
-			// 115 的 FilterSpecialShopInventory 会把它滤掉，剩余 2 个货位 → NMerchantInventory 的
-			// 第 3 个空 Relic 子节点 Entry=null，UpdateNavigation 空引用卡死。特殊商店让原版
-			// GetDefaultRelicEntries 走（115 的 FillSlot 前缀会把 3 格都强制为 Shop 稀有度）。
-			if (RzdiyHex115Rune.IsSpecialShopActive())
-			{
-				return true;
-			}
-
-			__result = BuildMixedShopRelicEntries(player);
-			return false;
-		}
-	}
-
-	// 原版补货（TheCourier 等）走 MerchantRelicEntry.RestockAfterPurchase → FillSlot 的普通稀有度池；
-	// 持有本符文时只有“买走的是先古遗物”这一份才从先古池补回先古位（排除当前货架和已持有的）；
-	// 普通位补货保持原版随机稀有度混池，保证商店不是只剩先古遗物。
-	[PackPatch("rzdiy-hex063.ancient-shop-restock", "巨型产业", Hexes = [typeof(RzdiyHex063Rune)])]
-	[HarmonyPatch(typeof(MerchantRelicEntry), "RestockAfterPurchase", typeof(MerchantInventory))]
-	private static class RzdiyHex063AncientRestockPatch
-	{
-		[HarmonyPrefix]
-		private static bool Prefix(MerchantRelicEntry __instance, MerchantInventory? inventory)
-		{
-			Player player = __instance.Player;
+			// 「会员卡」的特殊商店只卖商店遗物，先古遗物会被它滤掉，留下空货位。
 			if (player.GetRelic<RzdiyHex063Rune>() == null
-				|| __instance.Model?.Rarity != RelicRarity.Ancient)
+				|| RzdiyHex115Rune.IsInSpecialShop()
+				|| GetAncientRelicsForSale(player, new HashSet<ModelId>()) is not { Count: > 0 } ancients)
 			{
 				return true;
 			}
 
 			RunState runState = (RunState)player.RunState;
-			HashSet<string> excluded = inventory == null
-				? new HashSet<string>(StringComparer.Ordinal)
-				: inventory.RelicEntries
-					.Select(static entry => entry.Model)
-					.OfType<RelicModel>()
-					.Select(static relic => relic.Id.Entry)
-					.ToHashSet(StringComparer.Ordinal);
-			List<RelicModel> pool = BuildAncientShopPool(player, runState, excluded);
-			if (pool.Count == 0)
-			{
-				return true;
-			}
-
-			int index = HextechStableRandom.Index(
+			RelicModel ancient = ancients[HextechStableRandom.Index(
 				runState,
-				pool.Count,
-				"rdiy-hex063-restock",
+				ancients.Count,
+				"rdiy-hex063-shop-ancient",
 				HextechStableRandom.PlayerKey(player),
-				runState.CurrentActIndex.ToString(),
-				runState.TotalFloor.ToString());
-			MethodInfo? setModel = typeof(MerchantRelicEntry).GetMethod("SetModel", BindingFlags.Instance | BindingFlags.NonPublic);
-			if (setModel == null)
-			{
-				return true;
-			}
+				runState.CurrentActIndex.ToString())];
 
-			setModel.Invoke(__instance, [pool[index]]);
+			// 原版会先抽好前两个货位的稀有度，第一次的结果这里用不到，但次数要一致。
+			RelicFactory.RollRarity(player.PlayerRng.Shops);
+			RelicRarity second = RelicFactory.RollRarity(player.PlayerRng.Shops);
+			__result =
+			[
+				new MerchantRelicEntry(ancient, player),
+				new MerchantRelicEntry(second, player),
+				new MerchantRelicEntry(RelicRarity.Shop, player)
+			];
 			return false;
 		}
 	}
 
-	// 不再整店替换：保留原版 [随机稀有度, 随机稀有度, Shop专属] 三格，只把第 1 格换成随机先古遗物。
-	// 这样商店既会卖先古遗物，也仍会卖原本的普通/商店遗物（用户：可以出售先古遗物而不是只有先古遗物）。
-	private static List<MerchantRelicEntry> BuildMixedShopRelicEntries(Player player)
+	/// <summary>买走先古遗物后补货（送货员等）时，补上另一件先古遗物；普通货位照原版补货。</summary>
+	/// <remarks>原版在补货方法内部直接抽普通遗物，没有 Hook 能指定补什么，因此只对先古货位跳过原版。</remarks>
+	[HarmonyPatch(typeof(MerchantRelicEntry), "RestockAfterPurchase", typeof(MerchantInventory))]
+	[PackPatch("rune.rzdiy-063.restock", "巨型产业", Hexes = [typeof(RzdiyHex063Rune)])]
+	private static class RestockPatch
 	{
-		RunState runState = (RunState)player.RunState;
-		List<RelicModel> pool = BuildAncientShopPool(player, runState, null);
-		RelicModel? ancient = null;
-		if (pool.Count > 0)
+		[HarmonyPrefix]
+		[HarmonyPriority(Priority.Low)]
+		[HarmonyBefore(PackPatcher.HextechRunesHarmonyId)]
+		private static bool Prefix(MerchantRelicEntry __instance, MerchantInventory? inventory)
 		{
-			int index = HextechStableRandom.Index(
+			Player player = __instance.Player;
+			if (__instance.Model?.Rarity != RelicRarity.Ancient
+				|| player.GetRelic<RzdiyHex063Rune>() == null
+				|| VanillaMembers.SetMerchantRelic is not { } setRelic)
+			{
+				return true;
+			}
+
+			HashSet<ModelId> onShelf = inventory?.RelicEntries.Select(static entry => entry.Model?.Id).OfType<ModelId>().ToHashSet() ?? [];
+			List<RelicModel> ancients = GetAncientRelicsForSale(player, onShelf);
+			if (ancients.Count == 0)
+			{
+				return true;
+			}
+
+			RunState runState = (RunState)player.RunState;
+			setRelic.Invoke(__instance, [ancients[HextechStableRandom.Index(
 				runState,
-				pool.Count,
-				"rdiy-hex063-shop-ancient",
+				ancients.Count,
+				"rdiy-hex063-restock",
 				HextechStableRandom.PlayerKey(player),
-				runState.CurrentActIndex.ToString());
-			ancient = pool[index];
+				runState.CurrentActIndex.ToString(),
+				runState.TotalFloor.ToString())]]);
+			return false;
 		}
-
-		RelicRarity[] rarities =
-		[
-			RelicFactory.RollRarity(player.PlayerRng.Shops),
-			RelicFactory.RollRarity(player.PlayerRng.Shops),
-			RelicRarity.Shop
-		];
-		List<MerchantRelicEntry> entries = new(rarities.Length);
-		for (int i = 0; i < rarities.Length; i++)
-		{
-			entries.Add(i == 0 && ancient != null
-				? new MerchantRelicEntry(ancient, player)
-				: new MerchantRelicEntry(rarities[i], player));
-		}
-		return entries;
-	}
-
-	// 候选先古遗物池（mutable 实例）。ArchaicTooth / TouchOfOrobas 依赖玩家牌组前置：
-	// 与 RelicBundleGrantHelper 同口径先调用 SetupForPlayer，返回 false 的候选剔除。
-	private static List<RelicModel> BuildAncientShopPool(Player player, RunState runState, HashSet<string>? excludedIds)
-	{
-		List<RelicModel> pool = [];
-		foreach (RelicModel canonical in ModelDb.AllRelics
-			.Where(static relic => relic.Rarity == RelicRarity.Ancient && relic.IsAllowedInShops)
-			.OrderBy(static relic => relic.Id.Entry, StringComparer.Ordinal))
-		{
-			if (!canonical.IsAllowed(runState)
-				|| player.Relics.Any(owned => owned.Id == canonical.Id)
-				|| (excludedIds != null && excludedIds.Contains(canonical.Id.Entry)))
-			{
-				continue;
-			}
-
-			RelicModel mutable = canonical.ToMutable();
-			if (!RzdiyAncientRelicSupport.Prepare(mutable, player, runState))
-			{
-				continue;
-			}
-
-			pool.Add(mutable);
-		}
-
-		return pool;
 	}
 }

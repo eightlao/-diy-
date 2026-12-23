@@ -1,63 +1,9 @@
 namespace HextechRunesrzdiy180;
 
-// CardKeywordOrder 把 Eternal 排在说明之后；但 018 要求「永恒词条放最顶上」。
-// 只对 RzdiyNecronomicurseCard 的最终描述做一次重排，其他卡的正常顺序不动。
-[HarmonyPatch]
-[PackPatch("rune.rdziy-018.necro-eternal-top", "死灵诅咒：永恒词条置顶", Hexes = [typeof(RzdiyHex018Rune)])]
-internal static class RzdiyNecronomicurseEternalTopPatch
-{
-	private static readonly MethodInfo? CardTextMethod = typeof(CardModel).Assembly
-		.GetType("MegaCrit.Sts2.Core.Entities.Cards.CardKeywordExtensions")
-		?.GetMethod("GetCardText", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-
-	[HarmonyTargetMethod]
-	private static MethodBase? TargetMethod()
-	{
-		return typeof(CardModel).GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-			.FirstOrDefault(static m => m.Name == "GetDescriptionForPile" && m.GetParameters().Length == 3);
-	}
-
-	[HarmonyPostfix]
-	private static void Postfix(CardModel __instance, ref string __result)
-	{
-		try
-		{
-			if (__instance is not RzdiyNecronomicurseCard || string.IsNullOrEmpty(__result))
-			{
-				return;
-			}
-
-			string eternalText = CardTextMethod?.Invoke(null, new object[] { CardKeyword.Eternal }) as string ?? string.Empty;
-			if (eternalText.Length == 0)
-			{
-				return;
-			}
-
-			string[] lines = __result.Split('\n');
-			if (lines.Length <= 1 || lines[^1] != eternalText)
-			{
-				return;
-			}
-
-			__result = eternalText + "\n" + string.Join("\n", lines, 0, lines.Length - 1);
-		}
-		catch
-		{
-			// 文本排序失败绝不阻塞卡面显示；退回游戏默认顺序。
-		}
-	}
-}
-
-/// <summary>
-/// 018「死灵诅咒」：STS1 Necronomicurse 的 1:1 移植。不能被打出；当这张牌被消耗时，将其返还到你的手牌。
-/// 文本对齐 StS1 原版：「不能被打出。这个诅咒无法逃脱。」另加 StS2「永恒」词条（无法移除/变化），
-/// 并用 Harmony 把自动生成的「永恒。」行从末尾移到最顶上（CardKeywordOrder 默认把它排在说明之后）。
-/// </summary>
+/// <summary>「死灵诅咒」：不能被打出，被消耗时回到手牌。移植自《杀戮尖塔》的 Necronomicurse，用永恒表示它无法移除。</summary>
 public sealed class RzdiyNecronomicurseCard : HextechOwnerPoolTokenCard
 {
-	private const string NecronomicursePortraitPath = "res://HextechRunesrzdiy180/images/cards/sts1_necronomicurse_art.png";
-
-	public override string PortraitPath => NecronomicursePortraitPath;
+	public override string PortraitPath => PackAssets.CardImages + "sts1_necronomicurse_art.png";
 
 	public override int MaxUpgradeLevel => 0;
 
@@ -70,19 +16,39 @@ public sealed class RzdiyNecronomicurseCard : HextechOwnerPoolTokenCard
 
 	public override async Task AfterCardExhausted(PlayerChoiceContext choiceContext, CardModel card, bool causedByEthereal)
 	{
-		// 2026-12-22 round130：不再要求此刻 Pile==Exhaust。其它消耗时效果可能先跑并把牌打了/移到弃牌堆
-		// （如 130「所有牌被消耗时会再打出一次」的 AutoPlay / 125 的结算顺序）。只要它还在战斗里且没回到手，
-		// 就按 STS1 Necronomicurse 语义补回手牌；已回手则跳过，避免重复 Add。
-		if (!ReferenceEquals(card, this)
-			|| Owner == null
-			|| Owner.Creature.IsDead
-			|| card.Pile == null
-			|| card.Pile.Type == PileType.Hand)
+		// 不要求它此刻还在消耗牌堆：其他「消耗时」效果可能先结算，已经把它移到了别处。
+		if (card == this
+			&& Owner.Creature.IsAlive
+			&& Pile is { } pile
+			&& pile.Type != PileType.Hand)
 		{
-			return;
+			await CardPileCmd.Add(this, PileType.Hand);
+		}
+	}
+
+	/// <summary>原版把「永恒」排在说明之后，这张牌要放在最上面。</summary>
+	[HarmonyPatch]
+	[PackPatch("ui.necronomicurse-eternal-first", "死灵诅咒的「永恒」显示在最上面", Hexes = [typeof(RzdiyHex018Rune)], Optional = true)]
+	private static class EternalFirstPatch
+	{
+		/// <summary>公开的重载都会转到这个私有重载；它的参数里有私有枚举，只能按参数个数找。</summary>
+		[HarmonyTargetMethod]
+		private static MethodBase TargetMethod()
+		{
+			return AccessTools.FirstMethod(typeof(CardModel), static method => method.Name == "GetDescriptionForPile" && method.GetParameters().Length == 3);
 		}
 
-		// STS1：Necronomicurse 被消耗时即刻回到手牌（可被再次消耗，反复触发）。
-		await CardPileCmd.Add(this, PileType.Hand);
+		[HarmonyPostfix]
+		private static void Postfix(CardModel __instance, ref string __result)
+		{
+			if (__instance is not RzdiyNecronomicurseCard
+				|| VanillaMembers.GetKeywordCardText?.Invoke(null, [CardKeyword.Eternal]) is not string eternal
+				|| !__result.EndsWith("\n" + eternal, StringComparison.Ordinal))
+			{
+				return;
+			}
+
+			__result = eternal + "\n" + __result[..^(eternal.Length + 1)];
+		}
 	}
 }

@@ -1,10 +1,8 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>你现在可以获得其他角色的专属海克斯，立即随机获得一个同品级其他角色专属的海克斯</summary>
-public sealed partial class RzdiyHex081Rune : RzdiyHexBatchRune
+/// <summary>「棱镜碎片」（通用，白银）：可以获得其他角色的专属海克斯；拾起时随机获得一个其他角色专属的白银海克斯。</summary>
+public sealed class RzdiyHex081Rune : PackHexRune
 {
-	protected override bool IsRoleAllowed(Player player) => true;
-
 	public override bool HasUponPickupEffect => true;
 
 	public override async Task AfterObtained()
@@ -15,44 +13,29 @@ public sealed partial class RzdiyHex081Rune : RzdiyHexBatchRune
 		}
 
 		Flash();
-		List<Type> candidates = RzdiyHexCrossCharacterSupport.GetOtherCharacterExclusiveTypes(Owner, HextechRarityTier.Silver);
-		await RzdiyHexCrossCharacterSupport.ObtainRandomRunes(Owner, candidates, 1, "rzdiy-hex081");
+		await CrossCharacterHexes.ObtainRandomAsync(
+			Owner,
+			CrossCharacterHexes.GetOtherCharacterExclusive(Owner, HextechRarityTier.Silver),
+			1,
+			"rzdiy-hex081");
 	}
+}
 
-	// 「你现在可以获得其他角色的专属海克斯」：把 HextechRunes 的统一可用性入口 IsAvailableForPlayer
-	// 在玩家持有 081/082/083 时，对其他角色专属符文放行。该入口是内部静态方法，只能动态解析补丁。
-	// 边界：以 metadata 的 characterPool 或本批次「IsRoleAllowed 为唯一条件」的符文判定角色专属；
-	// 其它非角色限制（例如牌组条件）不会被误放开。
-	[HarmonyPatch]
-	[PackPatch("rzdiy.cross-character.availability", "棱镜碎片/棱光残块/多彩结晶", Hexes = [typeof(RzdiyHex081Rune), typeof(RzdiyHex082Rune), typeof(RzdiyHex083Rune)])]
-	private static class CrossCharacterAvailabilityPatch
+/// <summary>
+/// 棱镜碎片、棱光残块、多彩结晶共用：持有任意一个时，其他角色的专属海克斯也能进入候选。
+/// 只放行“因为角色不符”而不可用的海克斯，牌组、幕次等其他条件不受影响。
+/// </summary>
+[HarmonyPatch]
+[PackPatch("shared.cross-character-availability", "棱镜碎片、棱光残块、多彩结晶", Hexes = [typeof(RzdiyHex081Rune), typeof(RzdiyHex082Rune), typeof(RzdiyHex083Rune)])]
+internal static class CrossCharacterAvailabilityPatch
+{
+	[HarmonyTargetMethod]
+	private static MethodBase? TargetMethod() => HextechInternals.IsAvailableForPlayer;
+
+	[HarmonyPostfix]
+	private static void Postfix(RelicModel relic, Player player, ref bool __result)
 	{
-		[HarmonyTargetMethod]
-		private static MethodBase? TargetMethod()
-		{
-			Type? catalog = typeof(HextechRelicBase).Assembly.GetType("HextechRunes.HextechCatalog");
-			return catalog?.GetMethod("IsAvailableForPlayer", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, [typeof(RelicModel), typeof(Player)], null);
-		}
-
-		[HarmonyPostfix]
-		private static void Postfix(RelicModel relic, Player player, ref bool __result)
-		{
-			try
-			{
-				if (__result || !RzdiyHexCrossCharacterSupport.HasUnlock(player))
-				{
-					return;
-				}
-
-				if (RzdiyHexCrossCharacterSupport.IsOtherCharacterExclusiveType(relic.GetType(), player))
-				{
-					__result = true;
-				}
-			}
-			catch (Exception ex)
-			{
-				PackLog.Warn("RzdiyCrossCharacter", $"Availability postfix failed: {ex.GetType().Name}: {ex.Message}");
-			}
-		}
+		__result = __result
+			|| (CrossCharacterHexes.HasUnlock(player) && CrossCharacterHexes.IsOtherCharacterExclusive(relic.GetType(), player));
 	}
 }

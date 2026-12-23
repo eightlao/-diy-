@@ -1,35 +1,25 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>随机删除10张未升级的牌</summary>
-public sealed partial class RzdiyHex099Rune : RzdiyHexBatchRune
+/// <summary>「次品淘汰」（通用）：拾起时，随机移除 10 张未升级的牌。</summary>
+public sealed class RzdiyHex099Rune : PackHexRune
 {
-	public override bool HasUponPickupEffect => true;
+	private const int RemoveCount = 10;
 
-	protected override bool IsRoleAllowed(Player player) => true;
+	public override bool HasUponPickupEffect => true;
 
 	public override async Task AfterObtained()
 	{
-		List<CardModel> candidates = Owner.Deck.Cards
-			.Where(static card => card.IsRemovable && card.CurrentUpgradeLevel == 0)
-			.ToList();
-		if (candidates.Count == 0)
-		{
-			return;
-		}
-
-		List<CardModel> selected = HextechStableRandom.PickDistinct(
-			candidates,
-			Math.Min(10, candidates.Count),
+		List<CardModel> removed = HextechStableRandom.PickDistinct(
+			Owner.Deck.Cards.Where(static card => card.IsRemovable && !card.IsUpgraded),
+			RemoveCount,
 			(RunState)Owner.RunState,
 			HextechStableRandom.CardKey,
 			"rdiy-099-scrap",
 			HextechStableRandom.PlayerKey(Owner));
-		if (selected.Count == 0)
+		if (removed.Count > 0)
 		{
-			return;
+			Flash();
+			await CardPileCmd.RemoveFromDeck(removed, showPreview: false);
 		}
-
-		Flash();
-		await CardPileCmd.RemoveFromDeck(selected, showPreview: false);
 	}
 }

@@ -1,178 +1,84 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>
-/// 神圣共鸣（通用，黄金，仅联机）：你恢复生命值或增加最大生命上限时，每名存活队友获得同等的恢复 / 最大生命提升。
-/// 治疗取 AfterCurrentHpChanged(delta &gt; 0)：仅在战斗内（有 CombatState）触发，按 hook 给出的 delta 等量治疗队友。
-/// 最大生命上限增加走 CreatureCmd.GainMaxHp 的 Harmony 包装：原方法结束后按实际 MaxHp 增量给队友 GainMaxHp；
-/// 它在内部触发的 Heal 通过 GainMaxHpDepth 抑制，避免同一份增量被治疗共享重复结算。
-/// </summary>
-public sealed class DivineResonanceRune : HextechRelicBase
+/// <summary>「神圣共鸣」（通用，联机）：你在战斗中恢复生命，或增加最大生命时，每名存活队友获得等量的恢复或最大生命。</summary>
+public sealed class DivineResonanceRune : PackHexRune, IMultiplayerOnlyHex
 {
-	private static readonly HextechScopedDepthGuard ShareGuard = new();
-	private static readonly AsyncLocal<int> GainMaxHpDepth = new();
+	// 分享给队友的恢复和最大生命不再触发任何人的神圣共鸣。
+	private static readonly HextechScopedDepthGuard Sharing = new();
 
-	public override bool IsAvailableForPlayer(Player player)
-	{
-		return IsNetworkMultiplayer();
-	}
+	// 增加最大生命会附带同样数值的恢复。这部分已随最大生命分享，不再单独分享一次。
+	private static readonly HextechScopedDepthGuard GainingMaxHp = new();
 
 	public override async Task AfterCurrentHpChanged(Creature creature, decimal delta)
 	{
-		if (ShareGuard.IsActive
-			|| GainMaxHpDepth.Value > 0
-			|| delta <= 0m
-			|| creature != Owner.Creature
-			|| Owner.Creature.IsDead)
+		if (creature == Owner.Creature && delta > 0m && !GainingMaxHp.IsActive)
+		{
+			await ShareAsync(teammate => CreatureCmd.Heal(teammate, delta));
+		}
+	}
+
+	private async Task ShareMaxHpGainAsync(int gained)
+	{
+		if (gained > 0)
+		{
+			await ShareAsync(teammate => CreatureCmd.GainMaxHp(teammate, gained));
+		}
+	}
+
+	private async Task ShareAsync(Func<Creature, Task> share)
+	{
+		if (Sharing.IsActive || Owner.Creature.IsDead || AutoPlay.GetOtherAlivePlayers(Owner) is not { Count: > 0 } teammates)
 		{
 			return;
 		}
 
-		List<Creature> teammates = GetAliveTeammates(Owner);
-		if (teammates.Count == 0)
-		{
-			return;
-		}
-
-		PackLog.Info("RzdiyDivineResonance", $"heal share: source={Owner.NetId} amount={delta} targets={teammates.Count}.");
-		await ShareGuard.RunAsync(async () =>
+		await Sharing.RunAsync(async () =>
 		{
 			Flash();
-			foreach (Creature teammate in teammates)
+			foreach (Player teammate in teammates.Where(static teammate => teammate.Creature.IsAlive))
 			{
-				if (teammate == null || teammate.IsDead)
-				{
-					continue;
-				}
-
-				try
-				{
-					await CreatureCmd.Heal(teammate, delta);
-				}
-				catch (Exception ex)
-				{
-					// 单个目标失败不中断其它队友；记日志定位是否单端异常导致分叉。
-					PackLog.Warn("RzdiyDivineResonance", $"heal share failed: source={Owner.NetId} target={teammate.CombatId} amount={delta} error={ex.GetType().Name}: {ex.Message}");
-				}
+				await share(teammate.Creature);
 			}
 		});
 	}
 
-	internal static List<Creature> GetAliveTeammates(Player owner)
-	{
-		return owner.RunState.Players
-			.Where(static player => player.Creature != null && !player.Creature.IsDead)
-			.Where(player => player != owner)
-			.OrderBy(static player => player.NetId)
-			.Select(static player => player.Creature)
-			.ToList();
-	}
-
-	internal static async Task ShareMaxHpGain(Creature creature, int delta)
-	{
-		if (delta <= 0
-			|| ShareGuard.IsActive
-			|| creature.Player is not Player player
-			|| player.GetRelic<DivineResonanceRune>() is not DivineResonanceRune rune
-			|| rune.Owner != player
-			|| player.Creature.IsDead)
-		{
-			return;
-		}
-
-		List<Creature> teammates = GetAliveTeammates(player);
-		if (teammates.Count == 0)
-		{
-			return;
-		}
-
-		PackLog.Info("RzdiyDivineResonance", $"maxhp share: source={player.NetId} amount={delta} targets={teammates.Count}.");
-		await ShareGuard.RunAsync(async () =>
-		{
-			rune.Flash();
-			foreach (Creature teammate in teammates)
-			{
-				if (teammate == null || teammate.IsDead)
-				{
-					continue;
-				}
-
-				try
-				{
-					await CreatureCmd.GainMaxHp(teammate, delta);
-				}
-				catch (Exception ex)
-				{
-					PackLog.Warn("RzdiyDivineResonance", $"maxhp share failed: source={player.NetId} target={teammate.CombatId} amount={delta} error={ex.GetType().Name}: {ex.Message}");
-				}
-			}
-		});
-	}
-
-	// Prefix 里 GainMaxHpDepth++ 属于调用方执行流；进入异步方法后立刻还原调用方计数，避免状态泄漏，
-	// 捕获的异步执行流继续保留 count=1，直到原方法结束（与 HextechCombatHooks.MaxHp 的写法同型）。
-	internal static Task WrapGainMaxHp(Task original, Creature creature, int maxHpBefore)
-	{
-		Task wrapped = CompleteGainMaxHp(original, creature, maxHpBefore);
-		GainMaxHpDepth.Value = Math.Max(0, GainMaxHpDepth.Value - 1);
-		return wrapped;
-	}
-
-	private static async Task CompleteGainMaxHp(Task original, Creature creature, int maxHpBefore)
-	{
-		try
-		{
-			await original;
-		}
-		finally
-		{
-			GainMaxHpDepth.Value = Math.Max(0, GainMaxHpDepth.Value - 1);
-		}
-
-		await ShareMaxHpGain(creature, creature.MaxHp - maxHpBefore);
-	}
-
+	/// <summary>按最大生命的实际增量分享，本体的最大生命系数已计入。</summary>
 	[HarmonyPatch(typeof(CreatureCmd), nameof(CreatureCmd.GainMaxHp), typeof(Creature), typeof(decimal))]
 	[PackPatch("rune.divine-resonance.gain-max-hp", "神圣共鸣", Hexes = [typeof(DivineResonanceRune)])]
 	private static class GainMaxHpPatch
 	{
-		private readonly record struct GainState(int MaxHpBefore, bool Tracked);
-
-		// Prefix 用 High：先于 base combat.gain-max-hp 的 Low 前缀（后者会按最大生命系数改写 amount）。
-		// 我们只记 MaxHpBefore 并开 GainMaxHpDepth 窗口，具体数值由后续前缀/原版结算，最终以实际 MaxHp 差为准。
 		[HarmonyPrefix]
 		[HarmonyPriority(Priority.High)]
-		private static void Prefix(Creature creature, out GainState __state)
+		private static void Prefix(Creature creature, out int? __state)
 		{
-			bool tracked = creature.Player?.GetRelic<DivineResonanceRune>() != null;
-			__state = new GainState(creature.MaxHp, tracked);
-			if (tracked)
+			__state = null;
+			if (!Sharing.IsActive && creature.Player?.GetRelic<DivineResonanceRune>() != null)
 			{
-				GainMaxHpDepth.Value++;
+				__state = creature.MaxHp;
+				GainingMaxHp.Enter();
 			}
 		}
 
-		// Harmony: 高优先级先跑，低优先级后跑。base HextechCombatHooks 的 combat.gain-max-hp postfix 是 400，
-		// 这里用 Priority.Low 让它先包一层（GoliathMaxHpGuard 在它的 wrapper 里退出），我们再包最外层：
-		// 等原 GainMaxHp 的 Goliath 换算和 task 全结束后才 ShareMaxHpGain。若默认 400 与 base 同级，顺序
-		// 取决于安装顺序，可能在我们的 ShareMaxHpGain 里仍带着 GoliathMaxHpGuard -> 队友的 GainMaxHp 不换算=不同步。
+		// 必须包在本体的后缀外面：本体在自己的包装里退出最大生命换算的作用域，
+		// 在那之前分享，队友获得的最大生命就不会按队友自己的系数换算。
 		[HarmonyPostfix]
 		[HarmonyPriority(Priority.Low)]
-		private static void Postfix(Creature creature, GainState __state, ref Task __result)
+		private static void Postfix(Creature creature, ref Task __result, ref int? __state)
 		{
-			if (__state.Tracked)
+			if (__state is { } maxHpBefore && creature.Player?.GetRelic<DivineResonanceRune>() is { } rune)
 			{
-				__result = WrapGainMaxHp(__result, creature, __state.MaxHpBefore);
+				__state = null;
+				__result = GainingMaxHp.WrapEnteredTask(__result, () => rune.ShareMaxHpGainAsync(creature.MaxHp - maxHpBefore));
 			}
 		}
 
+		// 同步抛出异常时后缀不会执行，在这里退出前缀进入的作用域。
 		[HarmonyFinalizer]
-		private static void Finalizer(GainState __state, Exception? __exception)
+		private static void Finalizer(int? __state)
 		{
-			// 原方法同步抛异常时 Postfix 不会执行，Prefix 里 GainMaxHpDepth++ 会泄漏；只在异常时补退。
-			// 正常/异步异常路径已由 WrapGainMaxHp/Wrap... finally 退掉，不能再减。
-			if (__exception != null && __state.Tracked)
+			if (__state != null)
 			{
-				GainMaxHpDepth.Value = Math.Max(0, GainMaxHpDepth.Value - 1);
+				GainingMaxHp.Exit();
 			}
 		}
 	}
