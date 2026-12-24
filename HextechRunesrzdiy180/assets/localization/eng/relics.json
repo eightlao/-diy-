@@ -336,7 +336,7 @@
   "RZDIY_HEX088_RUNE.description": "Whenever [gold]Osty[/gold] dies, raise your Max HP by [blue]2[/blue].",
   "RZDIY_HEX088_RUNE.flavor": "The tougher Osty's bones, the richer the broth.",
   "RZDIY_HEX089_RUNE.title": "Clearance Sale",
-  "RZDIY_HEX089_RUNE.description": "The Merchant's Common wares cost [blue]80%[/blue] less and are restocked when bought.",
+  "RZDIY_HEX089_RUNE.description": "The Merchant's Common wares cost [blue]80%[/blue] less. Buying any item immediately restocks it.",
   "RZDIY_HEX089_RUNE.flavor": "Everything must go. There is always one more empty spot on the shelf.",
   "RZDIY_HEX090_RUNE.title": "Upgrade: Boot Sequence",
   "RZDIY_HEX090_RUNE.description": "Upon pickup, add [blue]1[/blue] [gold]Boot Sequence[/gold] to your [gold]Deck[/gold]. Whenever you play [gold]Boot Sequence[/gold], also draw [blue]4[/blue] cards, gain [blue]3[/blue] Energy, heal [green]2[/green] HP, and gain [blue]1[/blue] [gold]Focus[/gold].",
@@ -521,5 +521,8 @@
   "RZDIY_HEX075_RUNE.description_defect": "Whenever a combat card reward contains a Rare card, it also contains [blue]1[/blue] [gold]Biased Cognition[/gold]. Boss rewards contain [blue]1[/blue] additional [gold]Biased Cognition[/gold].",
   "RZDIY_HEX124_ENEMY_RUNE.description": "Whenever a player creates, gains, or draws a Status card, add [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] random Status cards into their [gold]Discard Pile[/gold].",
   "RZDIY_HEX125_ENEMY_RUNE.description": "Players' Curse and Status cards return to their [gold]Hand[/gold] after being [gold]Exhausted[/gold]. Players' Curse cards gain [gold]Eternal[/gold].",
-  "RZDIY_HEX126_ENEMY_RUNE.description": "Players' Curse cards gain [gold]Eternal[/gold]."
+  "RZDIY_HEX126_ENEMY_RUNE.description": "Players' Curse cards gain [gold]Eternal[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.title": "You Can't Outscale Me",
+  "RZDIY_HEX055_SOLO_RUNE.description": "At the start of your turn, you gain [blue]2[/blue] [gold]Dexterity[/gold] and ALL enemies gain [blue]1[/blue] [gold]Strength[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.flavor": "You got stronger. Shame you're still slower than me."
 }

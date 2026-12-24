@@ -13,8 +13,9 @@ public sealed class RareTreasureRune : PackHexRune
 {
 	private const int DoubleTreasureChancePercent = 65;
 
-	// 初始值是 -1，而第一幕是 0：必须按“不等于初始值”判断是否写入，否则第一幕的记录读档后会丢失。
-	[SavedProperty(SerializationCondition.SaveIfNotPropertyDefault)]
+	// 初值 -1，而第一幕是 0：必须保存二者。不能用 SaveIfNotPropertyDefault：取属性默认值会 new 遗物，
+	// ModelDb 同 ID 重复注册会抛 DuplicateModelException（2026-12-24 黑屏）。
+	[SavedProperty(SerializationCondition.AlwaysSave)]
 	public int SavedDoubleTreasureActIndex { get; set; } = -1;
 
 	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]

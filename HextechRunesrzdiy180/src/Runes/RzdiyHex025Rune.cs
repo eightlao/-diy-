@@ -8,8 +8,10 @@ namespace HextechRunesrzdiy180;
 public sealed class RzdiyHex025Rune : PackHexRune, IHextechSharedCombatVictoryRune
 {
 	/// <summary>获得时所在的幕次，进入下一幕后失效；-1 表示存档里没有这一项。</summary>
-	/// <remarks>第一幕的序号 0 正好是 int 的默认值，按类型默认值省略会让其他玩家读到 -1，联机校验不一致。</remarks>
-	[SavedProperty(SerializationCondition.SaveIfNotPropertyDefault)]
+	/// <remarks>第一幕的序号 0 是 int 默认值，不能用 SaveIfNotTypeDefault；也不能用 SaveIfNotPropertyDefault，
+	/// 后者取属性默认值时会 new 一个遗物，AbstractModel 构造会因 ModelDb 已有同 ID 再次注册而抛 DuplicateModelException（2026-12-24 黑屏）。
+	/// AlwaysSave 同时保存 0 与 -1：既联机一致，也不会触发属性默认值实例化。</remarks>
+	[SavedProperty(SerializationCondition.AlwaysSave)]
 	public int SavedActiveActIndex { get; set; } = -1;
 
 	public override Task AfterObtained()

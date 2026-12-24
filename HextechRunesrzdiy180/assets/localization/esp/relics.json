@@ -336,7 +336,7 @@
   "RZDIY_HEX088_RUNE.description": "Cada vez que [gold]Puro Hueso[/gold] muere, aumentan tus PV máx. en [blue]2[/blue].",
   "RZDIY_HEX088_RUNE.flavor": "Mientras más duro sea Puro Hueso, más sabroso será el caldo.",
   "RZDIY_HEX089_RUNE.title": "Liquidación total",
-  "RZDIY_HEX089_RUNE.description": "Los artículos de rareza común del Comerciante cuestan un [blue]80 %[/blue] menos y se reponen cuando los compras.",
+  "RZDIY_HEX089_RUNE.description": "Los artículos de rareza común del Comerciante cuestan un [blue]80 %[/blue] menos. Cualquier artículo que compres se repone de inmediato.",
   "RZDIY_HEX089_RUNE.flavor": "Todo debe irse. Siempre queda un lugar vacío en el estante.",
   "RZDIY_HEX090_RUNE.title": "Mejora: Secuencia de reinicio",
   "RZDIY_HEX090_RUNE.description": "Al recogerla, agregas [blue]1[/blue] [gold]Secuencia de reinicio[/gold] al [gold]mazo[/gold]. Cada vez que juegas [gold]Secuencia de reinicio[/gold], también robas [blue]4[/blue] cartas, obtienes [blue]3[/blue] de energía, recuperas [green]2[/green] PV y obtienes [blue]1[/blue] de [gold]concentración[/gold].",
@@ -521,5 +521,8 @@
   "RZDIY_HEX075_RUNE.description_defect": "Cada vez que las cartas recompensa de un combate contienen una carta rara, también contienen [blue]1[/blue] [gold]Percepción sesgada[/gold]. Las recompensas de jefe contienen [blue]1[/blue] [gold]Percepción sesgada[/gold] adicional.",
   "RZDIY_HEX124_ENEMY_RUNE.description": "Cada vez que un jugador crea, obtiene o roba una carta de estado, se agregan [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] cartas de estado al azar a su [gold]pila de descarte[/gold].",
   "RZDIY_HEX125_ENEMY_RUNE.description": "Las cartas de maldición y de estado de los jugadores regresan a su [gold]mano[/gold] después de [gold]agotarse[/gold]. Las cartas de maldición de los jugadores obtienen [gold]inmutabilidad[/gold].",
-  "RZDIY_HEX126_ENEMY_RUNE.description": "Las cartas de maldición de los jugadores obtienen [gold]inmutabilidad[/gold]."
+  "RZDIY_HEX126_ENEMY_RUNE.description": "Las cartas de maldición de los jugadores obtienen [gold]inmutabilidad[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.title": "No puedes superarme",
+  "RZDIY_HEX055_SOLO_RUNE.description": "Al inicio de tu turno, obtienes [blue]2[/blue] de [gold]destreza[/gold] y TODOS los enemigos obtienen [blue]1[/blue] de [gold]fuerza[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.flavor": "Te hiciste más fuerte. Lástima que sigas siendo más lento que yo."
 }

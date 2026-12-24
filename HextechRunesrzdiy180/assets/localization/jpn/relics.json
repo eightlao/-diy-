@@ -336,7 +336,7 @@
   "RZDIY_HEX088_RUNE.description": "[gold]オスティ[/gold]が死亡するたび、最大HPが[blue]2[/blue]増加する。",
   "RZDIY_HEX088_RUNE.flavor": "オスティの骨が頑丈なほど、出汁は濃くなる。",
   "RZDIY_HEX089_RUNE.title": "在庫一掃セール",
-  "RZDIY_HEX089_RUNE.description": "商人が売るコモンの商品の価格が[blue]80%[/blue]割引され、購入するとすぐに補充される。",
+  "RZDIY_HEX089_RUNE.description": "商人が売るコモンの商品の価格が[blue]80%[/blue]割引される。どの商品を購入してもすぐに補充される。",
   "RZDIY_HEX089_RUNE.flavor": "本日売り切り。なぜか棚には、いつもひとつ空きがある。",
   "RZDIY_HEX090_RUNE.title": "アップグレード: 起動シーケンス",
   "RZDIY_HEX090_RUNE.description": "取得時、[gold]起動シーケンス[/gold]を[blue]1[/blue]枚[gold]デッキ[/gold]に追加する。[gold]起動シーケンス[/gold]をプレイするたび、さらにカードを[blue]4[/blue]枚引き、[blue]3[/blue]エナジーを得て、HPを[green]2[/green]回復し、[gold]集中力[/gold][blue]1[/blue]を得る。",
@@ -521,5 +521,8 @@
   "RZDIY_HEX075_RUNE.description_defect": "戦闘のカード報酬にレアカードが含まれるたび、[gold]認知偏向[/gold]も[blue]1[/blue]枚選択肢に加わる。ボスの報酬に、追加で[gold]認知偏向[/gold]が[blue]1[/blue]枚含まれる。",
   "RZDIY_HEX124_ENEMY_RUNE.description": "プレイヤーが状態異常を作成するか、得るか、引くたび、ランダムな状態異常を[blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue]枚そのプレイヤーの[gold]捨て札[/gold]に加える。",
   "RZDIY_HEX125_ENEMY_RUNE.description": "プレイヤーの呪いと状態異常は、[gold]廃棄[/gold]された後に[gold]手札[/gold]に戻る。プレイヤーの呪いが[gold]永劫[/gold]を得る。",
-  "RZDIY_HEX126_ENEMY_RUNE.description": "プレイヤーの呪いが[gold]永劫[/gold]を得る。"
+  "RZDIY_HEX126_ENEMY_RUNE.description": "プレイヤーの呪いが[gold]永劫[/gold]を得る。",
+  "RZDIY_HEX055_SOLO_RUNE.title": "成長なら負けない",
+  "RZDIY_HEX055_SOLO_RUNE.description": "ターン開始時、あなたは[gold]敏捷[/gold][blue]2[/blue]を得て、すべての敵は[gold]筋力[/gold][blue]1[/blue]を得る。",
+  "RZDIY_HEX055_SOLO_RUNE.flavor": "強くなったね。でも残念、まだこっちのほうが速い。"
 }

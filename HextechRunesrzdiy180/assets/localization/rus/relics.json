@@ -336,7 +336,7 @@
   "RZDIY_HEX088_RUNE.description": "Повышает максимальные ОЗ на [blue]2[/blue], когда [gold]Костя[/gold] погибает.",
   "RZDIY_HEX088_RUNE.flavor": "Чем крепче кости у Кости, тем наваристее бульон.",
   "RZDIY_HEX089_RUNE.title": "Полная распродажа",
-  "RZDIY_HEX089_RUNE.description": "Обычные товары Торговца стоят на [blue]80%[/blue] меньше, и их запас пополняется сразу после покупки.",
+  "RZDIY_HEX089_RUNE.description": "Обычные товары Торговца стоят на [blue]80%[/blue] меньше. Любой купленный товар сразу восполняется.",
   "RZDIY_HEX089_RUNE.flavor": "Сегодня продается все. На полке всегда найдется еще одно пустое место.",
   "RZDIY_HEX090_RUNE.title": "Улучшение: Инициализация",
   "RZDIY_HEX090_RUNE.description": "При получении добавляет в [gold]колоду[/gold] [blue]1[/blue] [gold]«Инициализацию»[/gold]. Когда вы разыгрываете [gold]«Инициализацию»[/gold], вы также добираете [blue]4[/blue] карты, получаете [blue]3[/blue] энергии, восполняете [green]2[/green] ОЗ и получаете [blue]1[/blue] [gold]фокуса[/gold].",
@@ -521,5 +521,8 @@
   "RZDIY_HEX075_RUNE.description_defect": "Если в наградном наборе за бой есть редкая карта, в нем также есть [blue]1[/blue] [gold]«Предвзятость»[/gold]. Награда за босса содержит еще [blue]1[/blue] [gold]«Предвзятость»[/gold].",
   "RZDIY_HEX124_ENEMY_RUNE.description": "Когда игрок создает, получает или добирает Статус, добавляет в его [gold]стопку сброса[/gold] [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] случайных Статуса.",
   "RZDIY_HEX125_ENEMY_RUNE.description": "[gold]Сожженные[/gold] Проклятия и Статусы игроков возвращаются к ним в [gold]руку[/gold]. Проклятия игроков становятся [gold]вечными[/gold].",
-  "RZDIY_HEX126_ENEMY_RUNE.description": "Проклятия игроков становятся [gold]вечными[/gold]."
+  "RZDIY_HEX126_ENEMY_RUNE.description": "Проклятия игроков становятся [gold]вечными[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.title": "Тебе меня не догнать",
+  "RZDIY_HEX055_SOLO_RUNE.description": "В начале вашего хода вы получаете [blue]2[/blue] [gold]ловкости[/gold], а ВСЕ враги — [blue]1[/blue] [gold]силы[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.flavor": "Ты стал сильнее. Жаль, что все равно отстаешь."
 }

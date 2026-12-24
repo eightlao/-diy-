@@ -336,7 +336,7 @@
   "RZDIY_HEX088_RUNE.description": "Chaque fois que [gold]Titos[/gold] meurt, augmentez vos PV Max de [blue]2[/blue].",
   "RZDIY_HEX088_RUNE.flavor": "Plus les os de Titos sont durs, plus le bouillon est riche.",
   "RZDIY_HEX089_RUNE.title": "Liquidation totale",
-  "RZDIY_HEX089_RUNE.description": "Les articles de rareté Commune du Marchand coûtent [blue]80%[/blue] de moins et sont renouvelés dès que vous les achetez.",
+  "RZDIY_HEX089_RUNE.description": "Les articles de rareté Commune du Marchand coûtent [blue]80%[/blue] de moins. Tout article acheté est renouvelé immédiatement.",
   "RZDIY_HEX089_RUNE.flavor": "Tout doit disparaître. Il reste toujours une place vide en rayon.",
   "RZDIY_HEX090_RUNE.title": "Amélioration : Programme de démarrage",
   "RZDIY_HEX090_RUNE.description": "Lorsque vous obtenez cette relique, ajoutez [blue]1[/blue] [gold]Programme de démarrage[/gold] à votre [gold]Deck[/gold]. Chaque fois que vous jouez [gold]Programme de démarrage[/gold], piochez aussi [blue]4[/blue] cartes, gagnez [blue]3[/blue] d'Énergie, récupérez [green]2[/green] PV et gagnez [blue]1[/blue] de [gold]Focalisation[/gold].",
@@ -521,5 +521,8 @@
   "RZDIY_HEX075_RUNE.description_defect": "Chaque fois qu'une récompense de carte de combat contient une carte Rare, elle contient aussi [blue]1[/blue] [gold]Biais cognitif[/gold]. Les récompenses de Boss contiennent [blue]1[/blue] [gold]Biais cognitif[/gold] supplémentaire.",
   "RZDIY_HEX124_ENEMY_RUNE.description": "Chaque fois qu'un joueur crée, obtient ou pioche une carte Statut, ajoutez [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] cartes Statut aléatoires à sa [gold]Défausse[/gold].",
   "RZDIY_HEX125_ENEMY_RUNE.description": "Les cartes Malédiction et Statut des joueurs reviennent dans leur [gold]Main[/gold] après avoir été [gold]Épuisées[/gold]. Les cartes Malédiction des joueurs gagnent [gold]Éternel[/gold].",
-  "RZDIY_HEX126_ENEMY_RUNE.description": "Les cartes Malédiction des joueurs gagnent [gold]Éternel[/gold]."
+  "RZDIY_HEX126_ENEMY_RUNE.description": "Les cartes Malédiction des joueurs gagnent [gold]Éternel[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.title": "Vous ne me dépasserez pas",
+  "RZDIY_HEX055_SOLO_RUNE.description": "Au début de votre tour, vous gagnez [blue]2[/blue] de [gold]Dextérité[/gold] et TOUS les ennemis gagnent [blue]1[/blue] de [gold]Force[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.flavor": "Vous voilà plus fort. Dommage, vous restez plus lent que moi."
 }

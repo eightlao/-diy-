@@ -336,7 +336,7 @@
   "RZDIY_HEX088_RUNE.description": "كلما مات [gold]أوستي[/gold]، ارفع صحتك القصوى بمقدار [blue]2[/blue].",
   "RZDIY_HEX088_RUNE.flavor": "كلما اشتدت عظام أوستي، ازداد الحساء دسمًا.",
   "RZDIY_HEX089_RUNE.title": "تصفية شاملة",
-  "RZDIY_HEX089_RUNE.description": "تقل تكلفة بضائع التاجر الشائعة بنسبة [blue]80%[/blue]، ويُعاد تزويدها عند شرائها.",
+  "RZDIY_HEX089_RUNE.description": "تقل تكلفة بضائع التاجر الشائعة بنسبة [blue]80%[/blue]، ويُعاد تزويد أي سلعة تشتريها فورًا.",
   "RZDIY_HEX089_RUNE.flavor": "كل شيء للبيع اليوم. وعلى الرف دائمًا مكان فارغ آخر.",
   "RZDIY_HEX090_RUNE.title": "تطوير: تسلسل الإقلاع",
   "RZDIY_HEX090_RUNE.description": "عند الالتقاط، أضف [blue]1[/blue] [gold]تسلسل الإقلاع[/gold] إلى [gold]مجموعتك[/gold]. كلما لعبت [gold]تسلسل الإقلاع[/gold]، اسحب أيضًا [blue]4[/blue] بطاقات، واكسب [blue]3[/blue] طاقة، واستعد [green]2[/green] صحة، واكسب [blue]1[/blue] [gold]تركيز[/gold].",
@@ -521,5 +521,8 @@
   "RZDIY_HEX075_RUNE.description_defect": "كلما احتوت مكافأة بطاقات القتال على بطاقة نادرة، تحتوي أيضًا على [blue]1[/blue] [gold]إدراك متحيز[/gold]. تحتوي مكافآت الزعماء على [blue]1[/blue] [gold]إدراك متحيز[/gold] إضافية.",
   "RZDIY_HEX124_ENEMY_RUNE.description": "كلما أنشأ لاعب بطاقة حالة أو حصل عليها أو سحبها، أضف [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] بطاقات حالة عشوائية إلى [gold]كومة الرمي[/gold] الخاصة به.",
   "RZDIY_HEX125_ENEMY_RUNE.description": "تعود بطاقات العبء والحالة الخاصة باللاعبين إلى [gold]أيديهم[/gold] بعد أن [gold]تُستهلك[/gold]. تكتسب بطاقات العبء الخاصة باللاعبين [gold]أبدية[/gold].",
-  "RZDIY_HEX126_ENEMY_RUNE.description": "تكتسب بطاقات العبء الخاصة باللاعبين [gold]أبدية[/gold]."
+  "RZDIY_HEX126_ENEMY_RUNE.description": "تكتسب بطاقات العبء الخاصة باللاعبين [gold]أبدية[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.title": "لن تلحق بي",
+  "RZDIY_HEX055_SOLO_RUNE.description": "في بداية دورك، تحصل على [blue]2[/blue] [gold]رشاقة[/gold] ويكسب جميع الأعداء [blue]1[/blue] [gold]قوة[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.flavor": "لقد صرت أقوى. من المؤسف أنك ما زلت أبطأ مني."
 }

@@ -9,8 +9,9 @@ public sealed class RzdiyHex069Rune : PackHexRune
 	private const int VictoryGold = 200;
 
 	// 地图标记不进存档，读档时会按同一种子重新标记全部 7 处，所以要记下本幕已经领过的坐标。
-	// 第一幕的索引是 0，必须按属性初值 -1 判断要不要保存，按类型默认值判断会漏掉第一幕。
-	[SavedProperty(SerializationCondition.SaveIfNotPropertyDefault)]
+	// 第一幕的索引是 0：用 AlwaysSave 同时保存 0 与初值 -1；不能用 SaveIfNotPropertyDefault，
+	// 它 new 遗物取属性默认值时会触发 ModelDb 同 ID 重复注册异常。
+	[SavedProperty(SerializationCondition.AlwaysSave)]
 	public int SavedBountyActIndex { get; set; } = -1;
 
 	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]

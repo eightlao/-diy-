@@ -3,7 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Relics;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>「清仓大甩卖」（通用）：商人的普通稀有度卡牌、遗物和药水降价 80%，售出后立即补货。</summary>
+/// <summary>「清仓大甩卖」（通用）：商人的普通稀有度卡牌、遗物和药水降价 80%；购买任意商品后立即补货（送货员逻辑）。</summary>
 public sealed class RzdiyHex089Rune : PackHexRune
 {
 	private const decimal PriceMultiplier = 0.2m;
@@ -13,10 +13,10 @@ public sealed class RzdiyHex089Rune : PackHexRune
 		return player == Owner && IsCommon(entry) ? cost * PriceMultiplier : cost;
 	}
 
-	// 这里只决定要不要补货。补上什么由原版重新随机，与送货员相同，不限于普通稀有度。
+	// 送货员逻辑：只要是自己购买的商品，不论稀有度，卖完都会立即补货。补上什么由原版重新随机。
 	public override bool ShouldRefillMerchantEntry(MerchantEntry entry, Player player)
 	{
-		return player == Owner && IsCommon(entry);
+		return player == Owner;
 	}
 
 	private static bool IsCommon(MerchantEntry entry)

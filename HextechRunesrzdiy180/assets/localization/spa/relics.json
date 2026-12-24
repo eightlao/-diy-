@@ -336,7 +336,7 @@
   "RZDIY_HEX088_RUNE.description": "Siempre que [gold]Nudillos[/gold] muera, aumenta tus PV máx. en [blue]2[/blue].",
   "RZDIY_HEX088_RUNE.flavor": "Cuanto más duros son los huesos de Nudillos, más sustancioso es el caldo.",
   "RZDIY_HEX089_RUNE.title": "Liquidación total",
-  "RZDIY_HEX089_RUNE.description": "Los artículos de rareza Común del Comerciante cuestan un [blue]80 %[/blue] menos y se reponen al comprarlos.",
+  "RZDIY_HEX089_RUNE.description": "Los artículos de rareza Común del Comerciante cuestan un [blue]80 %[/blue] menos. Cualquier artículo que compres se repone al instante.",
   "RZDIY_HEX089_RUNE.flavor": "¡Fuera existencias! En el estante siempre queda otro hueco.",
   "RZDIY_HEX090_RUNE.title": "Mejora: Secuencia de arranque",
   "RZDIY_HEX090_RUNE.description": "Al recoger esta reliquia, añade [blue]1[/blue] [gold]Secuencia de arranque[/gold] a tu [gold]Mazo[/gold]. Siempre que juegues [gold]Secuencia de arranque[/gold], roba también [blue]4[/blue] cartas, gana [blue]3[/blue] de Energía, recupera [green]2[/green] PV y gana [blue]1[/blue] de [gold]Concentración[/gold].",
@@ -521,5 +521,8 @@
   "RZDIY_HEX075_RUNE.description_defect": "Siempre que una recompensa de cartas de combate contenga una carta Rara, contendrá también [blue]1[/blue] [gold]Conocimiento parcial[/gold]. Las recompensas de Jefe contienen [blue]1[/blue] [gold]Conocimiento parcial[/gold] adicional.",
   "RZDIY_HEX124_ENEMY_RUNE.description": "Siempre que un jugador cree, obtenga o robe una carta de Estado, añade [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] cartas de Estado aleatorias a su [gold]Pila de descarte[/gold].",
   "RZDIY_HEX125_ENEMY_RUNE.description": "Las Maldiciones y las cartas de Estado de los jugadores vuelven a su [gold]Mano[/gold] tras ser [gold]Agotadas[/gold]. Las Maldiciones de los jugadores ganan [gold]Eterna[/gold].",
-  "RZDIY_HEX126_ENEMY_RUNE.description": "Las Maldiciones de los jugadores ganan [gold]Eterna[/gold]."
+  "RZDIY_HEX126_ENEMY_RUNE.description": "Las Maldiciones de los jugadores ganan [gold]Eterna[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.title": "A mí no me superas",
+  "RZDIY_HEX055_SOLO_RUNE.description": "Al comienzo de tu turno, obtienes [blue]2[/blue] de [gold]Destreza[/gold] y TODOS los enemigos ganan [blue]1[/blue] de [gold]Fuerza[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.flavor": "Te has hecho más fuerte. Lástima que sigas siendo más lento que yo."
 }

@@ -11,15 +11,16 @@ public sealed partial class RzdiyHex115Rune : PackHexRune
 {
 	private const string LogTag = "MemberCard";
 
-	// 三项的初始值都是 -1，而第一幕、第一列是 0：必须按“不等于初始值”判断是否写入。
-	// 否则第一幕读档后认不出已有的商店，会再追加一个，原来的商店也变回普通商店。
-	[SavedProperty(SerializationCondition.SaveIfNotPropertyDefault)]
+	// 三项初始值都是 -1，而第一幕、第一列是 0：必须同时保存 0 与 -1。
+	// 不能用 SaveIfNotPropertyDefault：取属性默认值会 new 一个遗物，ModelDb 同 ID 重复注册会抛 DuplicateModelException 黑屏。
+	// 不用按初值判断的话，第一幕读档后认不出已有的商店，会再追加一个，原来的商店也变回普通商店。
+	[SavedProperty(SerializationCondition.AlwaysSave)]
 	public int SavedShopAct { get; set; } = -1;
 
-	[SavedProperty(SerializationCondition.SaveIfNotPropertyDefault)]
+	[SavedProperty(SerializationCondition.AlwaysSave)]
 	public int SavedShopCol { get; set; } = -1;
 
-	[SavedProperty(SerializationCondition.SaveIfNotPropertyDefault)]
+	[SavedProperty(SerializationCondition.AlwaysSave)]
 	public int SavedShopRow { get; set; } = -1;
 
 	internal static bool IsOwnedByAnyPlayer(IRunState runState)

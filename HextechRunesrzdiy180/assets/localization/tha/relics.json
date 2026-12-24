@@ -336,7 +336,7 @@
   "RZDIY_HEX088_RUNE.description": "ทุกครั้งที่[gold]น้าผี[/gold]ตาย เพิ่ม [blue]2[/blue] HP สูงสุด",
   "RZDIY_HEX088_RUNE.flavor": "กระดูกน้าผียิ่งแข็ง น้ำซุปก็ยิ่งเข้มข้น",
   "RZDIY_HEX089_RUNE.title": "ลดล้างสต็อก",
-  "RZDIY_HEX089_RUNE.description": "สินค้าระดับธรรมดาของพ่อค้าลดราคา [blue]80%[/blue] และจะเติมสต๊อกทันทีเมื่อถูกซื้อ",
+  "RZDIY_HEX089_RUNE.description": "สินค้าระดับธรรมดาของพ่อค้าลดราคา [blue]80%[/blue] และไม่ว่าซื้อสินค้าใดก็จะเติมสต๊อกทันที",
   "RZDIY_HEX089_RUNE.flavor": "วันนี้ต้องขายให้หมด แต่ชั้นวางกลับมีที่ว่างเหลืออีกหนึ่งช่องเสมอ",
   "RZDIY_HEX090_RUNE.title": "อัปเกรด: ลำดับเดินเครื่อง",
   "RZDIY_HEX090_RUNE.description": "เมื่อรับมา เพิ่ม[gold]ลำดับเดินเครื่อง[/gold] [blue]1[/blue] ใบเข้า[gold]กองการ์ด[/gold] ทุกครั้งที่คุณเล่น[gold]ลำดับเดินเครื่อง[/gold] จั่วการ์ด [blue]4[/blue] ใบ ได้รับพลังงาน [blue]3[/blue] ฟื้นฟู [green]2[/green] HP และได้รับ [blue]1[/blue] [gold]โฟกัส[/gold]ด้วย",
@@ -521,5 +521,8 @@
   "RZDIY_HEX075_RUNE.description_defect": "ทุกครั้งที่รางวัลการ์ดจากการต่อสู้มีการ์ดหายาก จะมี[gold]อคติทางการรู้คิด[/gold]ให้เลือกเพิ่มอีก [blue]1[/blue] ใบ รางวัลจากบอสมี[gold]อคติทางการรู้คิด[/gold]เพิ่มอีก [blue]1[/blue] ใบ",
   "RZDIY_HEX124_ENEMY_RUNE.description": "ทุกครั้งที่ผู้เล่นสร้าง ได้รับ หรือจั่วการ์ดสถานะ เพิ่มการ์ดสถานะแบบสุ่ม [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] ใบเข้า[gold]กองทิ้ง[/gold]ของผู้เล่นคนนั้น",
   "RZDIY_HEX125_ENEMY_RUNE.description": "การ์ดคำสาปและการ์ดสถานะของผู้เล่นจะกลับเข้า[gold]มือ[/gold]หลังจากถูก[gold]สลาย[/gold] การ์ดคำสาปของผู้เล่นได้รับ[gold]นิรันดร์[/gold]",
-  "RZDIY_HEX126_ENEMY_RUNE.description": "การ์ดคำสาปของผู้เล่นได้รับ[gold]นิรันดร์[/gold]"
+  "RZDIY_HEX126_ENEMY_RUNE.description": "การ์ดคำสาปของผู้เล่นได้รับ[gold]นิรันดร์[/gold]",
+  "RZDIY_HEX055_SOLO_RUNE.title": "แกโตไม่ทันฉันหรอก",
+  "RZDIY_HEX055_SOLO_RUNE.description": "ตอนเริ่มต้นเทิร์น คุณได้รับ [blue]2[/blue] [gold]ความชำนาญ[/gold] และศัตรูทั้งหมดได้รับ [blue]1[/blue] [gold]ความแข็งแรง[/gold]",
+  "RZDIY_HEX055_SOLO_RUNE.flavor": "แข็งแกร่งขึ้นนี่ แต่น่าเสียดายที่ยังช้ากว่าฉัน"
 }

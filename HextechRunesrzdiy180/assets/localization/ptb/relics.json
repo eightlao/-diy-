@@ -336,7 +336,7 @@
   "RZDIY_HEX088_RUNE.description": "Sempre que [gold]Ostheo[/gold] morrer, aumente seus PV Máximos em [blue]2[/blue].",
   "RZDIY_HEX088_RUNE.flavor": "Quanto mais duros os ossos de Ostheo, mais encorpado o caldo.",
   "RZDIY_HEX089_RUNE.title": "Queima de Estoque",
-  "RZDIY_HEX089_RUNE.description": "Os produtos Comuns do Mercador custam [blue]80%[/blue] a menos e são repostos ao serem comprados.",
+  "RZDIY_HEX089_RUNE.description": "Os produtos Comuns do Mercador custam [blue]80%[/blue] a menos. Qualquer item comprado é reposto imediatamente.",
   "RZDIY_HEX089_RUNE.flavor": "Tudo tem que sair hoje. Na prateleira, sempre há mais um espaço vazio.",
   "RZDIY_HEX090_RUNE.title": "Melhoria: Sequência de Inicialização",
   "RZDIY_HEX090_RUNE.description": "Ao coletar esta relíquia, adicione [blue]1[/blue] [gold]Sequência de Inicialização[/gold] ao seu [gold]Baralho[/gold]. Sempre que você jogar [gold]Sequência de Inicialização[/gold], também compre [blue]4[/blue] cartas, receba [blue]3[/blue] de Energia, cure [green]2[/green] PV e receba [blue]1[/blue] de [gold]Foco[/gold].",
@@ -521,5 +521,8 @@
   "RZDIY_HEX075_RUNE.description_defect": "Sempre que uma recompensa de cartas de combate contiver uma carta Rara, ela também contém [blue]1[/blue] [gold]Cognição Enviesada[/gold]. As recompensas de Chefes contêm [blue]1[/blue] [gold]Cognição Enviesada[/gold] adicional.",
   "RZDIY_HEX124_ENEMY_RUNE.description": "Sempre que um jogador criar, receber ou comprar uma carta de Condição, adicione [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] cartas de Condição aleatórias na [gold]Pilha de Descarte[/gold] dele.",
   "RZDIY_HEX125_ENEMY_RUNE.description": "As cartas de Maldição e Condição dos jogadores voltam para a [gold]Mão[/gold] deles após serem [gold]Exauridas[/gold]. As cartas de Maldição dos jogadores recebem [gold]Perpétua[/gold].",
-  "RZDIY_HEX126_ENEMY_RUNE.description": "As cartas de Maldição dos jogadores recebem [gold]Perpétua[/gold]."
+  "RZDIY_HEX126_ENEMY_RUNE.description": "As cartas de Maldição dos jogadores recebem [gold]Perpétua[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.title": "Você Não Me Supera",
+  "RZDIY_HEX055_SOLO_RUNE.description": "No início do seu turno, você recebe [blue]2[/blue] de [gold]Destreza[/gold] e TODOS os inimigos recebem [blue]1[/blue] de [gold]Força[/gold].",
+  "RZDIY_HEX055_SOLO_RUNE.flavor": "Você ficou mais forte. Pena que ainda é mais lento do que eu."
 }

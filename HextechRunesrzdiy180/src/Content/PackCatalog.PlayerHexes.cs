@@ -174,6 +174,7 @@ internal static partial class PackCatalog
 		Hex<RzdiyHex147Rune>(Gold), // 冥想
 		Hex<RzdiyHex148Rune>(Prismatic), // 升级：钢笔尖
 		Hex<RzdiyHex149Rune>(Prismatic, pool: Fool), // 无限
+		Hex<RzdiyHex055SoloRune>(Silver), // 你强化不过我（仅单人）
 	];
 
 	private static readonly Dictionary<Type, PlayerRuneCharacterPool?> CharacterPools =
