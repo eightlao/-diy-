@@ -1,0 +1,8 @@
+# 旧版本：弱智DIY 0.11.0（重构前）
+
+- 旧版 commit：`d786022e84d04011301b189d4acc63296a190160`（tag `pre-refactor-0.11.0`）
+- 从 0.11.1 起，作者 Natsuki 的重构版（PR #1，`refactor/rzdiy180-structure`）成为当前版本。
+- 本目录保留重构前的发行包与源码快照，仅供回退/对照；旧版不能与 0.11.1 联机。
+- `HextechRunesrzdiy180_0.11.0.zip`：旧版可直接安装的三文件发行包。
+- `HextechRunesrzdiy180_0.11.0_源码.zip`：旧版 `HextechRunesrzdiy180` 目录快照。
+- 新版：`release/HextechRunesrzdiy180_0.11.1.zip`。
