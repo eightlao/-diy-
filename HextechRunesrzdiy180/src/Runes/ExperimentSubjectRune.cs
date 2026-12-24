@@ -2,7 +2,7 @@ using MegaCrit.Sts2.Core.Models.Relics;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>「实验体」（通用）：每经过 5 个房间获得一个蜥蜴尾巴；你触发蜥蜴尾巴时，获得 3 点力量，最大生命提升 25%。</summary>
+/// <summary>「实验体」（通用）：每经过 4 个房间获得一个蜥蜴尾巴；你触发蜥蜴尾巴时，获得 3 点力量，最大生命提升 25%。</summary>
 public sealed class ExperimentSubjectRune : PackHexRune
 {
 	private int _roomsEntered;
@@ -24,7 +24,7 @@ public sealed class ExperimentSubjectRune : PackHexRune
 
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
-		new DynamicVar("RoomsPerTail", 5m),
+		new DynamicVar("RoomsPerTail", 4m),
 		new PowerVar<StrengthPower>(3m),
 		new DynamicVar("MaxHpPercent", 25m)
 	];
