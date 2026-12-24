@@ -89,7 +89,7 @@ internal static partial class PackCatalog
 		Hex<RzdiyHex053Rune>(Prismatic), // 裂变：棱彩阶
 		Hex<RzdiyHex054Rune>(Silver), // 古地树实
 		Hex<RzdiyHex055Rune>(Silver), // 你强化不过我
-		Hex<RzdiyHex056Rune>(Silver), // 西西弗斯
+		Hex<RzdiyHex056Rune>(Prismatic), // 西西弗斯
 		Hex<RzdiyHex057Rune>(Gold), // 恶性畸变
 		Hex<RzdiyHex058Rune>(Gold), // 回收利用
 		Hex<RzdiyHex059Rune>(Silver, pool: Defect), // 碎渣工艺
