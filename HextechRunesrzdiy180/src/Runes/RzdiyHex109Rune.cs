@@ -65,7 +65,7 @@ public sealed class RzdiyHex109Rune : PackHexRune
 		};
 	}
 
-	/// <summary>把药水的全部数值临时按比例缩小，直接执行它的使用效果，结束后还原。</summary>
+	/// <summary>把药水的全部数值临时按 50% 比例缩小（向上取整），直接执行它的使用效果，结束后还原。</summary>
 	/// <remarks>原版没有“触发效果但不消耗”的公开入口。对基类的虚方法反射调用会执行各药水自己的实现。</remarks>
 	private async Task TriggerAtReducedPowerAsync(PlayerChoiceContext choiceContext, PotionModel potion, Creature? target)
 	{
@@ -81,7 +81,7 @@ public sealed class RzdiyHex109Rune : PackHexRune
 		{
 			foreach ((DynamicVar variable, decimal value) in originals)
 			{
-				variable.BaseValue = Math.Floor(value * EffectRatio);
+				variable.BaseValue = Math.Ceiling(value * EffectRatio);
 			}
 
 			await (Task)onUse.Invoke(potion, [choiceContext, target])!;
