@@ -6,17 +6,14 @@ using System.Runtime.CompilerServices;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>敌方「炸弹人」：敌人已损失生命达到最大生命的 50%/25%/15%（即层数）时，召唤一只气态炸弹，每名敌人一次，场上同时最多一只。</summary>
+/// <summary>敌方「炸弹人」：敌人已损失生命达到最大生命的 50%/25%/15%（即层数）时，召唤一只气态炸弹；场上同时最多一只，炸弹消失后再次失血可再召唤（不设每场战斗一次的硬上限）。</summary>
 public sealed class BombardierEnemyPower : EnemyHexPower
 {
 	private const string LogTag = "Bombardier";
 
-	private bool _triggered;
-
 	public override async Task AfterCurrentHpChanged(Creature creature, decimal delta)
 	{
-		if (_triggered
-			|| delta >= 0m
+		if (delta >= 0m
 			|| creature != Owner
 			|| !creature.IsAlive
 			|| creature.MaxHp <= 0
@@ -25,13 +22,12 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 			|| (creature.MaxHp - creature.CurrentHp) * 100m / creature.MaxHp < Amount
 			|| creature.CombatState is not { } combatState
 
-			// 场上已有炸弹时先不消耗触发机会，等它消失后下一次失去生命再召唤。
+			// 场上已有炸弹时跳过；等它消失后，下一次失去生命再判定召唤（不设每场一次上限）。
 			|| combatState.Enemies.Any(static enemy => enemy is { IsAlive: true, Monster: GasBomb }))
 		{
 			return;
 		}
 
-		_triggered = true;
 		string? slot = combatState.Encounter?.GetNextSlot(combatState);
 		bool hasSlot = !string.IsNullOrEmpty(slot);
 		Creature bomb = await CreatureCmd.Add<GasBomb>(combatState, hasSlot ? slot : null);

@@ -1,6 +1,6 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>「当头棒喝」（通用）：战斗开始时，所有敌人失去 20 点生命，无视格挡，不受力量、易伤等影响。</summary>
+/// <summary>「当头棒喝」（通用）：战斗开始时，所有敌人失去 30 点生命，无视格挡，不受力量、易伤等影响。</summary>
 public sealed class RzdiyHex070Rune : PackHexRune
 {
 	public override async Task BeforeCombatStart()
@@ -20,7 +20,7 @@ public sealed class RzdiyHex070Rune : PackHexRune
 		await HextechGameApiCompat.Damage(
 			new BlockingPlayerChoiceContext(),
 			enemies,
-			20m,
+			30m,
 			ValueProp.Unblockable | ValueProp.Unpowered,
 			dealer: null,
 			cardSource: null);
