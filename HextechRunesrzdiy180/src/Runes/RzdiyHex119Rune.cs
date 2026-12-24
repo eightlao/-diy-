@@ -1,9 +1,9 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>「孤注一掷」（通用）：战斗开始时获得孤注一掷，无视人工制品；回合开始时失去所有格挡，回合结束时获得 40 点格挡。</summary>
+/// <summary>「孤注一掷」（通用）：战斗开始时获得孤注一掷，无视人工制品；回合开始时失去所有格挡，回合结束时获得 30 点格挡。</summary>
 public sealed class RzdiyHex119Rune : PackHexRune
 {
-	private const decimal TurnEndBlock = 40m;
+	private const decimal TurnEndBlock = 30m;
 
 	private static readonly HextechScopedDepthGuard ApplyingGambit = new();
 

@@ -423,7 +423,7 @@
   "RZDIY_HEX118_RUNE.description": "Gain [blue]1[/blue] additional Energy at the start of each turn. You can no longer see enemy Intents.",
   "RZDIY_HEX118_RUNE.flavor": "Beneath the dome, the intent to kill shows only half a shadow.",
   "RZDIY_HEX119_RUNE.title": "The Gambit",
-  "RZDIY_HEX119_RUNE.description": "At the start of each combat, gain [gold]The Gambit[/gold]. At the start of your turn, lose ALL [gold]Block[/gold]. At the end of your turn, gain [blue]40[/blue] [gold]Block[/gold].",
+  "RZDIY_HEX119_RUNE.description": "At the start of each combat, gain [gold]The Gambit[/gold]. At the start of your turn, lose ALL [gold]Block[/gold]. At the end of your turn, gain [blue]30[/blue] [gold]Block[/gold].",
   "RZDIY_HEX119_RUNE.flavor": "Only those who stake their way out deserve to hear the dice land.",
   "RZDIY_HEX122_RUNE.title": "Puzzle Cube",
   "RZDIY_HEX122_RUNE.description": "Upon pickup, add [blue]1[/blue] random Common, Uncommon, and Rare card with [gold]Eternal[/gold] to your [gold]Deck[/gold]. After each combat, [gold]Transform[/gold] them into random cards of the same rarity. Gain [blue]1[/blue] additional Energy at the start of each turn.",

@@ -423,7 +423,7 @@
   "RZDIY_HEX118_RUNE.description": "在每回合开始时，额外获得[blue]1[/blue]点能量。你无法看到敌人的意图。",
   "RZDIY_HEX118_RUNE.flavor": "穹顶之下，暗处的杀意只露半个影子。",
   "RZDIY_HEX119_RUNE.title": "孤注一掷",
-  "RZDIY_HEX119_RUNE.description": "在每场战斗开始时，获得[gold]孤注一掷[/gold]。在你的回合开始时，失去所有[gold]格挡[/gold]。在你的回合结束时，获得[blue]40[/blue]点[gold]格挡[/gold]。",
+  "RZDIY_HEX119_RUNE.description": "在每场战斗开始时，获得[gold]孤注一掷[/gold]。在你的回合开始时，失去所有[gold]格挡[/gold]。在你的回合结束时，获得[blue]30[/blue]点[gold]格挡[/gold]。",
   "RZDIY_HEX119_RUNE.flavor": "把退路押上赌桌，才配听骰子落地。",
   "RZDIY_HEX122_RUNE.title": "魔方",
   "RZDIY_HEX122_RUNE.description": "拾起时，将普通、罕见和稀有牌各[blue]1[/blue]张加入你的[gold]牌组[/gold]，并使其获得[gold]永恒[/gold]。在每场战斗结束后，这些牌[gold]变化[/gold]为同稀有度的随机牌。在每回合开始时，额外获得[blue]1[/blue]点能量。",

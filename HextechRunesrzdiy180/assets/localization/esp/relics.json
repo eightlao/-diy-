@@ -423,7 +423,7 @@
   "RZDIY_HEX118_RUNE.description": "Obtienes [blue]1[/blue] de energía adicional al inicio de cada turno. Ya no puedes ver los planes de los enemigos.",
   "RZDIY_HEX118_RUNE.flavor": "Bajo el domo, la intención de matar solo deja ver media sombra.",
   "RZDIY_HEX119_RUNE.title": "Gambito",
-  "RZDIY_HEX119_RUNE.description": "Al inicio de cada combate, obtienes [gold]Gambito[/gold]. Al inicio de tu turno, pierdes TODO el [gold]bloqueo[/gold]. Al final de tu turno, obtienes [blue]40[/blue] de [gold]bloqueo[/gold].",
+  "RZDIY_HEX119_RUNE.description": "Al inicio de cada combate, obtienes [gold]Gambito[/gold]. Al inicio de tu turno, pierdes TODO el [gold]bloqueo[/gold]. Al final de tu turno, obtienes [blue]30[/blue] de [gold]bloqueo[/gold].",
   "RZDIY_HEX119_RUNE.flavor": "Solo quien apuesta su retirada merece oír caer los dados.",
   "RZDIY_HEX122_RUNE.title": "Cubo mágico",
   "RZDIY_HEX122_RUNE.description": "Al recogerla, agregas al [gold]mazo[/gold] [blue]1[/blue] carta al azar de cada rareza (común, infrecuente y rara) con [gold]inmutabilidad[/gold]. Después de cada combate, se [gold]transforman[/gold] en cartas al azar de la misma rareza. Obtienes [blue]1[/blue] de energía adicional al inicio de cada turno.",
