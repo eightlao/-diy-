@@ -6,7 +6,7 @@
   "HARMONIC_RESONANCE_RUNE.description": "Sempre que você adicionar uma carta ao seu [gold]Baralho[/gold], cada aliado adiciona uma cópia dela ao próprio [gold]Baralho[/gold].",
   "HARMONIC_RESONANCE_RUNE.flavor": "Na mesma frequência, as coisas boas vêm em pares.",
   "DIVINE_RESONANCE_RUNE.title": "Ressonância Divina",
-  "DIVINE_RESONANCE_RUNE.description": "Sempre que você receber PV Máximos, ou curar PV em combate, cada aliado recebe PV Máximos ou cura PV na mesma quantidade.",
+  "DIVINE_RESONANCE_RUNE.description": "Sempre que você receber PV Máximos, ou curar PV em combate, cada aliado recebe PV Máximos ou cura PV na metade dessa quantidade.",
   "DIVINE_RESONANCE_RUNE.flavor": "Banhados pela mesma luz, abençoados pela mesma graça.",
   "ETERNAL_ECHO_RUNE.title": "Eco Eterno",
   "ETERNAL_ECHO_RUNE.description": "Sempre que você receber uma relíquia, cada aliado recebe a mesma relíquia.",

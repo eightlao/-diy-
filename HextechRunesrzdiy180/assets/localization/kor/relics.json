@@ -6,7 +6,7 @@
   "HARMONIC_RESONANCE_RUNE.description": "[gold]덱[/gold]에 카드를 추가할 때마다, 각 동료의 [gold]덱[/gold]에도 그 카드의 복사본을 추가합니다.",
   "HARMONIC_RESONANCE_RUNE.flavor": "주파수가 맞으면 좋은 일도 둘씩 온다.",
   "DIVINE_RESONANCE_RUNE.title": "신성한 공명",
-  "DIVINE_RESONANCE_RUNE.description": "최대 체력이 증가하거나 전투 중 체력을 회복할 때마다, 각 동료도 같은 양만큼 최대 체력이 증가하거나 체력을 회복합니다.",
+  "DIVINE_RESONANCE_RUNE.description": "최대 체력이 증가하거나 전투 중 체력을 회복할 때마다, 각 동료도 그 절반만큼 최대 체력이 증가하거나 체력을 회복합니다.",
   "DIVINE_RESONANCE_RUNE.flavor": "같은 빛을 쬐고, 같은 은총을 누린다.",
   "ETERNAL_ECHO_RUNE.title": "영원한 메아리",
   "ETERNAL_ECHO_RUNE.description": "유물을 획득할 때마다, 각 동료도 같은 유물을 획득합니다.",

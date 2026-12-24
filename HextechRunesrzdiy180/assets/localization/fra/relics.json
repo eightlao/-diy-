@@ -6,7 +6,7 @@
   "HARMONIC_RESONANCE_RUNE.description": "Chaque fois que vous ajoutez une carte à votre [gold]Deck[/gold], chaque coéquipier en ajoute une copie à son [gold]Deck[/gold].",
   "HARMONIC_RESONANCE_RUNE.flavor": "Sur la même fréquence, les bonnes choses vont par deux.",
   "DIVINE_RESONANCE_RUNE.title": "Résonance divine",
-  "DIVINE_RESONANCE_RUNE.description": "Chaque fois que vos PV Max augmentent, chaque coéquipier augmente les siens d'autant. Chaque fois que vous récupérez des PV en combat, chaque coéquipier en récupère autant.",
+  "DIVINE_RESONANCE_RUNE.description": "Chaque fois que vos PV Max augmentent, chaque coéquipier augmente les siens de la moitié de ce montant. Chaque fois que vous récupérez des PV en combat, chaque coéquipier en récupère la moitié.",
   "DIVINE_RESONANCE_RUNE.flavor": "Baignés de la même lumière, bénis de la même grâce.",
   "ETERNAL_ECHO_RUNE.title": "Écho éternel",
   "ETERNAL_ECHO_RUNE.description": "Chaque fois que vous obtenez une relique, chaque coéquipier obtient la même relique.",

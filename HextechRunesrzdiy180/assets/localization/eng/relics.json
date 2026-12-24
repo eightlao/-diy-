@@ -6,7 +6,7 @@
   "HARMONIC_RESONANCE_RUNE.description": "Whenever you add a card to your [gold]Deck[/gold], each teammate adds a copy to their [gold]Deck[/gold].",
   "HARMONIC_RESONANCE_RUNE.flavor": "On the same frequency, good things come in pairs.",
   "DIVINE_RESONANCE_RUNE.title": "Divine Resonance",
-  "DIVINE_RESONANCE_RUNE.description": "Whenever you gain Max HP, or heal in combat, each teammate gains or heals the same amount.",
+  "DIVINE_RESONANCE_RUNE.description": "Whenever you gain Max HP, or heal in combat, each teammate gains or heals half that amount.",
   "DIVINE_RESONANCE_RUNE.flavor": "Bathed in the same light, blessed by the same grace.",
   "ETERNAL_ECHO_RUNE.title": "Eternal Echo",
   "ETERNAL_ECHO_RUNE.description": "Whenever you obtain a relic, each teammate obtains the same relic.",

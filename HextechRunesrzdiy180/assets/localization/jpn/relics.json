@@ -6,7 +6,7 @@
   "HARMONIC_RESONANCE_RUNE.description": "[gold]デッキ[/gold]にカードを追加するたび、各チームメイトの[gold]デッキ[/gold]にもそのコピーを追加する。",
   "HARMONIC_RESONANCE_RUNE.flavor": "波長が合えば、いいことは二倍になる。",
   "DIVINE_RESONANCE_RUNE.title": "神聖な共鳴",
-  "DIVINE_RESONANCE_RUNE.description": "最大HPが増加するか、戦闘中にHPを回復するたび、各チームメイトも同じ値だけ最大HPが増加するか、HPを回復する。",
+  "DIVINE_RESONANCE_RUNE.description": "最大HPが増加するか、戦闘中にHPを回復するたび、各チームメイトもその半分だけ最大HPが増加するか、HPを回復する。",
   "DIVINE_RESONANCE_RUNE.flavor": "同じ光を浴び、同じ恵みを分かち合う。",
   "ETERNAL_ECHO_RUNE.title": "永遠のこだま",
   "ETERNAL_ECHO_RUNE.description": "レリックを獲得するたび、各チームメイトも同じレリックを獲得する。",

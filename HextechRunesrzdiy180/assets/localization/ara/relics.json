@@ -6,7 +6,7 @@
   "HARMONIC_RESONANCE_RUNE.description": "كلما أضفت بطاقة إلى [gold]مجموعتك[/gold]، يضيف كل حليف نسخة منها إلى [gold]مجموعته[/gold].",
   "HARMONIC_RESONANCE_RUNE.flavor": "على التردد نفسه، تأتي الأشياء الجيدة أزواجًا.",
   "DIVINE_RESONANCE_RUNE.title": "رنين إلهي",
-  "DIVINE_RESONANCE_RUNE.description": "كلما ارتفعت صحتك القصوى، أو استعدت صحة في القتال، ترتفع الصحة القصوى لكل حليف أو يستعيد صحة بالمقدار نفسه.",
+  "DIVINE_RESONANCE_RUNE.description": "كلما ارتفعت صحتك القصوى، أو استعدت صحة في القتال، ترتفع الصحة القصوى لكل حليف أو يستعيد صحة بنصف ذلك المقدار.",
   "DIVINE_RESONANCE_RUNE.flavor": "يغمرهم النور نفسه، وتباركهم النعمة نفسها.",
   "ETERNAL_ECHO_RUNE.title": "صدى أبدي",
   "ETERNAL_ECHO_RUNE.description": "كلما حصلت على أثر، يحصل كل حليف على الأثر نفسه.",

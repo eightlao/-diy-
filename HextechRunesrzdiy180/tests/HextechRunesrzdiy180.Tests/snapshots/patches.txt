@@ -36,6 +36,7 @@ rune.rzdiy-063.stock | prefix 200 | MegaCrit.Sts2.Core.Entities.Merchant.Merchan
 rune.rzdiy-068.archetype-availability | postfix 400 | HextechRunes.HextechCatalog.IsAvailableForPlayer(RelicModel, Player)
 rune.rzdiy-072.sideways-history | postfix 400 | MegaCrit.Sts2.Core.Runs.RunState.AppendToMapPointHistory(MapPointType, RoomType, ModelId)
 rune.rzdiy-072.sideways-travel | postfix 400 | MegaCrit.Sts2.Core.Map.MapTravel.GetTravelablePointsFrom(IRunState, MapPoint)
+rune.rzdiy-073.winged-boots-multiplayer | postfix 400 | MegaCrit.Sts2.Core.Models.Relics.WingedBoots.ShouldAllowFreeTravel()
 rune.rzdiy-074.rest-site-backtrack | postfix 400 | MegaCrit.Sts2.Core.Map.MapTravel.GetTravelablePointsFrom(IRunState, MapPoint)
 rune.rzdiy-075.per-character-description | postfix 400 | MegaCrit.Sts2.Core.Models.RelicModel.get_DynamicDescription()
 rune.rzdiy-091.energy-draw | postfix 400 | MegaCrit.Sts2.Core.Commands.PlayerCmd.GainEnergy(Decimal, Player)

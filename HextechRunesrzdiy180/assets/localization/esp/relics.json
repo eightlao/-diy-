@@ -6,7 +6,7 @@
   "HARMONIC_RESONANCE_RUNE.description": "Cada vez que agregas una carta al [gold]mazo[/gold], cada compañero agrega una copia a su [gold]mazo[/gold].",
   "HARMONIC_RESONANCE_RUNE.flavor": "En la misma frecuencia, lo bueno viene en pares.",
   "DIVINE_RESONANCE_RUNE.title": "Resonancia divina",
-  "DIVINE_RESONANCE_RUNE.description": "Cada vez que aumentan tus PV máx., los de cada compañero aumentan en la misma cantidad. Cada vez que recuperas PV en combate, cada compañero recupera la misma cantidad.",
+  "DIVINE_RESONANCE_RUNE.description": "Cada vez que aumentan tus PV máx., los de cada compañero aumentan en la mitad de esa cantidad. Cada vez que recuperas PV en combate, cada compañero recupera la mitad de esa cantidad.",
   "DIVINE_RESONANCE_RUNE.flavor": "Bañados por la misma luz, bendecidos por la misma gracia.",
   "ETERNAL_ECHO_RUNE.title": "Eco eterno",
   "ETERNAL_ECHO_RUNE.description": "Cada vez que obtienes una reliquia, cada compañero obtiene la misma reliquia.",

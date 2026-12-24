@@ -12,7 +12,7 @@ public sealed class EternalEchoRune : PackHexRune, IMultiplayerOnlyHex
 	{
 		RelicModel obtained = await original;
 		if (Echoing.IsActive
-			|| Owner.Creature.IsDead
+			|| Owner.Creature is not { IsDead: false }
 			|| !CanEcho(obtained)
 			|| AutoPlay.GetOtherAlivePlayers(Owner) is not { Count: > 0 } teammates)
 		{
@@ -23,9 +23,18 @@ public sealed class EternalEchoRune : PackHexRune, IMultiplayerOnlyHex
 		await Echoing.RunAsync(async () =>
 		{
 			Flash();
-			foreach (Player teammate in teammates.Where(static teammate => teammate.Creature.IsAlive))
+			PackLog.Info("EternalEcho", $"echo start: relic={obtained.Id.Entry} source={Owner.NetId} targets={teammates.Count}.");
+			foreach (Player teammate in teammates.Where(static teammate => teammate.Creature is { IsAlive: true }))
 			{
-				await RelicBundleGrantHelper.GrantRelics(teammate, [relicType]);
+				try
+				{
+					await RelicBundleGrantHelper.GrantRelics(teammate, [relicType]);
+				}
+				catch (Exception ex)
+				{
+					// 单个队友失败不能中断后面队友的授予（也避免异常只在一端冒泡→命令流分叉）；如实记日志。
+					PackLog.Warn("EternalEcho", $"echo grant failed: relic={obtained.Id.Entry} source={Owner.NetId} target={teammate.NetId} error={ex.GetType().Name}: {ex.Message}");
+				}
 			}
 		});
 		return obtained;
@@ -49,7 +58,7 @@ public sealed class EternalEchoRune : PackHexRune, IMultiplayerOnlyHex
 		[HarmonyPriority(Priority.High)]
 		private static void Postfix(Player player, ref Task<RelicModel> __result)
 		{
-			if (!player.Creature.IsDead && player.GetRelic<EternalEchoRune>() is { } rune)
+			if (player.Creature is { IsDead: false } && player.GetRelic<EternalEchoRune>() is { } rune)
 			{
 				__result = rune.EchoAfterObtainAsync(__result);
 			}

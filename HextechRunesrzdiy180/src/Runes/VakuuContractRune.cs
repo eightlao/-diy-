@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Models.Relics;
 
 namespace HextechRunesrzdiy180;
 
@@ -140,6 +141,7 @@ public sealed class VakuuContractRune : PackHexRune
 					.Where(option => option != __instance)
 					.Select(static option => option.Relic)
 					.OfType<RelicModel>()
+					.Where(relic => IsAllowedForGrant(relic, owner))
 					.ToList());
 			}
 		}
@@ -151,6 +153,16 @@ public sealed class VakuuContractRune : PackHexRune
 			{
 				__result = GrantRemainingAsync(__result, state.Owner, state.Relics);
 			}
+		}
+
+		/// <summary>
+		/// 全选项发放也要尊重本局是否允许该遗物：单人局的「巨大卷轴」（多人专属）没有可用选项，拿到会卡住。
+		/// 多人局的「羽翼之靴」虽然被原版 IsAllowed 限定单人，但这里保留，并由
+		/// 飞翔之火的多人补丁（RzdiyHex073Rune.WingedBootsMultiplayerPatch）按同一规则放行。
+		/// </summary>
+		private static bool IsAllowedForGrant(RelicModel relic, Player owner)
+		{
+			return relic.IsAllowed(owner.RunState) || relic is WingedBoots;
 		}
 
 		private static async Task GrantRemainingAsync(Task original, Player owner, List<RelicModel> relics)

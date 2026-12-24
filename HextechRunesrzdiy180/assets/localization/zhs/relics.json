@@ -6,7 +6,7 @@
   "HARMONIC_RESONANCE_RUNE.description": "每当你将一张牌加入你的[gold]牌组[/gold]时，每名队友也将一张同样的牌加入其[gold]牌组[/gold]。",
   "HARMONIC_RESONANCE_RUNE.flavor": "同频共振，好事成双。",
   "DIVINE_RESONANCE_RUNE.title": "神圣共鸣",
-  "DIVINE_RESONANCE_RUNE.description": "每当你的最大生命值提升，或在战斗中回复生命时，每名队友提升等量的最大生命值，或回复等量的生命。",
+  "DIVINE_RESONANCE_RUNE.description": "每当你的最大生命值提升，或在战斗中回复生命时，每名队友提升该数值一半的最大生命值，或回复该数值一半的生命。",
   "DIVINE_RESONANCE_RUNE.flavor": "圣光同沐，福祉同享。",
   "ETERNAL_ECHO_RUNE.title": "永恒回响",
   "ETERNAL_ECHO_RUNE.description": "每当你获得遗物时，每名队友获得同样的遗物。",

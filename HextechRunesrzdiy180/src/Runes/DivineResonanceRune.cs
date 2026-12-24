@@ -1,6 +1,6 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>「神圣共鸣」（通用，联机）：你在战斗中恢复生命，或增加最大生命时，每名存活队友获得等量的恢复或最大生命。</summary>
+/// <summary>「神圣共鸣」（通用，联机）：你在战斗中恢复生命，或增加最大生命时，每名存活队友获得一半（向下取整）的恢复或最大生命。</summary>
 public sealed class DivineResonanceRune : PackHexRune, IMultiplayerOnlyHex
 {
 	// 分享给队友的恢复和最大生命不再触发任何人的神圣共鸣。
@@ -13,17 +13,25 @@ public sealed class DivineResonanceRune : PackHexRune, IMultiplayerOnlyHex
 	{
 		if (creature == Owner.Creature && delta > 0m && !GainingMaxHp.IsActive)
 		{
-			await ShareAsync(teammate => CreatureCmd.Heal(teammate, delta));
+			// 用户 2026-12-24 的要求：队友只获得“一半的数值”，向下取整（不足 1 点不分享）。
+			decimal shared = HalfOf(delta);
+			if (shared > 0m)
+			{
+				await ShareAsync(teammate => CreatureCmd.Heal(teammate, shared));
+			}
 		}
 	}
 
 	private async Task ShareMaxHpGainAsync(int gained)
 	{
-		if (gained > 0)
+		int shared = gained / 2;
+		if (shared > 0)
 		{
-			await ShareAsync(teammate => CreatureCmd.GainMaxHp(teammate, gained));
+			await ShareAsync(teammate => CreatureCmd.GainMaxHp(teammate, shared));
 		}
 	}
+
+	private static decimal HalfOf(decimal amount) => Math.Floor(amount / 2m);
 
 	private async Task ShareAsync(Func<Creature, Task> share)
 	{
