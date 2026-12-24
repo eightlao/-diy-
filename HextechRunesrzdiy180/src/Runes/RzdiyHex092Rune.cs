@@ -78,12 +78,12 @@ public sealed class RzdiyHex092Rune : PackHexRune
 			return;
 		}
 
-		int cost = cardPlay.Card.EnergyCost.GetWithModifiers(CostModifiers.All);
-		if (cost >= 0)
+		if (!HasPlayableNegativeCost(cardPlay.Card))
 		{
 			return;
 		}
 
+		int cost = cardPlay.Card.EnergyCost.GetWithModifiers(CostModifiers.All);
 		Flash();
 		await PlayerCmd.GainEnergy(-cost, Owner);
 	}
@@ -185,13 +185,32 @@ public sealed class RzdiyHex092Rune : PackHexRune
 		}
 	}
 
+	/// <summary>
+	/// 是否是「登神长阶」把耗能从 0 再降下去产生的真负费。
+	/// 不能打出的牌用 -1 耗能占位（如进阶之灾等诅咒、不能打出的状态牌），它们不能升级也打不出，
+	/// 不能因此显示负费、追加负费说明或靠打出回能量。
+	/// </summary>
+	private static bool HasPlayableNegativeCost(CardModel card)
+	{
+		return CanUpgradeToNegativeCost(card) && card.EnergyCost.GetWithModifiers(CostModifiers.All) < 0;
+	}
+
+	/// <summary>该牌能否被「登神长阶」的升级降成负费（排除不能打出的牌与 X 费牌）。</summary>
+	private static bool CanUpgradeToNegativeCost(CardModel card)
+	{
+		return !card.EnergyCost.CostsX
+			&& card.EnergyCost.Canonical >= 0
+			&& !card.Keywords.Contains(CardKeyword.Unplayable);
+	}
+
 	private static void AppendNegativeCostDescription(CardModel card, ref string description)
 	{
-		int cost = card.EnergyCost.GetWithModifiers(CostModifiers.All);
-		if (cost >= 0)
+		if (!HasPlayableNegativeCost(card))
 		{
 			return;
 		}
+
+		int cost = card.EnergyCost.GetWithModifiers(CostModifiers.All);
 
 		LocString suffix = new("cards", "RZDIY_092_NEGATIVE_COST.description");
 		suffix.Add("Amount", -cost);
@@ -214,7 +233,8 @@ public sealed class RzdiyHex092Rune : PackHexRune
 		{
 			// 首次升级只到 0；降到 0 后（CurrentUpgradeLevel 已 >1）之后的每次升级再沿原减费量进入负费。
 			if (addend >= 0 || __state > 0 || __state == int.MinValue
-				|| VanillaMembers.EnergyCostCard?.GetValue(__instance) is not CardModel { CurrentUpgradeLevel: > 1 })
+				|| VanillaMembers.EnergyCostCard?.GetValue(__instance) is not CardModel { CurrentUpgradeLevel: > 1 } card
+				|| !CanUpgradeToNegativeCost(card))
 			{
 				return;
 			}
@@ -271,11 +291,12 @@ public sealed class RzdiyHex092Rune : PackHexRune
 				return;
 			}
 
-			int cost = card.EnergyCost.GetWithModifiers(CostModifiers.All);
-			if (card.EnergyCost.CostsX || cost >= 0)
+			if (!HasPlayableNegativeCost(card))
 			{
 				return;
 			}
+
+			int cost = card.EnergyCost.GetWithModifiers(CostModifiers.All);
 
 			if (VanillaMembers.CardEnergyLabel?.GetValue(__instance) is not MegaLabel label
 				|| VanillaMembers.CardEnergyIcon?.GetValue(__instance) is not TextureRect icon)

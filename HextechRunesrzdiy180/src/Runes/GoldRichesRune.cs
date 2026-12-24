@@ -1,9 +1,11 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>「金币灿灿」（通用）：你获得金币时，所有存活玩家（包括你）额外获得等量金币。</summary>
+/// <summary>
+/// 「金币灿灿」（通用）：你获得金币时，你额外获得等量的金币，其他存活玩家获得一半（向下取整，为 0 不发放）。
+/// </summary>
 public sealed class GoldRichesRune : PackHexRune
 {
-	// 额外发放的金币不再触发任何人的金币灿灿。
+	// 额外发放的金币不再触发任何人的金币灿灿，避免多名玩家各持一份时相互递归。
 	private static readonly HextechScopedDepthGuard Sharing = new();
 
 	// 原版的 AfterGoldGained 不带金额，只能用入账前后的差额得到实际获得的数量。
@@ -23,16 +25,42 @@ public sealed class GoldRichesRune : PackHexRune
 			return;
 		}
 
-		List<Player> recipients = Owner.RunState.Players
-			.Where(static recipient => recipient.Creature.IsAlive)
+		// 原本那份金币已入账。你额外拿等量；其他存活玩家拿一半，向下取整，为 0 就不发。
+		Player owner = Owner;
+		int ownBonus = gained;
+		int teammateBonus = gained / 2;
+		List<Player> teammates = owner.RunState.Players
+			.Where(recipient => recipient != owner && recipient.Creature.IsAlive)
 			.OrderBy(static recipient => recipient.NetId)
 			.ToList();
+
 		await Sharing.RunAsync(async () =>
 		{
 			Flash();
-			foreach (Player recipient in recipients.Where(static recipient => recipient.Creature.IsAlive))
+			try
 			{
-				await PlayerCmd.GainGold(gained, recipient);
+				await PlayerCmd.GainGold(ownBonus, owner);
+			}
+			catch (Exception ex)
+			{
+				PackLog.Warn("GoldRiches", $"own bonus failed: player={owner.NetId} amount={ownBonus} error={ex.GetType().Name}: {ex.Message}");
+			}
+
+			if (teammateBonus <= 0)
+			{
+				return;
+			}
+
+			foreach (Player teammate in teammates.Where(static teammate => teammate.Creature.IsAlive))
+			{
+				try
+				{
+					await PlayerCmd.GainGold(teammateBonus, teammate);
+				}
+				catch (Exception ex)
+				{
+					PackLog.Warn("GoldRiches", $"teammate share failed: owner={owner.NetId} target={teammate.NetId} amount={teammateBonus} error={ex.GetType().Name}: {ex.Message}");
+				}
 			}
 		});
 	}
