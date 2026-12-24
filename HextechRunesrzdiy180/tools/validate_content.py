@@ -157,6 +157,25 @@ def check_patches(errors: list[str], source_files: dict[Path, str]) -> None:
             errors.append(f"{path.name}: 私有成员要在 VanillaMembers 或 HextechInternals 里取")
 
 
+# 敌方海克斯描述里不得出现“多人按玩家数翻倍”的说明（0.11.9 用户要求从玩家可见文本移除）。
+FORBIDDEN_ENEMY_PLAYER_COUNT_HINTS = (
+    "每多一名玩家", "每多一个玩家", "In multiplayer", "マルチプレイ", "멀티플레이",
+    "En multijoueur", "multijugador", "multijogador", "многопользовательской", "ผู้เล่นหลายคน", "اللعب الجماعي",
+)
+
+
+def check_enemy_hex_wording(errors: list[str]) -> None:
+    """敌方海克斯的描述不得含多人数值缩放说明（多人数值缩放仍生效，只是不写给玩家看）。"""
+    for path in sorted(LOCALIZATION.glob("*/relics.json")):
+        data = read_json(path)
+        for key, value in data.items():
+            if not key.endswith(".enemyDescription") or not isinstance(value, str):
+                continue
+            for hint in FORBIDDEN_ENEMY_PLAYER_COUNT_HINTS:
+                if hint in value:
+                    errors.append(f"{path.parent.name}:{key} 含玩家可见的多人缩放说明：{hint}")
+
+
 def check_versions(errors: list[str]) -> None:
     manifest = json.loads((ASSETS / f"{MOD_ID}.json").read_text(encoding="utf-8"))
     project = (SRC / f"{MOD_ID}.csproj").read_text(encoding="utf-8")
