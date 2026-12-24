@@ -56,7 +56,7 @@ internal static class AutoPlay
 	internal static List<Player> GetOtherAlivePlayers(Player owner)
 	{
 		return owner.RunState.Players
-			.Where(player => player != owner && player.Creature.IsAlive)
+			.Where(player => player != owner && player.Creature is { IsAlive: true })
 			.OrderBy(static player => player.NetId)
 			.ToList();
 	}

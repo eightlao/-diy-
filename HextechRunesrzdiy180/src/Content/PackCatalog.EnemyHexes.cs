@@ -11,7 +11,8 @@ internal sealed record EnemyHexEntry(
 	int AmountAct1,
 	int AmountAct2,
 	int AmountAct3,
-	Func<IRunState, bool>? IsAvailable = null);
+	Func<IRunState, bool>? IsAvailable = null,
+	EnemyHexFlags Flags = EnemyHexFlags.None);
 
 internal static partial class PackCatalog
 {
@@ -27,7 +28,8 @@ internal static partial class PackCatalog
 		// 层数减一才是每名友方追加的力量；登记 0 层不会施加能力，所以第一幕写 1。
 		new(typeof(RzdiyHex047Rune), typeof(RzdiyHex048EnemyPower), Gold, 1, 2, 2, static run => run.Players.Count > 1), // 谁选的硫磺！
 		new(typeof(RzdiyHex096Rune), typeof(RzdiyHex095EnemyPower), Gold, 4, 8, 12), // 安东尼的怨恨
-		new(typeof(RzdiyHex119Rune), typeof(RzdiyHex120EnemyPower), Gold, 25, 45, 120), // 孤注一掷
+		// 默认禁用（EnemyHexFlags.Disabled）：数值大且带「孤注一掷」处决，需玩家在配置里手动开启。
+		new(typeof(RzdiyHex119Rune), typeof(RzdiyHex120EnemyPower), Gold, 25, 45, 120, Flags: EnemyHexFlags.Disabled), // 孤注一掷
 		new(typeof(RzdiyHex110Rune), typeof(RzdiyHex121EnemyPower), Silver, 5, 10, 15), // 自动防御
 		new(typeof(RzdiyHex124EnemyRune), typeof(RzdiyHex124EnemyPower), Prismatic, 1, 1, 2), // 祸不单行
 		new(typeof(RzdiyHex125EnemyRune), typeof(RzdiyHex125EnemyPower), Prismatic, 1, 1, 1), // 痛苦永存
@@ -49,6 +51,7 @@ internal static partial class PackCatalog
 				hex.AmountAct1,
 				hex.AmountAct2,
 				hex.AmountAct3,
+				flags: hex.Flags,
 				assetModId: ModInfo.Id,
 				isAvailable: hex.IsAvailable));
 		}

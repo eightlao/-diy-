@@ -25,6 +25,15 @@ internal static class EnemyHexRules
 		return combatState.Players.Where(static player => !player.Creature.IsDead);
 	}
 
+	/// <summary>
+	/// 多人联机：敌方护盾类海克斯的数值/阈值按玩家人数放大——2 人 2 倍、3 人 3 倍（每多一名玩家加一倍）。
+	/// 原版 PowerModel.ShouldScaleInMultiplayer 默认 false，这里对用 Amount 结算的护盾效果显式乘人数。
+	/// </summary>
+	internal static decimal ScaleShieldByPlayerCount(ICombatState combatState, decimal value)
+	{
+		return value * Math.Max(1, combatState.Players.Count);
+	}
+
 	/// <summary>按当前幕取强度；第三幕之后沿用第三幕。</summary>
 	internal static int TierValue(IRunState runState, int act1, int act2, int act3)
 	{

@@ -127,22 +127,31 @@ public sealed class VakuuContractRune : PackHexRune
 		private static void Prefix(EventOption __instance, out (Player Owner, List<RelicModel> Relics)? __state)
 		{
 			__state = null;
-			if (RunManager.Instance.DebugOnlyGetState()?.CurrentRoom is not EventRoom)
+			try
 			{
-				return;
-			}
+				if (RunManager.Instance.DebugOnlyGetState()?.CurrentRoom is not EventRoom)
+				{
+					return;
+				}
 
-			Vakuu? vakuu = RunManager.Instance.EventSynchronizer.Events
-				.OfType<Vakuu>()
-				.FirstOrDefault(vakuu => vakuu.CurrentOptions.Contains(__instance));
-			if (vakuu?.Owner is { } owner && owner.GetRelic<VakuuContractRune>() != null)
+				Vakuu? vakuu = RunManager.Instance.EventSynchronizer.Events
+					.OfType<Vakuu>()
+					.FirstOrDefault(vakuu => vakuu.CurrentOptions.Contains(__instance));
+				if (vakuu?.Owner is { } owner && owner.GetRelic<VakuuContractRune>() != null)
+				{
+					__state = (owner, vakuu.CurrentOptions
+						.Where(option => option != __instance)
+						.Select(static option => option.Relic)
+						.OfType<RelicModel>()
+						.Where(relic => IsAllowedForGrant(relic, owner))
+						.ToList());
+				}
+			}
+			catch (Exception ex)
 			{
-				__state = (owner, vakuu.CurrentOptions
-					.Where(option => option != __instance)
-					.Select(static option => option.Relic)
-					.OfType<RelicModel>()
-					.Where(relic => IsAllowedForGrant(relic, owner))
-					.ToList());
+				// 前缀抛错会让原版 EventOption.Chosen 整个被跳过（事件卡死/黑屏）；失败时退回原版单选项行为。
+				__state = null;
+				PackLog.Warn("VakuuContract", $"all-options prefix skipped: option={__instance?.TextKey} error={ex.GetType().Name}: {ex.Message}");
 			}
 		}
 
@@ -170,7 +179,15 @@ public sealed class VakuuContractRune : PackHexRune
 			await original;
 			foreach (RelicModel relic in relics.TakeWhile(_ => !owner.Creature.IsDead))
 			{
-				await RelicCmd.Obtain(relic, owner);
+				try
+				{
+					await RelicCmd.Obtain(relic, owner);
+				}
+				catch (Exception ex)
+				{
+					// 某件“其余遗物”的拾取效果抛错不能中断整个事件流程（事件停在半途会黑屏/软锁）；记日志后继续下一件。
+					PackLog.Warn("VakuuContract", $"remaining relic grant failed: relic={relic.Id.Entry} owner={owner.NetId} error={ex.GetType().Name}: {ex.Message}");
+				}
 			}
 		}
 	}

@@ -1,6 +1,6 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>敌方「强力护盾」：玩家回合结束时，格挡不低于 16 点的玩家改为 15 点。</summary>
+/// <summary>敌方「强力护盾」：玩家回合结束时，格挡不低于 16 点的玩家改为 15 点；多人时阈值与目标值按玩家数放大。</summary>
 public sealed class RzdiyHex140EnemyPower : EnemyHexPower
 {
 	private const int Threshold = 16;
@@ -25,12 +25,15 @@ public sealed class RzdiyHex140EnemyPower : EnemyHexPower
 			return Task.CompletedTask;
 		}
 
+		int playerCount = Math.Max(1, combatState.Players.Count);
+		int threshold = Threshold * playerCount;
+		int reducedBlock = ReducedBlock * playerCount;
 		foreach (Player player in EnemyHexRules.GetAlivePlayers(combatState))
 		{
 			Creature creature = player.Creature;
-			if (participants.Contains(creature) && creature.Block >= Threshold)
+			if (participants.Contains(creature) && creature.Block >= threshold)
 			{
-				creature.LoseBlockInternal(creature.Block - ReducedBlock);
+				creature.LoseBlockInternal(creature.Block - reducedBlock);
 			}
 		}
 

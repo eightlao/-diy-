@@ -312,6 +312,23 @@ internal static class HextechInternals
 		return true;
 	}
 
+	// ---- 配置快照（用于「敌方孤注一掷」默认禁用的一次性迁移） ----
+
+	private static readonly Type? RunConfigurationSnapshotType = FindType("HextechRunConfigurationSnapshot");
+	private static readonly MethodInfo? RuneConfigurationGetSnapshot = FindMethod(RuneConfigurationType, "GetSnapshot");
+	private static readonly MethodInfo? RuneConfigurationSaveSnapshot = RunConfigurationSnapshotType == null
+		? null
+		: FindMethod(RuneConfigurationType, "SaveSnapshot", RunConfigurationSnapshotType);
+
+	internal static object? GetRuneConfigurationSnapshot() => RuneConfigurationGetSnapshot?.Invoke(null, null);
+
+	internal static bool SaveRuneConfigurationSnapshot(object snapshot)
+	{
+		if (RuneConfigurationSaveSnapshot == null) return false;
+		RuneConfigurationSaveSnapshot.Invoke(null, [snapshot]);
+		return true;
+	}
+
 	private static FieldInfo? FindField(Type? type, string name)
 	{
 		return type == null ? null : PackReflection.Field(type, name);

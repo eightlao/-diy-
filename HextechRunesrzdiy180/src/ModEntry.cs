@@ -83,6 +83,7 @@ public static class ModEntry
 		Harmony harmony = new(HarmonyId);
 		failures += PackPatcher.ApplyAll(harmony, typeof(ModEntry).Assembly);
 		PackPatcher.LogSummary(harmony);
+		HextechGambitDefaultDisable.ApplyOnce();
 
 		if (failures == 0)
 		{
