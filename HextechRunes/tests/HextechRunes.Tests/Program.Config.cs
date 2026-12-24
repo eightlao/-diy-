@@ -230,7 +230,7 @@ internal static partial class Program
 	{
 		SequenceEqual(new[] { 1, 1, 1 }, HextechRuneConfiguration.NormalizePlayerHexCounts(null), "null player count snapshot");
 		SequenceEqual(new[] { 2, 2, 2 }, HextechHexCountState.NormalizeEnemyCounts(null), "null enemy count snapshot");
-		SequenceEqual(new[] { 0, 7, 2 }, HextechHexCountState.NormalizeEnemyCounts([ -1, 7 ]), "partial clamped enemy count snapshot");
+		SequenceEqual(new[] { 0, 6, 2 }, HextechHexCountState.NormalizeEnemyCounts([ -1, 7 ]), "partial clamped enemy count snapshot");
 
 		HextechHexCountState state = new(HextechHexCountState.NormalizeEnemyCounts);
 		state.Set([ 2, 3, 4, 5 ]);
@@ -423,8 +423,8 @@ internal static partial class Program
 
 		context.ResetForNewRun([ 7, -1, 2 ], [ 2, 7, -1 ]);
 
-		SequenceEqual(new[] { 7, 0, 2 }, context.PlayerHexCounts.Snapshot, "new-run player count snapshot");
-		SequenceEqual(new[] { 2, 7, 0 }, context.EnemyHexCounts.Snapshot, "new-run enemy count snapshot");
+		SequenceEqual(new[] { 6, 0, 2 }, context.PlayerHexCounts.Snapshot, "new-run player count snapshot");
+		SequenceEqual(new[] { 2, 6, 0 }, context.EnemyHexCounts.Snapshot, "new-run enemy count snapshot");
 		Equal(0, context.HexCountRecoveryBaseline, "new-run recovery baseline");
 		Equal(0, context.MonsterHexStrengthTierFloor, "new-run strength floor");
 		Equal(0, context.EnemyTezcatarasMercyCombatCounter, "new-run tezcataras counter");

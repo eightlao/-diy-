@@ -83,9 +83,9 @@ internal static partial class Program
 		Equal(HextechRarityTier.Gold, rarity, "rarity");
 		Equal(MonsterHexKind.ShrinkRay, monsterHex, "monster hex");
 		Equal(true, hostUsesBetterMultiplayerScaling, "host scaling flag");
-		SequenceEqual(new[] { 0, 7, 3 }, enemyHexCountsByAct, "enemy count snapshot");
+		SequenceEqual(new[] { 0, 6, 3 }, enemyHexCountsByAct, "enemy count snapshot");
 		Expect(decodedDisabledIds.Contains(disabledRune.Entry), "disabled player rune id should round-trip");
-		SequenceEqual(new[] { 2, 0, 8 }, decodedSnapshot.PlayerHexCountsByAct, "player count snapshot");
+		SequenceEqual(new[] { 2, 0, 6 }, decodedSnapshot.PlayerHexCountsByAct, "player count snapshot");
 		SetEqual([ MonsterHexKind.FrostWraith.ToString() ], decodedSnapshot.DisabledMonsterHexIds, "disabled monster hex ids");
 		SetEqual([ disabledForgeId ], decodedSnapshot.DisabledForgeIds, "disabled forge ids");
 		Equal(123, decodedSnapshot.RandomForgeShopPrice, "forge shop price");

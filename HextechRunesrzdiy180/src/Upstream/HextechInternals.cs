@@ -252,6 +252,66 @@ internal static class HextechInternals
 		return type == null ? null : PackReflection.Property(type, name);
 	}
 
+	// ---- 每幕海克斯数量上限 36（拓展包补丁，不改本体源码） ----
+
+	private static readonly Type? RuneConfigurationType = FindType("HextechRuneConfiguration");
+	internal static MethodInfo? ClampActHexCount { get; } = FindMethod(RuneConfigurationType, "ClampActHexCount", typeof(int));
+
+	internal static MethodInfo? EnemyComputeReservedColumns { get; } = FindEnemyComputeReservedColumns();
+	internal static MethodInfo? EnemyCollapseShow { get; } = FindEnemyCollapseShow();
+	internal static MethodInfo? EnemyRefreshInternal { get; } = FindEnemyRefreshInternal();
+
+	private static MethodInfo? FindEnemyComputeReservedColumns()
+	{
+		Type? kind = FindType("MonsterHexKind");
+		Type? modifier = FindType("HextechMayhemModifier");
+		if (kind == null || modifier == null) return null;
+		Type rows = typeof(IReadOnlyList<>).MakeGenericType(typeof(IReadOnlyList<>).MakeGenericType(kind));
+		return FindMethod(FindType("HextechEnemyUi"), "ComputeReservedColumns", modifier, rows);
+	}
+
+	private static MethodInfo? FindEnemyRefreshInternal()
+	{
+		Type? modifier = FindType("HextechMayhemModifier");
+		return modifier == null ? null : FindMethod(FindType("HextechEnemyUi"), "RefreshInternal", modifier);
+	}
+
+	private static MethodInfo? FindEnemyCollapseShow()
+	{
+		Type? kind = FindType("MonsterHexKind");
+		if (kind == null) return null;
+		Type rows = typeof(IReadOnlyList<>).MakeGenericType(typeof(IReadOnlyList<>).MakeGenericType(kind));
+		return FindMethod(FindType("HextechEnemyHexCollapseView"), "Show", rows, typeof(int));
+	}
+
+	internal static int GetActiveMonsterHexCount(object modifier)
+	{
+		if (GetActiveMonsterHexes?.Invoke(modifier, null) is not System.Collections.IEnumerable list) return 0;
+		int count = 0;
+		foreach (object _ in list) count++;
+		return count;
+	}
+
+	private static readonly Type? UiPreferencesType = FindType("HextechUiPreferences");
+	private static readonly PropertyInfo? UiPreferencesConfig = FindProperty(UiPreferencesType, "Config");
+
+	internal static bool? GetCollapseEnemyHexesPreference()
+	{
+		object? config = UiPreferencesConfig?.GetValue(null);
+		PropertyInfo? property = config?.GetType().GetProperty("CollapseEnemyHexes", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+		return property?.GetValue(config) as bool?;
+	}
+
+	// 只改内存里的 UI 偏好，不写盘（auto-collapse 是临时展示策略，不改玩家保存的设置）。
+	internal static bool SetCollapseEnemyHexesPreference(bool value)
+	{
+		object? config = UiPreferencesConfig?.GetValue(null);
+		PropertyInfo? property = config?.GetType().GetProperty("CollapseEnemyHexes", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+		if (property?.CanWrite != true) return false;
+		property.SetValue(config, value);
+		return true;
+	}
+
 	private static FieldInfo? FindField(Type? type, string name)
 	{
 		return type == null ? null : PackReflection.Field(type, name);

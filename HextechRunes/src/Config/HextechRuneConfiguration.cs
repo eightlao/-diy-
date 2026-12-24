@@ -8,7 +8,7 @@ internal static partial class HextechRuneConfiguration
 	private const int ForceResetBelowConfigVersion = 15;
 	private const int HexActCount = 3;
 	private const int MinActHexCount = 0;
-	private const int MaxActHexCount = 36;
+	private const int MaxActHexCount = 6;
 	public const int InfiniteRerollLimit = -1;
 	private const int MinFiniteRerollLimit = 0;
 	private const int MaxFiniteRerollLimit = 9;
