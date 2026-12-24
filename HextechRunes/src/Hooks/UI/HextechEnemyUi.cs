@@ -16,6 +16,8 @@ internal static class HextechEnemyUi
 	private const string EnemyHexHolderNamePrefix = "EnemyHex-";
 	private const int EnemyHexSeparation = 2;
 	private const float EnemyHexScale = 0.72f;
+	// 平铺模式最多直接摆这么多图标；配置上限提到 36 后更多图标会挤出顶栏，超过就改用折叠视图。
+	private const int FlatStripMaxIcons = 10;
 
 	// 原版 NTopBar._modifiersContainer(0.111.0);缺失时由 TryGetField 进启动摘要,顶栏海克斯整体停用。
 	private static readonly FieldInfo? ModifiersContainerField = TryGetField(
@@ -80,8 +82,9 @@ internal static class HextechEnemyUi
 
 		IReadOnlyList<MonsterHexKind> activeHexes = modifier.GetActiveMonsterHexes();
 
-		// 折叠模式将敌方海克斯收进独立按钮和展开面板，避免大量图标挤出顶栏。
-		if (HextechUiPreferences.CollapseEnemyHexes)
+		// 折叠模式将敌方海克斯收进独立按钮和展开面板，避免大量图标挤出顶栏；
+		// 平铺放不下（配置上限 36）时即使没开折叠选项也自动用折叠视图。
+		if (HextechUiPreferences.CollapseEnemyHexes || activeHexes.Count > FlatStripMaxIcons)
 		{
 			RemoveAllEnemyHexStrips(container);
 			UpdateContainerVisibility(container);
@@ -130,7 +133,10 @@ internal static class HextechEnemyUi
 		UpdateContainerVisibility(container);
 	}
 
-	// 深色底保留列数 = 各幕海克斯数量的最大值(既看配置每幕数量,也兜住实际行长),钳到 [1,6]。
+	// 深色底保留列数 = 各幕海克斯数量的最大值(既看配置每幕数量,也兜住实际行长)。
+	// 配置上限提到 36 后单行放不下，最多保留 MaxCollapseColumns 列，多出的由 RebuildRows 折行。
+	private const int MaxCollapseColumns = 10;
+
 	private static int ComputeReservedColumns(HextechMayhemModifier modifier, IReadOnlyList<IReadOnlyList<MonsterHexKind>> rows)
 	{
 		int max = 1;
@@ -144,7 +150,7 @@ internal static class HextechEnemyUi
 			max = Math.Max(max, row.Count);
 		}
 
-		return Math.Clamp(max, 1, 6);
+		return Math.Clamp(max, 1, MaxCollapseColumns);
 	}
 
 	public static void HideMayhemModifierBadge()

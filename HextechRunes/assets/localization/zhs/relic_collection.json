@@ -19,7 +19,7 @@
   "HEXTECH_CONFIG_TAB_FORGES": "锻造器池",
   "HEXTECH_CONFIG_TAB_DETAILS": "杂项",
   "HEXTECH_PLAYER_COUNT_TITLE": "每幕我方可选海克斯",
-  "HEXTECH_PLAYER_COUNT_DESCRIPTION": "每个数字表示每名玩家在该幕选择的海克斯数量，范围 0～6。联机时所有玩家遵循主机开局时的配置。",
+  "HEXTECH_PLAYER_COUNT_DESCRIPTION": "每个数字表示每名玩家在该幕选择的海克斯数量，范围 0～36。联机时所有玩家遵循主机开局时的配置。",
   "HEXTECH_ENEMY_COUNT_TITLE": "每幕敌方新增海克斯",
   "HEXTECH_ENEMY_COUNT_DESCRIPTION": "每个数字表示敌方在该幕获得的海克斯数量。单机使用本地配置；联机时使用主机开局时的配置；配置改动从下一局开始生效。",
   "HEXTECH_REROLL_LIMIT_TITLE": "重随次数限制",

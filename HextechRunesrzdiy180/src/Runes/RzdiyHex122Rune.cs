@@ -40,7 +40,7 @@ public sealed class RzdiyHex122Rune : PackHexRune
 
 		if (results.Count > 0)
 		{
-			SavedCardHashes = results.Select(static result => HashCard(result.cardAdded)).ToArray();
+			SavedCardHashes = CanonicalHashes(results.Select(static result => HashCard(result.cardAdded)));
 			Flash();
 			CardCmd.PreviewCardPileAdd(results, PreviewSeconds);
 		}
@@ -75,7 +75,7 @@ public sealed class RzdiyHex122Rune : PackHexRune
 
 		if (added.Count > 0)
 		{
-			SavedCardHashes = added.Select(HashCard).ToArray();
+			SavedCardHashes = CanonicalHashes(added.Select(HashCard));
 		}
 	}
 
@@ -127,6 +127,15 @@ public sealed class RzdiyHex122Rune : PackHexRune
 				ordinal.ToString(),
 				HextechStableRandom.PlayerKey(Owner),
 				Owner.RunState.TotalFloor.ToString());
+	}
+
+	// 存档字段会进入联机校验和：排序成规范数组，避免“同一组牌、不同遍历顺序”被当成状态差异。
+	// 匹配逻辑只按哈希相等查找，不依赖数组顺序。
+	private static int[] CanonicalHashes(IEnumerable<int> hashes)
+	{
+		int[] result = hashes.ToArray();
+		Array.Sort(result);
+		return result;
 	}
 
 	// FNV-1a。结果写入存档，算法不能改。

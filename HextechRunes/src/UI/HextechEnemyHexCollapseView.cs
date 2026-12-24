@@ -310,7 +310,7 @@ internal static class HextechEnemyHexCollapseView
 		_grid = grid;
 	}
 
-	// 按幕铺格:每幕一行,不足「保留列数」的用空占位补满,使每幕独占一行、深色底宽度稳定为保留列数。
+	// 按幕铺格:每幕从新行开始,不足「保留列数」的用空占位补满,超过的按整行折行,深色底宽度稳定为保留列数。
 	private static void RebuildRows(IReadOnlyList<IReadOnlyList<MonsterHexKind>> hexRows, int reservedColumns)
 	{
 		GridContainer grid = _grid!;
@@ -328,7 +328,9 @@ internal static class HextechEnemyHexCollapseView
 		List<Control?> slots = [];
 		foreach (IReadOnlyList<MonsterHexKind> row in hexRows)
 		{
-			for (int i = 0; i < columns; i++)
+			// 每幕从新的一行开始：不足 columns 的补满到 columns，超过 columns 的按整行折行。
+			int rowSlots = Math.Max(columns, (row.Count + columns - 1) / columns * columns);
+			for (int i = 0; i < rowSlots; i++)
 			{
 				slots.Add(i < row.Count ? TryCreateHolder(row[i]) : null);
 			}

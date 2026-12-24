@@ -345,7 +345,7 @@
   "RZDIY_HEX091_RUNE.description": "自分のターン中、得たエナジーひとつにつき、カードを[blue]1[/blue]枚引く。",
   "RZDIY_HEX091_RUNE.flavor": "ひと口あおれば、考えが泡のように湧いてくる。",
   "RZDIY_HEX092_RUNE.title": "神へと至る階段",
-  "RZDIY_HEX092_RUNE.description": "カードを何度でも[gold]アップグレード[/gold]できるようになる。[gold]消耗[/gold]か[gold]エーテル[/gold]を削除するだけのアップグレードは[blue]1[/blue]回まで。コストが[blue]0[/blue]に達してからもアップグレードでさらに下がり、負のコストのカードをプレイするとその絶対値分の[gold]エネルギー[/gold]を得る。通常の敵、エリート、ボスとの戦闘に勝利すると、[gold]デッキ[/gold]のランダムなカードをそれぞれ[blue]1[/blue]枚、[blue]2[/blue]枚、[blue]3[/blue]枚[gold]アップグレード[/gold]する。",
+  "RZDIY_HEX092_RUNE.description": "カードを何度でも[gold]アップグレード[/gold]できるようになる。[gold]武装[/gold]や、アップグレードで[gold]保留[/gold]か[gold]天賦[/gold]を得るだけ、または[gold]消耗[/gold]か[gold]エーテル[/gold]を削除するだけのカードは[blue]1[/blue]回まで。コストが[blue]0[/blue]に達してからもアップグレードでさらに下がり、負のコストのカードをプレイするとその絶対値分の[gold]エネルギー[/gold]を得る。通常の敵、エリート、ボスとの戦闘に勝利すると、[gold]デッキ[/gold]のランダムなカードをそれぞれ[blue]1[/blue]枚、[blue]2[/blue]枚、[blue]3[/blue]枚[gold]アップグレード[/gold]する。",
   "RZDIY_HEX092_RUNE.flavor": "一段ずつ上ってゆけ。祭壇さえ、次の一段にすぎない。",
   "RZDIY_HEX093_RUNE.title": "神殺し",
   "RZDIY_HEX093_RUNE.description": "[gold]ミニオン[/gold]以外の敵を、余剰ダメージを出さずに倒した時、戦闘終了時にランダムなHexルーンを[blue]1[/blue]個獲得する。",

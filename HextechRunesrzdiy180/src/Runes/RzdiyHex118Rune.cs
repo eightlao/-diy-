@@ -20,7 +20,7 @@ public sealed class RzdiyHex118Rune : PackHexRune
 	// 只影响本机画面，因此按本机玩家判断。
 	private static bool IsHiddenForLocalPlayer()
 	{
-		return RunManager.Instance.DebugOnlyGetState() is { } runState
+		return RunManager.Instance?.DebugOnlyGetState() is { } runState
 			&& LocalContext.GetMe(runState.Players)?.GetRelic<RzdiyHex118Rune>() != null;
 	}
 
@@ -31,10 +31,13 @@ public sealed class RzdiyHex118Rune : PackHexRune
 		[HarmonyPostfix]
 		private static void Postfix(NIntent __instance)
 		{
-			if (IsHiddenForLocalPlayer() && VanillaMembers.IntentHolder?.GetValue(__instance) is Control holder)
+			if (VanillaMembers.IntentHolder?.GetValue(__instance) is not Control holder)
 			{
-				holder.Modulate = Colors.Transparent;
+				return;
 			}
+
+			// 失去本海克斯/换局后要恢复原样，否则意图会一直隐身（透明只会写不会读）。
+			holder.Modulate = IsHiddenForLocalPlayer() ? Colors.Transparent : Colors.White;
 		}
 	}
 

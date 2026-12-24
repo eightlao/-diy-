@@ -19,7 +19,7 @@
   "HEXTECH_CONFIG_TAB_FORGES": "Forger Pool",
   "HEXTECH_CONFIG_TAB_DETAILS": "Misc",
   "HEXTECH_PLAYER_COUNT_TITLE": "Player Hex Choices Per Act",
-  "HEXTECH_PLAYER_COUNT_DESCRIPTION": "Each number is how many Hextech runes each player chooses in that act, from 0 to 6. In multiplayer, every player uses the host's config locked in at run start.",
+  "HEXTECH_PLAYER_COUNT_DESCRIPTION": "Each number is how many Hextech runes each player chooses in that act, from 0 to 36. In multiplayer, every player uses the host's config locked in at run start.",
   "HEXTECH_ENEMY_COUNT_TITLE": "Enemy Hexes Gained Per Act",
   "HEXTECH_ENEMY_COUNT_DESCRIPTION": "Each number is how many enemy hexes enemies gain in that act. Solo runs use your local config. In multiplayer, the host's config is locked in when the run starts. Changes take effect from the next run.",
   "HEXTECH_REROLL_LIMIT_TITLE": "Reroll Limits",

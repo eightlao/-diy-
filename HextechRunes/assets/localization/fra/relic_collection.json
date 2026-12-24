@@ -19,7 +19,7 @@
   "HEXTECH_CONFIG_TAB_FORGES": "Réserve Forgeurs",
   "HEXTECH_CONFIG_TAB_DETAILS": "Divers",
   "HEXTECH_PLAYER_COUNT_TITLE": "Choix de runes Hextech par Acte",
-  "HEXTECH_PLAYER_COUNT_DESCRIPTION": "Chaque nombre indique combien de runes Hextech chaque joueur choisit dans cet Acte, de 0 à 6. En multijoueur, tous les joueurs utilisent la configuration de l'hôte verrouillée au début de la partie.",
+  "HEXTECH_PLAYER_COUNT_DESCRIPTION": "Chaque nombre indique combien de runes Hextech chaque joueur choisit dans cet Acte, de 0 à 36. En multijoueur, tous les joueurs utilisent la configuration de l'hôte verrouillée au début de la partie.",
   "HEXTECH_ENEMY_COUNT_TITLE": "Maléfices ennemis gagnés par Acte",
   "HEXTECH_ENEMY_COUNT_DESCRIPTION": "Chaque nombre indique combien de maléfices ennemis les ennemis gagnent dans cet Acte. En solo, votre configuration locale est utilisée. En multijoueur, celle de l'hôte est verrouillée au début de la partie. Les modifications prennent effet à la prochaine partie.",
   "HEXTECH_REROLL_LIMIT_TITLE": "Limites de relance",

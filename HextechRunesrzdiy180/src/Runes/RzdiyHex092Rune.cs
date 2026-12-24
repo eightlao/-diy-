@@ -13,15 +13,25 @@ public sealed class RzdiyHex092Rune : PackHexRune
 	private static readonly HextechScopedDepthGuard LoadingCard = new();
 	private static readonly HextechScopedDepthGuard DowngradingOrphan = new();
 
-	// 0.115.0 中 OnUpgrade 只调用 RemoveKeyword(Exhaust/Ethereal) 的牌（与本体源码逐一对过）。
-	// 这些牌没有数值成长，只能升一次；不能再进入无限升级候选池。
-	private static readonly HashSet<Type> KeywordOnlyUpgradeCardTypes =
+		// 0.115.0 中，升级只有一次性效果、没有可成长数值的牌：
+	//  - OnUpgrade 只调用 RemoveKeyword(Exhaust/Ethereal) 的 24 张；
+	//  - OnUpgrade 只调用 AddKeyword(Retain/Innate) 的 27 张；
+	//  - 武装（Armaments）：升级后手牌全部升级，升级本身没有数值成长（本体不 override OnUpgrade，手动列入）。
+	// 这些牌只能升到 MAX（1 级）；不能再进入无限升级候选池，避免白白吃掉战胜后的升级次数。
+	private static readonly HashSet<Type> MaxUpgradeCardTypes =
 	[
 		typeof(Apparition), typeof(Chill), typeof(DemonicShield), typeof(Discovery), typeof(EchoForm),
 		typeof(Fusion), typeof(Hotfix), typeof(Ignition), typeof(KnowThyPlace), typeof(LockedIn),
 		typeof(Mimic), typeof(Mirage), typeof(MythicForm), typeof(Prolong), typeof(Rainbow),
 		typeof(Recall), typeof(SecretTechnique), typeof(SecretWeapon), typeof(SteadyCadence), typeof(ThinkingAhead),
-		typeof(Transfigure), typeof(Underworld), typeof(VoidForm), typeof(Voltaic)
+		typeof(Transfigure), typeof(Underworld), typeof(VoidForm), typeof(Voltaic),
+		typeof(Afterimage), typeof(Aggression), typeof(Anointed), typeof(Arsenal), typeof(BeaconOfHope),
+		typeof(BigBang), typeof(CalculatedGamble), typeof(CallOfTheVoid), typeof(Dredge), typeof(Entropy),
+		typeof(GoldAxe), typeof(HelloWorld), typeof(InfiniteBlades), typeof(Juggling), typeof(MachineLearning),
+		typeof(MadScience), typeof(Monologue), typeof(Quiver), typeof(ReaperForm), typeof(RoyalGamble),
+		typeof(Scrawl), typeof(Soulbound), typeof(Speedster), typeof(TimesUp), typeof(Tyranny),
+		typeof(Wish), typeof(Wisp),
+		typeof(Armaments)
 	];
 
 	private int _victoryOrdinal;
@@ -114,9 +124,9 @@ public sealed class RzdiyHex092Rune : PackHexRune
 				{
 					__result = Math.Max(__result, __instance.CurrentUpgradeLevel);
 				}
-				else if (KeywordOnlyUpgradeCardTypes.Contains(__instance.GetType()))
+				else if (MaxUpgradeCardTypes.Contains(__instance.GetType()))
 				{
-					// 只靠升级移除消耗/虚无的牌只能升一次；旧存档的高等级继续保留，不再增长。
+					// 一次性升级牌（仅移除消耗/虚无、仅获得保留/固有、武装）只能升一次；旧存档的高等级继续保留，不再增长。
 					__result = Math.Max(1, __instance.CurrentUpgradeLevel);
 				}
 				else
@@ -242,7 +252,7 @@ public sealed class RzdiyHex092Rune : PackHexRune
 		[HarmonyPostfix]
 		private static void Postfix(CardModel __instance, ref string __result)
 		{
-			if (__instance.CurrentUpgradeLevel > 0 && KeywordOnlyUpgradeCardTypes.Contains(__instance.GetType()))
+			if (__instance.CurrentUpgradeLevel > 0 && MaxUpgradeCardTypes.Contains(__instance.GetType()))
 			{
 				__result = __instance.TitleLocString.GetFormattedText() + ".MAX";
 			}

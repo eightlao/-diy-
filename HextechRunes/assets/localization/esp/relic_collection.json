@@ -19,7 +19,7 @@
   "HEXTECH_CONFIG_TAB_FORGES": "Forjadores",
   "HEXTECH_CONFIG_TAB_DETAILS": "Varios",
   "HEXTECH_PLAYER_COUNT_TITLE": "Hexes de jugador por acto",
-  "HEXTECH_PLAYER_COUNT_DESCRIPTION": "Cada número indica cuántas runas Hextech elige cada jugador en ese acto, de 0 a 6. En multijugador, todos usan la configuración del anfitrión fijada al inicio.",
+  "HEXTECH_PLAYER_COUNT_DESCRIPTION": "Cada número indica cuántas runas Hextech elige cada jugador en ese acto, de 0 a 36. En multijugador, todos usan la configuración del anfitrión fijada al inicio.",
   "HEXTECH_ENEMY_COUNT_TITLE": "Hexes enemigos obtenidos por acto",
   "HEXTECH_ENEMY_COUNT_DESCRIPTION": "Cada número es cuántos hexes enemigos ganan en ese acto. Las partidas en solitario utilizan su configuración local. En el modo multijugador, la configuración del host está bloqueada cuando comienza la partida. Los cambios entran en vigor a partir de la siguiente partida.",
   "HEXTECH_REROLL_LIMIT_TITLE": "Límites de repetición",

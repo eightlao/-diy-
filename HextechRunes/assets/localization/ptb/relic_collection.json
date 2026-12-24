@@ -19,7 +19,7 @@
   "HEXTECH_CONFIG_TAB_FORGES": "Reserva de Forjadores",
   "HEXTECH_CONFIG_TAB_DETAILS": "Diversos",
   "HEXTECH_PLAYER_COUNT_TITLE": "Escolhas de Hex do Jogador Por Ato",
-  "HEXTECH_PLAYER_COUNT_DESCRIPTION": "Cada número é a quantidade de runas Hextech que cada jogador escolhe naquele ato, de 0 a 6. No multiplayer, todos os jogadores usam a configuração do anfitrião bloqueada no início da partida.",
+  "HEXTECH_PLAYER_COUNT_DESCRIPTION": "Cada número é a quantidade de runas Hextech que cada jogador escolhe naquele ato, de 0 a 36. No multiplayer, todos os jogadores usam a configuração do anfitrião bloqueada no início da partida.",
   "HEXTECH_ENEMY_COUNT_TITLE": "Hexes Inimigos Ganhos Por Ato",
   "HEXTECH_ENEMY_COUNT_DESCRIPTION": "Cada número é quantos hexes os inimigos ganham naquele ato. Partidas solo usam sua configuração local. No multiplayer, a configuração do anfitrião é bloqueada quando a partida começa. As alterações entram em vigor na próxima partida.",
   "HEXTECH_REROLL_LIMIT_TITLE": "Limites de Rerolagem",

@@ -26,7 +26,7 @@
 
 | 编号 | 目标 | 为什么只能改 IL |
 | --- | --- | --- |
-| `shared.cross-character-guards` | `CrossCharacterGuardPatch.GuardedEffects` 列出的本体海克斯方法 | 角色检查写在方法体中间，前缀和后缀都够不到。只替换被调用的检查方法，不增删指令；找不到检查时计为失败 |
+| `shared.cross-character-guards` | 运行时扫描出的本体海克斯/锻造器角色守卫方法（当前 65 个，含 async 状态机） | 角色检查写在方法体中间，前缀和后缀都够不到。只替换被调用的检查方法，不增删指令；扫描只限 `HextechRelicBase` 派生类型且跳过 `IsAvailable*` 可用性入口，逐个方法回读确认替换数，找不到检查时计为失败 |
 
 ## 照抄了原版步骤的补丁
 
