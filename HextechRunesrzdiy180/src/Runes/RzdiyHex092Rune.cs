@@ -45,7 +45,9 @@ public sealed class RzdiyHex092Rune : PackHexRune
 			RoomType.Boss => 3,
 			_ => 0
 		};
-		List<CardModel> upgradable = Owner.Deck.Cards.Where(static card => card.IsUpgradable).ToList();
+		List<CardModel> upgradable = Owner.Deck.Cards
+			.Where(static card => card.IsUpgradable && card.Type is not (CardType.Curse or CardType.Status))
+			.ToList();
 		if (Owner.Creature.IsDead || count == 0 || upgradable.Count == 0)
 		{
 			return Task.CompletedTask;
@@ -103,6 +105,14 @@ public sealed class RzdiyHex092Rune : PackHexRune
 			// 规范模型没有 Owner，读取会抛异常；上限为 0 的牌本来就不能升级。
 			if (__result <= 0 || __instance.IsCanonical)
 			{
+				return;
+			}
+
+			// 诅咒牌与状态牌一律不可升级：有些第三方牌没把上限设 0（默认 1），在这里统一压掉；
+			// 也不能被随机升级（AfterCombatVictory）选中。旧存档里已有的等级保留但不再增长。
+			if (__instance.Type is CardType.Curse or CardType.Status)
+			{
+				__result = Math.Max(0, __instance.CurrentUpgradeLevel);
 				return;
 			}
 
@@ -198,7 +208,8 @@ public sealed class RzdiyHex092Rune : PackHexRune
 	/// <summary>该牌能否被「登神长阶」的升级降成负费（排除不能打出的牌与 X 费牌）。</summary>
 	private static bool CanUpgradeToNegativeCost(CardModel card)
 	{
-		return !card.EnergyCost.CostsX
+		return card.Type is not (CardType.Curse or CardType.Status)
+			&& !card.EnergyCost.CostsX
 			&& card.EnergyCost.Canonical >= 0
 			&& !card.Keywords.Contains(CardKeyword.Unplayable);
 	}
