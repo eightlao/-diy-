@@ -55,5 +55,6 @@
   "RZDIY_HEX129_CARD.flavor": "열기가 가시면 머리도 맑아진다.",
   "RZDIY_HEX135_CARD.title": "단식",
   "RZDIY_HEX135_CARD.description": "[gold]힘[/gold]을 {StrengthPower:diff()} 얻습니다.\n[gold]민첩[/gold]을 {DexterityPower:diff()} 얻습니다.\n내 턴 시작 시, 에너지를 1 덜 얻습니다.",
-  "RZDIY_HEX135_CARD.flavor": "허기와 조급함을 내려놓으면, 순수한 힘만 남는다."
+  "RZDIY_HEX135_CARD.flavor": "허기와 조급함을 내려놓으면, 순수한 힘만 남는다.",
+  "RZDIY_092_NEGATIVE_COST.description": "이 카드의 비용이 음수라면 사용 후 [blue]{Amount}[/blue] [gold]에너지[/gold]를 얻습니다."
 }

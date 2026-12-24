@@ -55,5 +55,6 @@
   "RZDIY_HEX129_CARD.flavor": "مع تبدد الحرارة، يصفو الذهن.",
   "RZDIY_HEX135_CARD.title": "صيام",
   "RZDIY_HEX135_CARD.description": "اكسب {StrengthPower:diff()} [gold]قوة[/gold].\nاكسب {DexterityPower:diff()} [gold]رشاقة[/gold].\nفي بداية دورك، اكسب طاقة أقل بمقدار 1.",
-  "RZDIY_HEX135_CARD.flavor": "دع الجوع والعجلة. لا يبقى إلا القوة الخالصة."
+  "RZDIY_HEX135_CARD.flavor": "دع الجوع والعجلة. لا يبقى إلا القوة الخالصة.",
+  "RZDIY_092_NEGATIVE_COST.description": "إذا كانت تكلفة هذه البطاقة سالبة، فاكسب [blue]{Amount}[/blue] [gold]طاقة[/gold] بعد لعبها."
 }

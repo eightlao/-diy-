@@ -40,6 +40,12 @@ rune.rzdiy-074.rest-site-backtrack | postfix 400 | MegaCrit.Sts2.Core.Map.MapTra
 rune.rzdiy-075.per-character-description | postfix 400 | MegaCrit.Sts2.Core.Models.RelicModel.get_DynamicDescription()
 rune.rzdiy-091.energy-draw | postfix 400 | MegaCrit.Sts2.Core.Commands.PlayerCmd.GainEnergy(Decimal, Player)
 rune.rzdiy-091.energy-draw | prefix 400 | MegaCrit.Sts2.Core.Commands.PlayerCmd.GainEnergy(Decimal, Player)
+rune.rzdiy-092.keyword-only-max-title | postfix 400 | MegaCrit.Sts2.Core.Models.CardModel.get_Title()
+rune.rzdiy-092.negative-cost-description | postfix 400 | MegaCrit.Sts2.Core.Models.CardModel.GetDescriptionForPile(PileType, Creature)
+rune.rzdiy-092.negative-cost-preview | postfix 400 | MegaCrit.Sts2.Core.Models.CardModel.GetDescriptionForUpgradePreview()
+rune.rzdiy-092.negative-cost-ui | postfix 400 | MegaCrit.Sts2.Core.Nodes.Cards.NCard.UpdateEnergyCostVisuals(PileType)
+rune.rzdiy-092.negative-cost-upgrade | postfix 400 | MegaCrit.Sts2.Core.Entities.Cards.CardEnergyCost.UpgradeBy(Int32)
+rune.rzdiy-092.negative-cost-upgrade | prefix 400 | MegaCrit.Sts2.Core.Entities.Cards.CardEnergyCost.UpgradeBy(Int32)
 rune.rzdiy-092.orphan-downgrade | finalizer 400 | MegaCrit.Sts2.Core.Models.CardModel.DowngradeInternal(Int32)
 rune.rzdiy-092.orphan-downgrade | prefix 400 | MegaCrit.Sts2.Core.Models.CardModel.DowngradeInternal(Int32)
 rune.rzdiy-092.unlimited-upgrade | postfix 400 | MegaCrit.Sts2.Core.Models.CardModel.get_MaxUpgradeLevel() | after Natsuki.HextechRunes

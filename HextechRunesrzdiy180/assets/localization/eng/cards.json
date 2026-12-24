@@ -55,5 +55,6 @@
   "RZDIY_HEX129_CARD.flavor": "As the heat fades, the mind clears.",
   "RZDIY_HEX135_CARD.title": "Fasting",
   "RZDIY_HEX135_CARD.description": "Gain {StrengthPower:diff()} [gold]Strength[/gold].\nGain {DexterityPower:diff()} [gold]Dexterity[/gold].\nAt the start of your turn, gain 1 less Energy.",
-  "RZDIY_HEX135_CARD.flavor": "Set aside hunger and haste. Only pure strength remains."
+  "RZDIY_HEX135_CARD.flavor": "Set aside hunger and haste. Only pure strength remains.",
+  "RZDIY_092_NEGATIVE_COST.description": "If this card has negative cost, gain [blue]{Amount}[/blue] [gold]Energy[/gold] after playing it."
 }

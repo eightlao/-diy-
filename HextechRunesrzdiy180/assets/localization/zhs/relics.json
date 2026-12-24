@@ -345,7 +345,7 @@
   "RZDIY_HEX091_RUNE.description": "在你的回合内，每获得[blue]1[/blue]点能量，抽[blue]1[/blue]张牌。",
   "RZDIY_HEX091_RUNE.flavor": "一口下去，思路像气泡一样往上冒。",
   "RZDIY_HEX092_RUNE.title": "登神长阶",
-  "RZDIY_HEX092_RUNE.description": "你的牌可以无限次[gold]升级[/gold]。赢得普通、精英和Boss战斗时，分别随机[gold]升级[/gold]你[gold]牌组[/gold]中的[blue]1[/blue]、[blue]2[/blue]和[blue]3[/blue]张牌。",
+  "RZDIY_HEX092_RUNE.description": "你的牌可以无限次[gold]升级[/gold]。只能通过升级移除[gold]消耗[/gold]或[gold]虚无[/gold]的牌只会升级[blue]1[/blue]次。耗能降到[blue]0[/blue]后再升级会继续降低，打出负费牌时获得等同其绝对值的[gold]能量[/gold]。赢得普通、精英和Boss战斗时，分别随机[gold]升级[/gold]你[gold]牌组[/gold]中的[blue]1[/blue]、[blue]2[/blue]和[blue]3[/blue]张牌。",
   "RZDIY_HEX092_RUNE.flavor": "拾级而上，连神坛也只是一级台阶。",
   "RZDIY_HEX093_RUNE.title": "弑神者",
   "RZDIY_HEX093_RUNE.description": "当你击杀非[gold]爪牙[/gold]敌人且没有造成溢出伤害时，战斗结束后随机获得[blue]1[/blue]个海克斯。",

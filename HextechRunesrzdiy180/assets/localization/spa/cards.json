@@ -55,5 +55,6 @@
   "RZDIY_HEX129_CARD.flavor": "A medida que se va el calor, se aclara la mente.",
   "RZDIY_HEX135_CARD.title": "Ayuno",
   "RZDIY_HEX135_CARD.description": "Gana {StrengthPower:diff()} de [gold]Fuerza[/gold].\nGana {DexterityPower:diff()} de [gold]Destreza[/gold].\nAl comienzo de tu turno, gana 1 de Energía menos.",
-  "RZDIY_HEX135_CARD.flavor": "Aparta el hambre y las prisas. Quédate solo con la fuerza pura."
+  "RZDIY_HEX135_CARD.flavor": "Aparta el hambre y las prisas. Quédate solo con la fuerza pura.",
+  "RZDIY_092_NEGATIVE_COST.description": "Si esta carta tiene un coste negativo, ganas [blue]{Amount}[/blue] de [gold]energía[/gold] tras jugarla."
 }

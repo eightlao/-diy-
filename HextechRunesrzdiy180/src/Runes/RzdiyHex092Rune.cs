@@ -1,3 +1,10 @@
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.Core.Entities.UI;
+using MegaCrit.Sts2.addons.mega_text;
+using Godot;
+
 namespace HextechRunesrzdiy180;
 
 /// <summary>「登神长阶」（通用）：你的牌可以无限次升级；战胜普通敌人、精英、首领后，分别随机升级 1、2、3 张牌。</summary>
@@ -5,6 +12,17 @@ public sealed class RzdiyHex092Rune : PackHexRune
 {
 	private static readonly HextechScopedDepthGuard LoadingCard = new();
 	private static readonly HextechScopedDepthGuard DowngradingOrphan = new();
+
+	// 0.115.0 中 OnUpgrade 只调用 RemoveKeyword(Exhaust/Ethereal) 的牌（与本体源码逐一对过）。
+	// 这些牌没有数值成长，只能升一次；不能再进入无限升级候选池。
+	private static readonly HashSet<Type> KeywordOnlyUpgradeCardTypes =
+	[
+		typeof(Apparition), typeof(Chill), typeof(DemonicShield), typeof(Discovery), typeof(EchoForm),
+		typeof(Fusion), typeof(Hotfix), typeof(Ignition), typeof(KnowThyPlace), typeof(LockedIn),
+		typeof(Mimic), typeof(Mirage), typeof(MythicForm), typeof(Prolong), typeof(Rainbow),
+		typeof(Recall), typeof(SecretTechnique), typeof(SecretWeapon), typeof(SteadyCadence), typeof(ThinkingAhead),
+		typeof(Transfigure), typeof(Underworld), typeof(VoidForm), typeof(Voltaic)
+	];
 
 	private int _victoryOrdinal;
 
@@ -43,6 +61,23 @@ public sealed class RzdiyHex092Rune : PackHexRune
 		return Task.CompletedTask;
 	}
 
+	public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+	{
+		if (cardPlay.Card.Owner != Owner || Owner.Creature.IsDead)
+		{
+			return;
+		}
+
+		int cost = cardPlay.Card.EnergyCost.GetWithModifiers(CostModifiers.All);
+		if (cost >= 0)
+		{
+			return;
+		}
+
+		Flash();
+		await PlayerCmd.GainEnergy(-cost, Owner);
+	}
+
 	/// <remarks>
 	/// 等级上限大于 1 时原版会自动显示“牌名+N”并逐级成长。本体的起始牌升级只在上限仍是 1 时放宽到 999，
 	/// 必须排在它后面，否则保住已有等级的那一步会让它误以为上限已经放宽过。
@@ -75,9 +110,19 @@ public sealed class RzdiyHex092Rune : PackHexRune
 			else
 			{
 				// 失去本海克斯后，已有的高等级以当前等级为上限，不再增长。
-				__result = owner.GetRelic<RzdiyHex092Rune>() != null
-					? int.MaxValue
-					: Math.Max(__result, __instance.CurrentUpgradeLevel);
+				if (owner.GetRelic<RzdiyHex092Rune>() == null)
+				{
+					__result = Math.Max(__result, __instance.CurrentUpgradeLevel);
+				}
+				else if (KeywordOnlyUpgradeCardTypes.Contains(__instance.GetType()))
+				{
+					// 只靠升级移除消耗/虚无的牌只能升一次；旧存档的高等级继续保留，不再增长。
+					__result = Math.Max(1, __instance.CurrentUpgradeLevel);
+				}
+				else
+				{
+					__result = int.MaxValue;
+				}
 			}
 		}
 	}
@@ -127,6 +172,111 @@ public sealed class RzdiyHex092Rune : PackHexRune
 			{
 				DowngradingOrphan.Exit();
 			}
+		}
+	}
+
+	private static void AppendNegativeCostDescription(CardModel card, ref string description)
+	{
+		int cost = card.EnergyCost.GetWithModifiers(CostModifiers.All);
+		if (cost >= 0)
+		{
+			return;
+		}
+
+		LocString suffix = new("cards", "RZDIY_092_NEGATIVE_COST.description");
+		suffix.Add("Amount", -cost);
+		string text = suffix.GetFormattedText();
+		description = string.IsNullOrEmpty(description) ? text : description + "\n" + text;
+	}
+
+	[HarmonyPatch(typeof(CardEnergyCost), nameof(CardEnergyCost.UpgradeBy), typeof(int))]
+	[PackPatch("rune.rzdiy-092.negative-cost-upgrade", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
+	private static class NegativeCostUpgradePatch
+	{
+		[HarmonyPrefix]
+		private static void Prefix(CardEnergyCost __instance, out int __state)
+		{
+			__state = VanillaMembers.EnergyCostBase?.GetValue(__instance) is int value ? value : int.MinValue;
+		}
+
+		[HarmonyPostfix]
+		private static void Postfix(CardEnergyCost __instance, int addend, int __state)
+		{
+			// 首次升级只到 0；降到 0 后（CurrentUpgradeLevel 已 >1）之后的每次升级再沿原减费量进入负费。
+			if (addend >= 0 || __state > 0 || __state == int.MinValue
+				|| VanillaMembers.EnergyCostCard?.GetValue(__instance) is not CardModel { CurrentUpgradeLevel: > 1 })
+			{
+				return;
+			}
+
+			__instance.SetCustomBaseCost(__state + addend);
+		}
+	}
+
+	[HarmonyPatch(typeof(CardModel), nameof(CardModel.GetDescriptionForPile), typeof(PileType), typeof(Creature))]
+	[PackPatch("rune.rzdiy-092.negative-cost-description", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
+	private static class NegativeCostDescriptionPatch
+	{
+		[HarmonyPostfix]
+		private static void Postfix(CardModel __instance, ref string __result)
+		{
+			AppendNegativeCostDescription(__instance, ref __result);
+		}
+	}
+
+	[HarmonyPatch(typeof(CardModel), nameof(CardModel.GetDescriptionForUpgradePreview))]
+	[PackPatch("rune.rzdiy-092.negative-cost-preview", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
+	private static class NegativeCostPreviewPatch
+	{
+		[HarmonyPostfix]
+		private static void Postfix(CardModel __instance, ref string __result)
+		{
+			AppendNegativeCostDescription(__instance, ref __result);
+		}
+	}
+
+	[HarmonyPatch(typeof(CardModel), nameof(CardModel.Title), MethodType.Getter)]
+	[PackPatch("rune.rzdiy-092.keyword-only-max-title", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
+	private static class KeywordOnlyMaxTitlePatch
+	{
+		[HarmonyPostfix]
+		private static void Postfix(CardModel __instance, ref string __result)
+		{
+			if (__instance.CurrentUpgradeLevel > 0 && KeywordOnlyUpgradeCardTypes.Contains(__instance.GetType()))
+			{
+				__result = __instance.TitleLocString.GetFormattedText() + ".MAX";
+			}
+		}
+	}
+
+	[HarmonyPatch(typeof(NCard), "UpdateEnergyCostVisuals")]
+	[PackPatch("rune.rzdiy-092.negative-cost-ui", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
+	private static class NegativeCostUiPatch
+	{
+		[HarmonyPostfix]
+		private static void Postfix(NCard __instance)
+		{
+			if (__instance.Visibility != ModelVisibility.Visible || __instance.Model is not { } card)
+			{
+				return;
+			}
+
+			int cost = card.EnergyCost.GetWithModifiers(CostModifiers.All);
+			if (card.EnergyCost.CostsX || cost >= 0)
+			{
+				return;
+			}
+
+			if (VanillaMembers.CardEnergyLabel?.GetValue(__instance) is not MegaLabel label
+				|| VanillaMembers.CardEnergyIcon?.GetValue(__instance) is not TextureRect icon)
+			{
+				return;
+			}
+
+			label.SetTextAutoSize(cost.ToString());
+			icon.Visible = true;
+			label.AddThemeColorOverride(ThemeConstants.Label.FontColor, StsColors.green);
+			label.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, StsColors.energyGreenOutline);
 		}
 	}
 }

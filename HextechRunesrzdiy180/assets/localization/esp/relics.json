@@ -345,7 +345,7 @@
   "RZDIY_HEX091_RUNE.description": "Durante tu turno, robas [blue]1[/blue] carta por cada punto de energía que obtienes.",
   "RZDIY_HEX091_RUNE.flavor": "Un trago, y las ideas suben como burbujas.",
   "RZDIY_HEX092_RUNE.title": "Escalera a la divinidad",
-  "RZDIY_HEX092_RUNE.description": "Tus cartas se pueden [gold]mejorar[/gold] cualquier cantidad de veces. Al ganar un combate normal, de élite o de jefe, [gold]mejoras[/gold] [blue]1[/blue], [blue]2[/blue] o [blue]3[/blue] cartas al azar del [gold]mazo[/gold], respectivamente.",
+  "RZDIY_HEX092_RUNE.description": "Tus cartas se pueden [gold]mejorar[/gold] cualquier cantidad de veces. Las cartas cuya mejora solo elimina [gold]Agotamiento[/gold] o [gold]Etéreo[/gold] solo se pueden mejorar [blue]1[/blue] vez. Cuando el coste de una carta llega a [blue]0[/blue], las mejoras adicionales lo siguen bajando; jugar una carta de coste negativo otorga [gold]energía[/gold] igual a su valor absoluto. Al ganar un combate normal, de élite o de jefe, [gold]mejoras[/gold] [blue]1[/blue], [blue]2[/blue] o [blue]3[/blue] cartas al azar del [gold]mazo[/gold], respectivamente.",
   "RZDIY_HEX092_RUNE.flavor": "Sube peldaño a peldaño. Hasta el altar es solo un escalón más.",
   "RZDIY_HEX093_RUNE.title": "Deicida",
   "RZDIY_HEX093_RUNE.description": "Al matar a un enemigo que no sea un [gold]esbirro[/gold] sin infligir daño excedente, obtienes [blue]1[/blue] runa Hextech al azar al final del combate.",

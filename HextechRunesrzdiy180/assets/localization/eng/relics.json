@@ -345,7 +345,7 @@
   "RZDIY_HEX091_RUNE.description": "During your turn, draw [blue]1[/blue] card for each Energy you gain.",
   "RZDIY_HEX091_RUNE.flavor": "One gulp, and ideas rise like bubbles.",
   "RZDIY_HEX092_RUNE.title": "Stairway to Ascension",
-  "RZDIY_HEX092_RUNE.description": "Your cards can be [gold]Upgraded[/gold] any number of times. After winning a normal, Elite, or Boss combat, [gold]Upgrade[/gold] [blue]1[/blue], [blue]2[/blue], or [blue]3[/blue] random cards in your [gold]Deck[/gold].",
+  "RZDIY_HEX092_RUNE.description": "Your cards can be [gold]Upgraded[/gold] any number of times. Cards whose upgrade only removes [gold]Exhaust[/gold] or [gold]Ethereal[/gold] can only be upgraded [blue]1[/blue] time. Once a card's cost reaches [blue]0[/blue], further upgrades keep lowering it; playing a negative-cost card grants [gold]Energy[/gold] equal to its absolute value. After winning a normal, Elite, or Boss combat, [gold]Upgrade[/gold] [blue]1[/blue], [blue]2[/blue], or [blue]3[/blue] random cards in your [gold]Deck[/gold].",
   "RZDIY_HEX092_RUNE.flavor": "Climb step by step. Even the altar is only one more stair.",
   "RZDIY_HEX093_RUNE.title": "Godslayer",
   "RZDIY_HEX093_RUNE.description": "When you kill a non-[gold]Minion[/gold] enemy without dealing excess damage, obtain [blue]1[/blue] random Hextech rune at the end of combat.",

@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.RestSite;
 using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Potions;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -58,6 +59,11 @@ internal static class VanillaMembers
 
 	// ---- 卡牌 ----
 	internal static readonly MethodInfo? GetKeywordCardText = InternalMethod("MegaCrit.Sts2.Core.Entities.Cards.CardKeywordExtensions", "GetCardText", typeof(CardKeyword));
+	// 登神长阶：负费 UI 与卡牌费用升级
+	internal static readonly FieldInfo? EnergyCostCard = PackReflection.Field(typeof(CardEnergyCost), "_card");
+	internal static readonly FieldInfo? EnergyCostBase = PackReflection.Field(typeof(CardEnergyCost), "_base");
+	internal static readonly FieldInfo? CardEnergyLabel = PackReflection.Field(typeof(NCard), "_energyLabel");
+	internal static readonly FieldInfo? CardEnergyIcon = PackReflection.Field(typeof(NCard), "_energyIcon");
 
 	// ---- 遗物 ----
 	internal static readonly MethodInfo? RefreshRelicCounter = PackReflection.Method(typeof(RelicModel), "InvokeDisplayAmountChanged");

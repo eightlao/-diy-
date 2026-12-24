@@ -55,5 +55,6 @@
   "RZDIY_HEX129_CARD.flavor": "Жар уходит, и мысли проясняются.",
   "RZDIY_HEX135_CARD.title": "Пост",
   "RZDIY_HEX135_CARD.description": "Дает {StrengthPower:diff()} [gold]силы[/gold].\nДает {DexterityPower:diff()} [gold]ловкости[/gold].\nВы получаете на 1 энергии меньше в начале хода.",
-  "RZDIY_HEX135_CARD.flavor": "Отбросьте голод и суету. Останется только чистая сила."
+  "RZDIY_HEX135_CARD.flavor": "Отбросьте голод и суету. Останется только чистая сила.",
+  "RZDIY_092_NEGATIVE_COST.description": "Если стоимость этой карты отрицательна, после её розыгрыша вы получаете [blue]{Amount}[/blue] [gold]энергии[/gold]."
 }

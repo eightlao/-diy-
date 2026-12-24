@@ -55,5 +55,6 @@
   "RZDIY_HEX129_CARD.flavor": "เมื่อความร้อนจางลง ความคิดก็ปลอดโปร่ง",
   "RZDIY_HEX135_CARD.title": "อดอาหาร",
   "RZDIY_HEX135_CARD.description": "ได้รับ {StrengthPower:diff()} [gold]ความแข็งแรง[/gold]\nได้รับ {DexterityPower:diff()} [gold]ความชำนาญ[/gold]\nตอนเริ่มต้นเทิร์น ได้รับพลังงานน้อยลง 1",
-  "RZDIY_HEX135_CARD.flavor": "วางความหิวและความร้อนรนลง เหลือไว้เพียงพละกำลังอันบริสุทธิ์"
+  "RZDIY_HEX135_CARD.flavor": "วางความหิวและความร้อนรนลง เหลือไว้เพียงพละกำลังอันบริสุทธิ์",
+  "RZDIY_092_NEGATIVE_COST.description": "หากการ์ดนี้มีค่าพลังงานติดลบ หลังจากเล่นแล้วจะได้รับ [blue]{Amount}[/blue] [gold]พลังงาน[/gold]"
 }

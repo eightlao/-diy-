@@ -345,7 +345,7 @@
   "RZDIY_HEX091_RUNE.description": "내 턴 동안, 얻은 에너지 하나당 카드를 [blue]1[/blue]장 뽑습니다.",
   "RZDIY_HEX091_RUNE.flavor": "한 모금 들이켜면, 생각이 거품처럼 솟아오른다.",
   "RZDIY_HEX092_RUNE.title": "신에 이르는 계단",
-  "RZDIY_HEX092_RUNE.description": "카드의 [gold]강화[/gold] 횟수에 제한이 사라집니다. 일반, 엘리트, 보스 전투에서 승리하면, [gold]덱[/gold]에 있는 무작위 카드를 각각 [blue]1[/blue]장, [blue]2[/blue]장, [blue]3[/blue]장 [gold]강화[/gold]합니다.",
+  "RZDIY_HEX092_RUNE.description": "카드의 [gold]강화[/gold] 횟수에 제한이 사라집니다. [gold]소모[/gold] 또는 [gold]에테리얼[/gold]만 제거하는 강화는 [blue]1[/blue]회만 가능합니다. 비용이 [blue]0[/blue]에 도달한 뒤에도 강화하면 계속 내려가며, 음수 비용 카드를 사용하면 그 절댓값만큼 [gold]에너지[/gold]를 얻습니다. 일반, 엘리트, 보스 전투에서 승리하면, [gold]덱[/gold]에 있는 무작위 카드를 각각 [blue]1[/blue]장, [blue]2[/blue]장, [blue]3[/blue]장 [gold]강화[/gold]합니다.",
   "RZDIY_HEX092_RUNE.flavor": "한 단씩 올라가라. 제단조차 그저 다음 계단일 뿐이다.",
   "RZDIY_HEX093_RUNE.title": "신살자",
   "RZDIY_HEX093_RUNE.description": "[gold]하수인[/gold]이 아닌 적을 초과 피해 없이 처치하면, 전투 종료 시 무작위 마법공학 룬을 [blue]1[/blue]개 획득합니다.",

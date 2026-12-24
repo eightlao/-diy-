@@ -55,5 +55,6 @@
   "RZDIY_HEX129_CARD.flavor": "À medida que o calor se dissipa, a mente clareia.",
   "RZDIY_HEX135_CARD.title": "Jejum",
   "RZDIY_HEX135_CARD.description": "Receba {StrengthPower:diff()} de [gold]Força[/gold].\nReceba {DexterityPower:diff()} de [gold]Destreza[/gold].\nNo início do seu turno, receba 1 de Energia a menos.",
-  "RZDIY_HEX135_CARD.flavor": "Deixe de lado a fome e a pressa. Só resta a força pura."
+  "RZDIY_HEX135_CARD.flavor": "Deixe de lado a fome e a pressa. Só resta a força pura.",
+  "RZDIY_092_NEGATIVE_COST.description": "Se esta carta tiver custo negativo, receba [blue]{Amount}[/blue] de [gold]Energia[/gold] depois de jogá-la."
 }

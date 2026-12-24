@@ -55,5 +55,6 @@
   "RZDIY_HEX129_CARD.flavor": "La chaleur se dissipe, l'esprit s'éclaircit.",
   "RZDIY_HEX135_CARD.title": "Jeûne",
   "RZDIY_HEX135_CARD.description": "Gagnez {StrengthPower:diff()} de [gold]Force[/gold].\nGagnez {DexterityPower:diff()} de [gold]Dextérité[/gold].\nAu début de votre tour, gagnez 1 d'Énergie en moins.",
-  "RZDIY_HEX135_CARD.flavor": "Mettez de côté la faim et la hâte. Il ne reste que la force pure."
+  "RZDIY_HEX135_CARD.flavor": "Mettez de côté la faim et la hâte. Il ne reste que la force pure.",
+  "RZDIY_092_NEGATIVE_COST.description": "Si cette carte a un coût négatif, gagnez [blue]{Amount}[/blue] [gold]Énergie[/gold] après l'avoir jouée."
 }

@@ -345,7 +345,7 @@
   "RZDIY_HEX091_RUNE.description": "Pendant votre tour, piochez [blue]1[/blue] carte pour chaque Énergie gagnée.",
   "RZDIY_HEX091_RUNE.flavor": "Une gorgée, et les idées remontent comme des bulles.",
   "RZDIY_HEX092_RUNE.title": "Escalier vers le divin",
-  "RZDIY_HEX092_RUNE.description": "Vos cartes peuvent être [gold]Améliorées[/gold] un nombre illimité de fois. Après avoir remporté un combat normal, d'Élite ou de Boss, [gold]Améliorez[/gold] respectivement [blue]1[/blue], [blue]2[/blue] ou [blue]3[/blue] cartes aléatoires de votre [gold]Deck[/gold].",
+  "RZDIY_HEX092_RUNE.description": "Vos cartes peuvent être [gold]Améliorées[/gold] un nombre illimité de fois. Les cartes dont l'amélioration retire uniquement [gold]Épuisement[/gold] ou [gold]Éthéré[/gold] ne peuvent être améliorées qu'[blue]1[/blue] fois. Une fois le coût à [blue]0[/blue], les améliorations suivantes le font passer en négatif ; jouer une carte à coût négatif accorde de l'[gold]Énergie[/gold] égale à sa valeur absolue. Après avoir remporté un combat normal, d'Élite ou de Boss, [gold]Améliorez[/gold] respectivement [blue]1[/blue], [blue]2[/blue] ou [blue]3[/blue] cartes aléatoires de votre [gold]Deck[/gold].",
   "RZDIY_HEX092_RUNE.flavor": "Gravissez marche après marche. Même l'autel n'est qu'une marche de plus.",
   "RZDIY_HEX093_RUNE.title": "Déicide",
   "RZDIY_HEX093_RUNE.description": "Lorsque vous tuez un ennemi non-[gold]Sbire[/gold] sans infliger de dégâts excédentaires, obtenez [blue]1[/blue] rune Hextech aléatoire à la fin du combat.",

@@ -55,5 +55,6 @@
   "RZDIY_HEX129_CARD.flavor": "熱が引けば、頭も冴える。",
   "RZDIY_HEX135_CARD.title": "断食",
   "RZDIY_HEX135_CARD.description": "[gold]筋力[/gold]{StrengthPower:diff()}を得る。\n[gold]敏捷[/gold]{DexterityPower:diff()}を得る。\nターン開始時に得るエナジーが1減少する。",
-  "RZDIY_HEX135_CARD.flavor": "空腹も焦りも脇に置く。残るのは純粋な力だけ。"
+  "RZDIY_HEX135_CARD.flavor": "空腹も焦りも脇に置く。残るのは純粋な力だけ。",
+  "RZDIY_092_NEGATIVE_COST.description": "このカードのコストが負なら、プレイ後に[blue]{Amount}[/blue][gold]エネルギー[/gold]を得る。"
 }
