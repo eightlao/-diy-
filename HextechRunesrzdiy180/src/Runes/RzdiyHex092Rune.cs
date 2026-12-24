@@ -13,6 +13,11 @@ public sealed class RzdiyHex092Rune : PackHexRune
 	private static readonly HextechScopedDepthGuard LoadingCard = new();
 	private static readonly HextechScopedDepthGuard DowngradingOrphan = new();
 
+	// 硬约束（用户要求，任何情况都不触发）：诅咒牌与状态牌永远不是「登神长阶负费牌」。
+	// 它们不可升级、不进随机升级候选、不显示负费 UI 或描述、打出不回能，升级也不会把耗能降成负数；
+	// 旧存档里被 092 升过级的诅咒/状态牌在读档时修复（见 CurseStatusRepairPatch）。
+	private static bool IsCurseOrStatus(CardModel card) => card.Type is CardType.Curse or CardType.Status;
+
 		// 0.115.0 中，升级只有一次性效果、没有可成长数值的牌：
 	//  - OnUpgrade 只调用 RemoveKeyword(Exhaust/Ethereal) 的 24 张；
 	//  - OnUpgrade 只调用 AddKeyword(Retain/Innate) 的 27 张；
@@ -46,7 +51,7 @@ public sealed class RzdiyHex092Rune : PackHexRune
 			_ => 0
 		};
 		List<CardModel> upgradable = Owner.Deck.Cards
-			.Where(static card => card.IsUpgradable && card.Type is not (CardType.Curse or CardType.Status))
+			.Where(static card => card.IsUpgradable && !IsCurseOrStatus(card))
 			.ToList();
 		if (Owner.Creature.IsDead || count == 0 || upgradable.Count == 0)
 		{
@@ -75,7 +80,7 @@ public sealed class RzdiyHex092Rune : PackHexRune
 
 	public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
-		if (cardPlay.Card.Owner != Owner || Owner.Creature.IsDead)
+		if (cardPlay.Card.Owner != Owner || Owner.Creature.IsDead || IsCurseOrStatus(cardPlay.Card))
 		{
 			return;
 		}
@@ -110,7 +115,7 @@ public sealed class RzdiyHex092Rune : PackHexRune
 
 			// 诅咒牌与状态牌一律不可升级：有些第三方牌没把上限设 0（默认 1），在这里统一压掉；
 			// 也不能被随机升级（AfterCombatVictory）选中。旧存档里已有的等级保留但不再增长。
-			if (__instance.Type is CardType.Curse or CardType.Status)
+			if (IsCurseOrStatus(__instance))
 			{
 				__result = Math.Max(0, __instance.CurrentUpgradeLevel);
 				return;
@@ -208,7 +213,7 @@ public sealed class RzdiyHex092Rune : PackHexRune
 	/// <summary>该牌能否被「登神长阶」的升级降成负费（排除不能打出的牌与 X 费牌）。</summary>
 	private static bool CanUpgradeToNegativeCost(CardModel card)
 	{
-		return card.Type is not (CardType.Curse or CardType.Status)
+		return !IsCurseOrStatus(card)
 			&& !card.EnergyCost.CostsX
 			&& card.EnergyCost.Canonical >= 0
 			&& !card.Keywords.Contains(CardKeyword.Unplayable);
@@ -216,7 +221,7 @@ public sealed class RzdiyHex092Rune : PackHexRune
 
 	private static void AppendNegativeCostDescription(CardModel card, ref string description)
 	{
-		if (!HasPlayableNegativeCost(card))
+		if (IsCurseOrStatus(card) || !HasPlayableNegativeCost(card))
 		{
 			return;
 		}
@@ -251,6 +256,63 @@ public sealed class RzdiyHex092Rune : PackHexRune
 			}
 
 			__instance.SetCustomBaseCost(__state + addend);
+		}
+	}
+
+
+	/// <summary>
+	/// 硬限制：诅咒牌与状态牌的耗能永远不为负数。旧存档里被 092 降成负数的牌在此夹回 0
+	/// （读档时 <see cref="CurseStatusRepairPatch"/> 还会把它们写回标准值）。
+	/// </summary>
+	[HarmonyPatch(typeof(CardEnergyCost), nameof(CardEnergyCost.GetWithModifiers), typeof(CostModifiers))]
+	[PackPatch("rune.rzdiy-092.curse-status-nonnegative", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
+	private static class NonNegativeCurseStatusCostPatch
+	{
+		[HarmonyPostfix]
+		private static void Postfix(CardEnergyCost __instance, ref int __result)
+		{
+			if (__result >= 0
+				|| VanillaMembers.EnergyCostCard?.GetValue(__instance) is not CardModel card
+				|| !IsCurseOrStatus(card)
+				|| card.EnergyCost.Canonical < 0)
+			{
+				return;
+			}
+
+			__result = 0;
+		}
+	}
+
+	/// <summary>读档修复：旧存档里被 092 升过级的诅咒/状态牌，清掉无用的升级等级并把被降成负数的耗能还原。</summary>
+	[HarmonyPatch(typeof(CardModel), nameof(CardModel.FromSerializable), typeof(SerializableCard))]
+	[PackPatch("rune.rzdiy-092.curse-status-repair", "登神长阶", Hexes = [typeof(RzdiyHex092Rune)])]
+	private static class CurseStatusRepairPatch
+	{
+		[HarmonyPostfix]
+		private static void Postfix(CardModel __result)
+		{
+			if (!IsCurseOrStatus(__result))
+			{
+				return;
+			}
+
+			try
+			{
+				if (__result.CurrentUpgradeLevel > 0)
+				{
+					__result.DowngradeInternal(__result.CurrentUpgradeLevel);
+				}
+
+				if (__result.EnergyCost.Canonical >= 0
+					&& __result.EnergyCost.GetWithModifiers(CostModifiers.None) < 0)
+				{
+					__result.EnergyCost.SetCustomBaseCost(__result.EnergyCost.Canonical);
+				}
+			}
+			catch (Exception ex)
+			{
+				PackLog.Warn("Rzdiy092", $"curse/status repair skipped: {ex.GetType().Name}: {ex.Message}");
+			}
 		}
 	}
 

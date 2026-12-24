@@ -19,7 +19,7 @@ internal static partial class PackCatalog
 	// 展示遗物同时决定配置 ID，不能换；没有对应玩家海克斯的条目用专用的 *EnemyRune。
 	private static readonly EnemyHexEntry[] EnemyHexes =
 	[
-		new(typeof(RareTreasureRune), typeof(RareTreasureEnemyPower), Prismatic, 1, 1, 1), // 稀世珍宝
+		new(typeof(RareTreasureRune), typeof(RareTreasureEnemyPower), Prismatic, 2, 3, 3), // 稀世珍宝
 		new(typeof(GoldRichesRune), typeof(GoldRichesEnemyPower), Gold, 25, 40, 60), // 金币灿灿
 		new(typeof(BombardierRune), typeof(BombardierEnemyPower), Gold, 50, 25, 15), // 炸弹人
 		new(typeof(RzdiyHex035Rune), typeof(RzdiyHex036EnemyPower), Gold, 1, 2, 3, CanReceiveBiasedCognition), // 偏差认知

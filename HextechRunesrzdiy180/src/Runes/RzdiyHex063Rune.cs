@@ -4,7 +4,7 @@ using MegaCrit.Sts2.Core.Models.Events;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>「巨型产业」（通用）：商人会售卖先古遗物，价格 500～999，涅奥的先古遗物 100～250。</summary>
+/// <summary>「巨型产业」（通用）：商人会售卖先古遗物，价格 500～888，涅奥的先古遗物 100～250。</summary>
 public sealed class RzdiyHex063Rune : PackHexRune
 {
 	private static HashSet<ModelId>? _neowRelics;
@@ -23,7 +23,7 @@ public sealed class RzdiyHex063Rune : PackHexRune
 			return cost;
 		}
 
-		(int lowest, int highest) = NeowRelics.Contains(relic.Id) ? (100, 250) : (500, 999);
+		(int lowest, int highest) = NeowRelics.Contains(relic.Id) ? (100, 250) : (500, 888);
 		return lowest + HextechStableRandom.IndexFromRawParts(
 			highest - lowest + 1,
 			player.RunState.Rng.StringSeed,

@@ -51,7 +51,7 @@ internal static partial class PackCatalog
 		Hex<RzdiyHex012Rune>(Silver), // 谜之药剂
 		Hex<RzdiyHex013Rune>(Silver, pool: Silent), // 奇巧？
 		Hex<RzdiyHex014Rune>(Silver, pool: Ironclad), // 打击？
-		Hex<RzdiyHex015Rune>(Silver, pool: Regent), // 恶魔之力！
+		Hex<RzdiyHex015Rune>(Gold, pool: Regent), // 恶魔之力！
 		Hex<RzdiyHex016Rune>(Silver, pool: Regent), // 紧急降落
 		Hex<RzdiyHex017Rune>(Silver), // 鸟面瓮
 		Hex<RzdiyHex018Rune>(Silver), // 死灵之书
