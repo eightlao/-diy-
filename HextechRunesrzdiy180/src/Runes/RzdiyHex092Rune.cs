@@ -18,6 +18,16 @@ public sealed class RzdiyHex092Rune : PackHexRune
 	// 旧存档里被 092 升过级的诅咒/状态牌在读档时修复（见 CurseStatusRepairPatch）。
 	private static bool IsCurseOrStatus(CardModel card) => card.Type is CardType.Curse or CardType.Status;
 
+	// 「选择并确认」闸门：只有玩家已经在三选一界面确认选择、遗物栏里确实有「登神长阶」时，
+	// 全局补丁（等级上限 / 标题 / 负费描述 / 负费 UI / 负费升级）才对该玩家自己的牌生效。
+	private static bool OwnsConfirmedUnlimitedUpgrade(Player? player) => player?.GetRelic<RzdiyHex092Rune>() != null;
+
+	/// <summary>这张牌的持有者是否已经确认拥有「登神长阶」——所有无限升级、负费逻辑的总闸门。</summary>
+	private static bool IsUnlimitedUpgradeOwner(CardModel card)
+	{
+		return !card.IsCanonical && OwnsConfirmedUnlimitedUpgrade(card.Owner);
+	}
+
 		// 0.115.0 中，升级只有一次性效果、没有可成长数值的牌：
 	//  - OnUpgrade 只调用 RemoveKeyword(Exhaust/Ethereal) 的 24 张；
 	//  - OnUpgrade 只调用 AddKeyword(Retain/Innate) 的 27 张；
@@ -43,6 +53,11 @@ public sealed class RzdiyHex092Rune : PackHexRune
 
 	public override Task AfterCombatVictory(CombatRoom room)
 	{
+		if (!OwnsConfirmedUnlimitedUpgrade(Owner))
+		{
+			return Task.CompletedTask;
+		}
+
 		int count = room.RoomType switch
 		{
 			RoomType.Monster => 1,
@@ -80,7 +95,7 @@ public sealed class RzdiyHex092Rune : PackHexRune
 
 	public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
-		if (cardPlay.Card.Owner != Owner || Owner.Creature.IsDead || IsCurseOrStatus(cardPlay.Card))
+		if (cardPlay.Card.Owner != Owner || Owner.Creature.IsDead || IsCurseOrStatus(cardPlay.Card) || !IsUnlimitedUpgradeOwner(cardPlay.Card))
 		{
 			return;
 		}
@@ -129,13 +144,14 @@ public sealed class RzdiyHex092Rune : PackHexRune
 			{
 				if (LoadingCard.IsActive)
 				{
-					__result = int.MaxValue;
+					// 只放宽到「当前等级 + 1」，够原版逐级升回存档等级即可；不把无限升级额度泄漏给正在读的每一张牌。
+					__result = Math.Max(__result, __instance.CurrentUpgradeLevel + 1);
 				}
 			}
 			else
 			{
 				// 失去本海克斯后，已有的高等级以当前等级为上限，不再增长。
-				if (owner.GetRelic<RzdiyHex092Rune>() == null)
+				if (!OwnsConfirmedUnlimitedUpgrade(owner))
 				{
 					__result = Math.Max(__result, __instance.CurrentUpgradeLevel);
 				}
@@ -183,7 +199,7 @@ public sealed class RzdiyHex092Rune : PackHexRune
 		{
 			__state = !__instance.IsCanonical
 				&& __instance.CurrentUpgradeLevel > 1
-				&& __instance.Owner?.GetRelic<RzdiyHex092Rune>() == null;
+				&& !OwnsConfirmedUnlimitedUpgrade(__instance.Owner);
 			if (__state)
 			{
 				DowngradingOrphan.Enter();
@@ -213,7 +229,8 @@ public sealed class RzdiyHex092Rune : PackHexRune
 	/// <summary>该牌能否被「登神长阶」的升级降成负费（排除不能打出的牌与 X 费牌）。</summary>
 	private static bool CanUpgradeToNegativeCost(CardModel card)
 	{
-		return !IsCurseOrStatus(card)
+		return IsUnlimitedUpgradeOwner(card)
+			&& !IsCurseOrStatus(card)
 			&& !card.EnergyCost.CostsX
 			&& card.EnergyCost.Canonical >= 0
 			&& !card.Keywords.Contains(CardKeyword.Unplayable);
@@ -221,7 +238,7 @@ public sealed class RzdiyHex092Rune : PackHexRune
 
 	private static void AppendNegativeCostDescription(CardModel card, ref string description)
 	{
-		if (IsCurseOrStatus(card) || !HasPlayableNegativeCost(card))
+		if (IsCurseOrStatus(card) || !IsUnlimitedUpgradeOwner(card) || !HasPlayableNegativeCost(card))
 		{
 			return;
 		}
@@ -345,7 +362,9 @@ public sealed class RzdiyHex092Rune : PackHexRune
 		[HarmonyPostfix]
 		private static void Postfix(CardModel __instance, ref string __result)
 		{
-			if (__instance.CurrentUpgradeLevel > 0 && MaxUpgradeCardTypes.Contains(__instance.GetType()))
+			if (IsUnlimitedUpgradeOwner(__instance)
+				&& __instance.CurrentUpgradeLevel > 0
+				&& MaxUpgradeCardTypes.Contains(__instance.GetType()))
 			{
 				__result = __instance.TitleLocString.GetFormattedText() + ".MAX";
 			}
@@ -364,7 +383,7 @@ public sealed class RzdiyHex092Rune : PackHexRune
 				return;
 			}
 
-			if (!HasPlayableNegativeCost(card))
+			if (!IsUnlimitedUpgradeOwner(card) || !HasPlayableNegativeCost(card))
 			{
 				return;
 			}
