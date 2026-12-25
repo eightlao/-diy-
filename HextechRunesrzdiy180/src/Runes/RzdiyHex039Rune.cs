@@ -7,6 +7,9 @@ public sealed class RzdiyHex039Rune : PackHexRune
 {
 	protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<WhiteNoise>(upgrade: true)];
 
+	// 「通用（第一幕不出现，括号内容不显示）」：第一幕不出现在候选池里。
+	protected override bool IsSelectable(Player player) => player.RunState.CurrentActIndex > 0;
+
 	public override bool HasUponPickupEffect => true;
 
 	public override async Task AfterObtained()

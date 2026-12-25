@@ -59,10 +59,10 @@ internal static partial class PackCatalog
 		return failures;
 	}
 
-	// 第一幕牌组太小，全队都是故障机器人时偏差认知反而是收益，这两种情况不出现。
+	// 第一幕牌组太小；队伍里有故障机器人时偏差认知反而是收益，这两种情况不出现。
 	private static bool CanReceiveBiasedCognition(IRunState run)
 	{
 		return run.CurrentActIndex > 0
-			&& !run.Players.All(static player => player.Character.Id == ModelDb.GetId<Defect>());
+			&& !run.Players.Any(static player => player.Character.Id == ModelDb.GetId<Defect>());
 	}
 }

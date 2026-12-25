@@ -1,40 +1,39 @@
-using MegaCrit.Sts2.Core.Hooks;
-
 namespace HextechRunesrzdiy180;
 
-/// <summary>敌方「痛苦永存」与「黑蜡烛」共用：玩家牌组中的诅咒获得永恒。</summary>
-/// <remarks>关键词不随卡牌存档，因此每次进入房间和领取奖励后补一次；已有永恒的牌不受影响，可以重复执行。</remarks>
+/// <summary>敌方「痛苦永存」与「黑蜡烛」共用：玩家的诅咒牌视为拥有永恒。</summary>
+/// <remarks>
+/// 不再用 <c>AddKeyword</c> 直接改卡牌关键词：关键词不随卡牌存档，手动改的是各端本地状态，
+/// 联机时一旦某端重读/重建了卡牌就会丢失，导致两端 Keywords 不同 → checksum 分歧（黑蜡烛联机不同步）。
+/// 改为在读取关键词时按共享的敌方海克斯状态实时补上永恒：两端读同一份 RunState，结果天然一致，
+/// 也不会被卡牌重建 / 存档 / 其它模组的关键词读写覆盖。
+/// </remarks>
 internal static class EternalCurses
 {
-	private static void Apply(IRunState runState)
+	internal static bool IsActive(IRunState? runState)
 	{
-		if (!EnemyHexState.IsActive<RzdiyHex125EnemyRune>(runState) && !EnemyHexState.IsActive<RzdiyHex126EnemyRune>(runState))
-		{
-			return;
-		}
-
-		foreach (CardModel card in runState.Players
-			.Where(static player => !player.Creature.IsDead)
-			.SelectMany(static player => player.Deck.Cards)
-			.Where(static card => card.Type == CardType.Curse && !card.Keywords.Contains(CardKeyword.Eternal)))
-		{
-			card.AddKeyword(CardKeyword.Eternal);
-		}
+		return runState != null
+			&& (EnemyHexState.IsActive<RzdiyHex125EnemyRune>(runState)
+				|| EnemyHexState.IsActive<RzdiyHex126EnemyRune>(runState));
 	}
 
-	[HarmonyPatch(typeof(Hook), nameof(Hook.AfterRoomEntered), typeof(IRunState), typeof(AbstractRoom))]
-	[PackPatch("enemy-hex.eternal-curses.room", "敌方海克斯：痛苦永存、黑蜡烛")]
-	private static class RoomEnteredPatch
+	[HarmonyPatch(typeof(CardModel), nameof(CardModel.GetKeywordsWithSources), typeof(KeywordSources))]
+	[PackPatch("enemy-hex.eternal-curses.keyword", "敌方海克斯：痛苦永存、黑蜡烛")]
+	private static class EternalKeywordPatch
 	{
 		[HarmonyPostfix]
-		private static void Postfix(IRunState runState) => Apply(runState);
-	}
+		private static void Postfix(CardModel __instance, ref IReadOnlySet<CardKeyword> __result)
+		{
+			if (__instance.Type != CardType.Curse
+				|| __instance.IsCanonical
+				|| __result.Contains(CardKeyword.Eternal)
+				|| __instance.Owner is not { } owner
+				|| !IsActive(owner.RunState))
+			{
+				return;
+			}
 
-	[HarmonyPatch(typeof(Hook), nameof(Hook.AfterRewardTaken), typeof(IRunState), typeof(Player), typeof(Reward))]
-	[PackPatch("enemy-hex.eternal-curses.reward", "敌方海克斯：痛苦永存、黑蜡烛")]
-	private static class RewardTakenPatch
-	{
-		[HarmonyPostfix]
-		private static void Postfix(IRunState runState) => Apply(runState);
+			HashSet<CardKeyword> withEternal = new(__result) { CardKeyword.Eternal };
+			__result = withEternal;
+		}
 	}
 }

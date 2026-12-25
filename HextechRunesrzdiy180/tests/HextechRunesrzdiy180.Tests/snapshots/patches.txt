@@ -1,5 +1,4 @@
-enemy-hex.eternal-curses.reward | postfix 400 | MegaCrit.Sts2.Core.Hooks.Hook.AfterRewardTaken(IRunState, Player, Reward)
-enemy-hex.eternal-curses.room | postfix 400 | MegaCrit.Sts2.Core.Hooks.Hook.AfterRoomEntered(IRunState, AbstractRoom)
+enemy-hex.eternal-curses.keyword | postfix 400 | MegaCrit.Sts2.Core.Models.CardModel.GetKeywordsWithSources(KeywordSources)
 enemy-hex.gold-riches.reduced-gold | prefix 400 | MegaCrit.Sts2.Core.Commands.PlayerCmd.GainGold(Decimal, Player, Boolean)
 enemy-hex.rare-treasure.empty-chest | postfix 400 | MegaCrit.Sts2.Core.Hooks.Hook.ShouldGenerateTreasure(IRunState, Player)
 enemy-hex.rzdiy-044.forge-price | postfix 400 | MegaCrit.Sts2.Core.Hooks.Hook.ModifyMerchantPrice(IRunState, Player, MerchantEntry, Decimal)

@@ -1,9 +1,9 @@
 namespace HextechRunesrzdiy180;
 
-/// <summary>「次品淘汰」（通用）：拾起时，随机移除 10 张未升级的牌。</summary>
+/// <summary>「次品淘汰」（通用）：拾起时，随机移除 8 张未升级的牌。</summary>
 public sealed class RzdiyHex099Rune : PackHexRune
 {
-	private const int RemoveCount = 10;
+	private const int RemoveCount = 8;
 
 	public override bool HasUponPickupEffect => true;
 
