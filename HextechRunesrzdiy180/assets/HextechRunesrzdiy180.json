@@ -3,7 +3,7 @@
   "name": "海克斯大乱斗：弱智diy拓展包 / ARAM: Mayhem - rzdiy180 Expansion",
   "author": "Natsuki",
   "description": "《海克斯大乱斗》的拓展包，新增 165 个玩家海克斯和 16 个敌方海克斯。需要 HextechRunes 0.11.0 或更高版本。\nExpansion for ARAM: Mayhem with 165 player hexes and 16 enemy hexes. Requires HextechRunes 0.11.0 or newer.",
-  "version": "0.11.20",
+  "version": "0.11.21",
   "min_game_version": "0.115.0",
   "has_pck": true,
   "has_dll": true,
