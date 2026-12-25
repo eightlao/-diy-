@@ -4,7 +4,7 @@
     <AssemblyName>HextechRunesrzdiy180</AssemblyName>
     <RootNamespace>HextechRunesrzdiy180</RootNamespace>
     <!-- 与 assets/HextechRunesrzdiy180.json 的 version 一致，由 tools/validate_content.py 检查。 -->
-    <Version>0.11.19</Version>
+    <Version>0.11.20</Version>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <!-- 本包只发布 0.115.0 一个变体。版本符号、目标校验与游戏引用见仓库根 Directory.Build.targets。 -->
