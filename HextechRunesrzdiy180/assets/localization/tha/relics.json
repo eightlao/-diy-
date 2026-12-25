@@ -42,7 +42,7 @@
   "VAKUU_CONTRACT_RUNE.description": "[gold]Vakuu[/gold] จะไม่ปรากฏตัวในฐานะเทพโบราณอีกต่อไป ในแต่ละองก์ จะมี [gold]Vakuu[/gold] เพิ่มขึ้นอีกหนึ่งแห่งหลังเทพโบราณ เมื่อเลือกตัวเลือกของ [gold]Vakuu[/gold] จะได้รับรางวัลจากตัวเลือกทั้งหมด",
   "VAKUU_CONTRACT_RUNE.flavor": "สัญญาที่เขียนด้วยความโลภ ผลประโยชน์ทุกข้อเก็บเรียบ",
   "BOMBARDIER_RUNE.title": "มือระเบิด",
-  "BOMBARDIER_RUNE.description": "ตอนจบเทิร์น ได้รับ[gold]ระเบิด[/gold] [blue]1[/blue] ชั้น ซึ่งจะสร้างความเสียหาย [blue]40[/blue] ใส่ศัตรูทั้งหมดหลังผ่านไป [blue]3[/blue] เทิร์น",
+  "BOMBARDIER_RUNE.description": "ตอนเริ่มเทิร์น ได้รับ[gold]ระเบิด[/gold] [blue]1[/blue] ชั้น และเพิ่ม[gold]ระเบิด[/gold]ที่มี[gold]กึ่งสลาย[/gold] [blue]1[/blue] ใบลงใน[gold]มือ[/gold]",
   "BOMBARDIER_RUNE.flavor": "ติ๊ก ติ๊ก ติ๊ก แล้วก็ตูม",
   "THRASH_UPGRADE_RUNE.title": "อัปเกรด: กระหน่ำหวด",
   "THRASH_UPGRADE_RUNE.description": "เมื่อรับมา เพิ่ม[gold]กระหน่ำหวด[/gold] [blue]1[/blue] ใบเข้า[gold]กองการ์ด[/gold] หลังจากเล่น[gold]กระหน่ำหวด[/gold] วางไว้บนสุดของ[gold]กองจั่ว[/gold]",

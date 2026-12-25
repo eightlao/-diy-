@@ -42,7 +42,7 @@
   "VAKUU_CONTRACT_RUNE.description": "[gold]Vakuu[/gold] ya no aparece como Antiguo. En cada Acto, se añade un [gold]Vakuu[/gold] adicional tras el Antiguo. Cuando elijas una de las opciones de [gold]Vakuu[/gold], recibe las recompensas de TODAS ellas.",
   "VAKUU_CONTRACT_RUNE.flavor": "Un contrato escrito con avaricia del que se cobran todas las ventajas.",
   "BOMBARDIER_RUNE.title": "Bombardero",
-  "BOMBARDIER_RUNE.description": "Al final de tu turno, gana [blue]1[/blue] acumulación de [gold]La bomba[/gold], que inflige [blue]40[/blue] de daño a TODOS los enemigos tras [blue]3[/blue] turnos.",
+  "BOMBARDIER_RUNE.description": "Al inicio de tu turno, gana [blue]1[/blue] acumulación de [gold]La bomba[/gold] y añade [blue]1[/blue] [gold]La bomba[/gold] con [gold]Etérea[/gold] a tu [gold]Mano[/gold].",
   "BOMBARDIER_RUNE.flavor": "Tres tictacs y un estruendo tremendo.",
   "THRASH_UPGRADE_RUNE.title": "Mejora: Paliza",
   "THRASH_UPGRADE_RUNE.description": "Al recoger esta reliquia, añade [blue]1[/blue] [gold]Paliza[/gold] a tu [gold]Mazo[/gold]. Después de jugar [gold]Paliza[/gold], colócala en la parte superior de tu [gold]Pila de robo[/gold].",

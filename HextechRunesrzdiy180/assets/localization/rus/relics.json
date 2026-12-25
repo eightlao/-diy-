@@ -42,7 +42,7 @@
   "VAKUU_CONTRACT_RUNE.description": "[gold]Вакуу[/gold] больше не появляется как Древний. В каждом акте после Древнего добавляется дополнительный [gold]Вакуу[/gold]. Выбрав один из вариантов [gold]Вакуу[/gold], вы получаете награды ВСЕХ его вариантов.",
   "VAKUU_CONTRACT_RUNE.flavor": "Контракт написан алчностью, а вся выгода уже собрана.",
   "BOMBARDIER_RUNE.title": "Подрывник",
-  "BOMBARDIER_RUNE.description": "Дает [blue]1[/blue] слой [gold]«Бомбы»[/gold] в конце хода. Через [blue]3[/blue] хода она наносит [blue]40[/blue] урона ВСЕМ врагам.",
+  "BOMBARDIER_RUNE.description": "В начале хода получите [blue]1[/blue] слой [gold]«Бомбы»[/gold] и [blue]1[/blue] [gold]«Бомбу»[/gold] с [gold]Эфирным[/gold] в [gold]руку[/gold].",
   "BOMBARDIER_RUNE.flavor": "Три щелчка, а потом один великий грохот.",
   "THRASH_UPGRADE_RUNE.title": "Улучшение: Неистовство",
   "THRASH_UPGRADE_RUNE.description": "При получении добавляет в [gold]колоду[/gold] [blue]1[/blue] [gold]«Неистовство»[/gold]. После розыгрыша [gold]«Неистовство»[/gold] кладется на верх [gold]стопки добора[/gold].",

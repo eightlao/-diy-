@@ -42,7 +42,7 @@
   "VAKUU_CONTRACT_RUNE.description": "[gold]Vakuu[/gold] ya no aparece como Ancestral. En cada acto, se añade un [gold]Vakuu[/gold] adicional después del Ancestral. Al elegir una de las opciones de [gold]Vakuu[/gold], recibes las recompensas de TODAS.",
   "VAKUU_CONTRACT_RUNE.flavor": "Un contrato escrito con codicia, y todos los beneficios cobrados.",
   "BOMBARDIER_RUNE.title": "Bombardero",
-  "BOMBARDIER_RUNE.description": "Al final de tu turno, obtienes [blue]1[/blue] acumulación de [gold]La bomba[/gold], que inflige [blue]40[/blue] de daño a TODOS los enemigos después de [blue]3[/blue] turnos.",
+  "BOMBARDIER_RUNE.description": "Al comienzo de tu turno, obtén [blue]1[/blue] acumulación de [gold]La bomba[/gold] y añade [blue]1[/blue] [gold]La bomba[/gold] con [gold]Etéreo[/gold] a tu [gold]mano[/gold].",
   "BOMBARDIER_RUNE.flavor": "Tres tictacs y luego un gran estruendo.",
   "THRASH_UPGRADE_RUNE.title": "Mejora: Golpiza",
   "THRASH_UPGRADE_RUNE.description": "Al recogerla, agregas [blue]1[/blue] [gold]Golpiza[/gold] al [gold]mazo[/gold]. Después de jugar [gold]Golpiza[/gold], la colocas en la parte superior del [gold]mazo de robo[/gold].",

@@ -42,7 +42,7 @@
   "VAKUU_CONTRACT_RUNE.description": "[gold]Vakuu[/gold] n'apparaît plus en tant qu'Ancien. À chaque Acte, un [gold]Vakuu[/gold] supplémentaire est ajouté après l'Ancien. Lorsque vous choisissez l'une des options de [gold]Vakuu[/gold], recevez les récompenses de TOUTES ses options.",
   "VAKUU_CONTRACT_RUNE.flavor": "Un contrat dicté par la cupidité, dont tous les bénéfices vous reviennent.",
   "BOMBARDIER_RUNE.title": "Bombardier",
-  "BOMBARDIER_RUNE.description": "À la fin de votre tour, gagnez [blue]1[/blue] cumul de [gold]La Bombe[/gold], qui inflige [blue]40[/blue] dégâts à TOUS les ennemis après [blue]3[/blue] tours.",
+  "BOMBARDIER_RUNE.description": "Au début de votre tour, gagnez [blue]1[/blue] cumul de [gold]La Bombe[/gold] et ajoutez [blue]1[/blue] [gold]La Bombe[/gold] avec [gold]Éthéré[/gold] à votre [gold]Main[/gold].",
   "BOMBARDIER_RUNE.flavor": "Trois tic-tac, puis un grand fracas.",
   "THRASH_UPGRADE_RUNE.title": "Amélioration : Furie",
   "THRASH_UPGRADE_RUNE.description": "Lorsque vous obtenez cette relique, ajoutez [blue]1[/blue] [gold]Furie[/gold] à votre [gold]Deck[/gold]. Après avoir joué [gold]Furie[/gold], placez-la sur le dessus de votre [gold]Pioche[/gold].",

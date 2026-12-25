@@ -42,7 +42,7 @@
   "VAKUU_CONTRACT_RUNE.description": "[gold]Vakuu[/gold] no longer appears as an Ancient. Each Act, an extra [gold]Vakuu[/gold] is added after the Ancient. When you choose one of [gold]Vakuu's[/gold] options, receive the rewards of ALL of them.",
   "VAKUU_CONTRACT_RUNE.flavor": "A contract written in greed, with every benefit collected.",
   "BOMBARDIER_RUNE.title": "Bombardier",
-  "BOMBARDIER_RUNE.description": "At the end of your turn, gain [blue]1[/blue] stack of [gold]The Bomb[/gold], which deals [blue]40[/blue] damage to ALL enemies after [blue]3[/blue] turns.",
+  "BOMBARDIER_RUNE.description": "At the start of your turn, gain [blue]1[/blue] stack of [gold]The Bomb[/gold] and add [blue]1[/blue] [gold]The Bomb[/gold] with [gold]Ethereal[/gold] to your [gold]Hand[/gold].",
   "BOMBARDIER_RUNE.flavor": "Three ticks, then one great roar.",
   "THRASH_UPGRADE_RUNE.title": "Upgrade: Thrash",
   "THRASH_UPGRADE_RUNE.description": "Upon pickup, add [blue]1[/blue] [gold]Thrash[/gold] to your [gold]Deck[/gold]. After you play [gold]Thrash[/gold], put it on top of your [gold]Draw Pile[/gold].",
