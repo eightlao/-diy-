@@ -426,7 +426,7 @@
   "RZDIY_HEX119_RUNE.description": "No início de cada combate, receba [gold]Jogada Arriscada[/gold]. No início do seu turno, perca TODA a [gold]Proteção[/gold]. No final do seu turno, receba [blue]40[/blue] de [gold]Proteção[/gold].",
   "RZDIY_HEX119_RUNE.flavor": "Só quem aposta a própria saída merece ouvir os dados caírem.",
   "RZDIY_HEX122_RUNE.title": "Cubo Mágico",
-  "RZDIY_HEX122_RUNE.description": "Ao coletar esta relíquia, adicione [blue]1[/blue] carta aleatória de cada raridade (Comum, Incomum e Rara) com [gold]Perpétua[/gold] ao seu [gold]Baralho[/gold]. Após cada combate, [gold]Transforme[/gold] essas cartas em cartas aleatórias da mesma raridade. Receba [blue]1[/blue] de Energia adicional no início de cada turno.",
+  "RZDIY_HEX122_RUNE.description": "Sua Energia máxima aumenta em [blue]1[/blue]. Ao coletar esta relíquia, adicione [blue]3[/blue] cartas aleatórias de raridades diferentes ao seu [gold]Baralho[/gold] e dê a elas [gold]Perpétua[/gold]. Após cada combate, [gold]Transforme[/gold] essas cartas em cartas aleatórias da mesma raridade.",
   "RZDIY_HEX122_RUNE.flavor": "Um giro, uma carta velha. Outro giro, um mundo diferente.",
   "RZDIY_HEX123_RUNE.title": "Mais uma Rodada",
   "RZDIY_HEX123_RUNE.description": "Sempre que você usar uma poção, você tem [blue]50%[/blue] de chance de receber [blue]1[/blue] poção aleatória.",

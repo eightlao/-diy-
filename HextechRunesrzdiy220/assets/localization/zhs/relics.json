@@ -426,7 +426,7 @@
   "RZDIY_HEX119_RUNE.description": "在每场战斗开始时，获得[gold]孤注一掷[/gold]。在你的回合开始时，失去所有[gold]格挡[/gold]。在你的回合结束时，获得[blue]40[/blue]点[gold]格挡[/gold]。",
   "RZDIY_HEX119_RUNE.flavor": "把退路押上赌桌，才配听骰子落地。",
   "RZDIY_HEX122_RUNE.title": "魔方",
-  "RZDIY_HEX122_RUNE.description": "拾起时，将普通、罕见和稀有牌各[blue]1[/blue]张加入你的[gold]牌组[/gold]，并使其获得[gold]永恒[/gold]。在每场战斗结束后，这些牌[gold]变化[/gold]为同稀有度的随机牌。在每回合开始时，额外获得[blue]1[/blue]点能量。",
+  "RZDIY_HEX122_RUNE.description": "你的能量上限增加[blue]1[/blue]点。拾起时，将[blue]3[/blue]张不同稀有度的随机牌加入你的[gold]牌组[/gold]，并使其获得[gold]永恒[/gold]。在每场战斗结束后，这些牌会[gold]变化[/gold]为同稀有度的随机牌。",
   "RZDIY_HEX122_RUNE.flavor": "转过一面是旧牌，再转一面已换了人间。",
   "RZDIY_HEX123_RUNE.title": "再来一杯",
   "RZDIY_HEX123_RUNE.description": "每当你使用药水时，有[blue]50%[/blue]的概率获得[blue]1[/blue]瓶随机药水。",

@@ -86,7 +86,7 @@ public sealed class RzdiyHex122Rune : PackHexRune
 		for (int i = 0; i < SavedCardHashes.Length; i++)
 		{
 			int hash = SavedCardHashes[i];
-			if (remaining.FirstOrDefault(candidate => HashCard(candidate) == hash) is not { } card)
+			if (remaining.FirstOrDefault(candidate => MatchesSavedHash(candidate, hash)) is not { } card)
 			{
 				continue;
 			}
@@ -141,18 +141,45 @@ public sealed class RzdiyHex122Rune : PackHexRune
 	// FNV-1a。结果写入存档，算法不能改。
 	private static int HashCard(CardModel card)
 	{
+		return HashCard(card.Id.Entry, card.CurrentUpgradeLevel, card.FloorAddedToDeck ?? 0);
+	}
+
+	private static int HashCard(string entry, int upgradeLevel, int floorAddedToDeck)
+	{
 		const uint prime = 16777619;
 		unchecked
 		{
 			uint hash = 2166136261;
-			foreach (char ch in card.Id.Entry)
+			foreach (char ch in entry)
 			{
 				hash = (hash ^ ch) * prime;
 			}
 
-			hash = (hash ^ (uint)card.CurrentUpgradeLevel) * prime;
-			hash = (hash ^ (uint)(card.FloorAddedToDeck ?? 0)) * prime;
+			hash = (hash ^ (uint)upgradeLevel) * prime;
+			hash = (hash ^ (uint)floorAddedToDeck) * prime;
 			return (int)hash;
 		}
+	}
+
+	// 牌被敲过（升级）后 CurrentUpgradeLevel 变了，SavedCardHashes 里的旧哈希就对不上 → 逐级试算匹配
+	// （ID 与 FloorAddedToDeck 不变）。否则「敲过的魔方牌」在战斗结束后不会变化。
+	private static bool MatchesSavedHash(CardModel card, int hash)
+	{
+		if (HashCard(card) == hash)
+		{
+			return true;
+		}
+
+		string entry = card.Id.Entry;
+		int floor = card.FloorAddedToDeck ?? 0;
+		for (int level = 0; level <= 20; level++)
+		{
+			if (level != card.CurrentUpgradeLevel && HashCard(entry, level, floor) == hash)
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

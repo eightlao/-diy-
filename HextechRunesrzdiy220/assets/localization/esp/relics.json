@@ -426,7 +426,7 @@
   "RZDIY_HEX119_RUNE.description": "Al inicio de cada combate, obtienes [gold]Gambito[/gold]. Al inicio de tu turno, pierdes TODO el [gold]bloqueo[/gold]. Al final de tu turno, obtienes [blue]40[/blue] de [gold]bloqueo[/gold].",
   "RZDIY_HEX119_RUNE.flavor": "Solo quien apuesta su retirada merece oír caer los dados.",
   "RZDIY_HEX122_RUNE.title": "Cubo mágico",
-  "RZDIY_HEX122_RUNE.description": "Al recogerla, agregas al [gold]mazo[/gold] [blue]1[/blue] carta al azar de cada rareza (común, infrecuente y rara) con [gold]inmutabilidad[/gold]. Después de cada combate, se [gold]transforman[/gold] en cartas al azar de la misma rareza. Obtienes [blue]1[/blue] de energía adicional al inicio de cada turno.",
+  "RZDIY_HEX122_RUNE.description": "Tu Energía máxima aumenta en [blue]1[/blue]. Al recogerla, añade [blue]3[/blue] cartas aleatorias de distinta rareza a tu [gold]mazo[/gold] y dales [gold]inmutabilidad[/gold]. Después de cada combate, se [gold]transforman[/gold] en cartas al azar de la misma rareza.",
   "RZDIY_HEX122_RUNE.flavor": "Un giro, una carta vieja. Otro giro, un mundo distinto.",
   "RZDIY_HEX123_RUNE.title": "Otra ronda",
   "RZDIY_HEX123_RUNE.description": "Cada vez que usas una poción, tienes un [blue]50 %[/blue] de probabilidad de obtener [blue]1[/blue] poción al azar.",

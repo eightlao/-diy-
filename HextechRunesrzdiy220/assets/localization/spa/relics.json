@@ -426,7 +426,7 @@
   "RZDIY_HEX119_RUNE.description": "Al comienzo de cada combate, gana [gold]Jugada arriesgada[/gold]. Al comienzo de tu turno, pierde TODO tu [gold]Bloqueo[/gold]. Al final de tu turno, gana [blue]40[/blue] de [gold]Bloqueo[/gold].",
   "RZDIY_HEX119_RUNE.flavor": "Solo quien se juega la retirada merece oír cómo caen los dados.",
   "RZDIY_HEX122_RUNE.title": "Cubo rompecabezas",
-  "RZDIY_HEX122_RUNE.description": "Al recoger esta reliquia, añade a tu [gold]Mazo[/gold] [blue]1[/blue] carta aleatoria de cada rareza (Común, Poco común y Rara) con [gold]Eterna[/gold]. Después de cada combate, [gold]Transfórmalas[/gold] en cartas aleatorias de la misma rareza. Gana [blue]1[/blue] de Energía adicional al comienzo de cada turno.",
+  "RZDIY_HEX122_RUNE.description": "Tu Energía máxima aumenta en [blue]1[/blue]. Al recoger esta reliquia, añade [blue]3[/blue] cartas aleatorias de distinta rareza a tu [gold]Mazo[/gold] y dales [gold]Eterna[/gold]. Después de cada combate, [gold]Transfórmalas[/gold] en cartas aleatorias de la misma rareza.",
   "RZDIY_HEX122_RUNE.flavor": "Una vuelta, una carta vieja. Otra vuelta, otro mundo.",
   "RZDIY_HEX123_RUNE.title": "Otra ronda",
   "RZDIY_HEX123_RUNE.description": "Siempre que uses una poción, tienes un [blue]50 %[/blue] de probabilidad de obtener [blue]1[/blue] poción aleatoria.",

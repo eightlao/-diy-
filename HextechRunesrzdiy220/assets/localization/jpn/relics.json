@@ -426,7 +426,7 @@
   "RZDIY_HEX119_RUNE.description": "戦闘開始時、[gold]背水の陣[/gold]を得る。ターン開始時、[gold]ブロック[/gold]をすべて失う。ターン終了時、[blue]40[/blue][gold]ブロック[/gold]を得る。",
   "RZDIY_HEX119_RUNE.flavor": "退路を賭けた者だけが、賽の落ちる音を聞くに値する。",
   "RZDIY_HEX122_RUNE.title": "パズルキューブ",
-  "RZDIY_HEX122_RUNE.description": "取得時、[gold]永劫[/gold]を持つコモン、アンコモン、レアのランダムなカードをそれぞれ[blue]1[/blue]枚[gold]デッキ[/gold]に追加する。戦闘終了後、それらを同じレアリティのランダムなカードに[gold]変化[/gold]させる。ターン開始時、追加で[blue]1[/blue]エナジーを得る。",
+  "RZDIY_HEX122_RUNE.description": "エネルギー上限が[blue]1[/blue]増加する。取得時、[gold]永劫[/gold]を持つレアリティの異なるランダムなカードを[blue]3[/blue]枚[gold]デッキ[/gold]に追加する。戦闘終了後、それらを同じレアリティのランダムなカードに[gold]変化[/gold]させる。",
   "RZDIY_HEX122_RUNE.flavor": "ひと回しで古いカード。もうひと回しで別世界。",
   "RZDIY_HEX123_RUNE.title": "おかわり",
   "RZDIY_HEX123_RUNE.description": "ポーションを使用するたび、[blue]50%[/blue]の確率でランダムなポーションを[blue]1[/blue]個獲得する。",
