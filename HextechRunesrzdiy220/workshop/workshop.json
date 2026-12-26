@@ -1,0 +1,14 @@
+{
+  "title": "海克斯大乱斗：弱智diy拓展包",
+  "visibility": "public",
+  "changeNote": "0.1.0 更新日志（版本重置 · 模组更名 HextechRunesrzdiy220）：\n- 模组更名 HextechRunesrzdiy180→HextechRunesrzdiy220；版本 0.11.26→0.1.0。\n- 新增 39 个海克斯（29 玩家 + 10 敌方），共 220 个；新增 8 张自定义卡牌与 3 个新能力。\n- 修复轮：补新卡升级描述与登神长阶兼容、新 buff 补齐图标、7 个敌方海克斯实装、小房子/次品淘汰/递归/同生共死等逻辑修缮。\n- 联机请所有玩家使用相同版本。",
+  "tags": [
+    "Gameplay",
+    "Modifiers",
+    "Relics"
+  ],
+  "dependencies": [
+    3747501308
+  ],
+  "contentDescriptors": []
+}

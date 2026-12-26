@@ -11,7 +11,7 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| [`HextechRunesrzdiy180/`](HextechRunesrzdiy180/) | **拓展包本身**：源码、资源、测试、工具和工坊文件。结构与开发约定见其 [README](HextechRunesrzdiy180/README.md)，更新内容见 [CHANGELOG](HextechRunesrzdiy180/CHANGELOG.md) |
+| [`HextechRunesrzdiy220/`](HextechRunesrzdiy220/) | **拓展包本身**：源码、资源、测试、工具和工坊文件。结构与开发约定见其 [README](HextechRunesrzdiy220/README.md)，更新内容见 [CHANGELOG](HextechRunesrzdiy220/CHANGELOG.md) |
 | [`HextechRunes/`](HextechRunes/) | 上游本体 0.11.0 的源码快照，只供编译引用，不在这里修改 |
 | [`HextechRunesSponsorPack/`](HextechRunesSponsorPack/) | 上游赞助者拓展包的源码快照 |
 | [`release/`](release/) | 可直接安装的 0.11.26 发行包 |

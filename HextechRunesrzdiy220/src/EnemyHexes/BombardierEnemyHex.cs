@@ -1,0 +1,176 @@
+using Godot;
+using MegaCrit.Sts2.Core.Models.Monsters;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using System.Runtime.CompilerServices;
+
+namespace HextechRunesrzdiy220;
+
+/// <summary>敌方「炸弹人」：敌人已损失生命达到最大生命的 50%/25%/15%（即层数）时，召唤一只气态炸弹；场上同时最多一只，炸弹消失后再次失血可再召唤（不设每场战斗一次的硬上限）。
+/// 与「仆从大师」共存时：带幻像的气态炸弹死亡后仍占位（等复活），不再召唤新炸弹（避免多只并存/重叠），改为给它加一只气态炸弹的生命上限（只加上限，不复活）。</summary>
+public sealed class BombardierEnemyPower : EnemyHexPower
+{
+	private const string LogTag = "Bombardier";
+
+	// 气态炸弹召唤完成时（已含多人、敌方海克斯的生命上限加成）的上限快照。
+	// 幻像炸弹死亡后再“加一个气态炸弹的生命上限”时用它做基础值，避免把已经加过的上限再滚雪球。
+	private static readonly ConditionalWeakTable<Creature, StrongBox<int>> BombBaseMaxHp = new();
+
+	public override async Task AfterCurrentHpChanged(Creature creature, decimal delta)
+	{
+		if (delta >= 0m
+			|| creature != Owner
+			|| !creature.IsAlive
+			|| creature.MaxHp <= 0
+			|| Amount <= 0
+			|| creature.Monster is GasBomb
+			|| (creature.MaxHp - creature.CurrentHp) * 100m / creature.MaxHp < Amount
+			|| creature.CombatState is not { } combatState
+
+			// 场上已有活着的气态炸弹时跳过；等它消失后，下一次失去生命再判定召唤（不设每场一次上限）。
+			|| combatState.Enemies.Any(static enemy => enemy is { IsAlive: true, Monster: GasBomb }))
+		{
+			return;
+		}
+
+		// 仆从大师的幻像会让死掉的气态炸弹留在场上（等它自己复活）。此时不能再召新炸弹——
+		// 那会与死亡中的幻像炸弹同时存在，站位也会重叠。改为给死亡中的幻像炸弹加“一只气态炸弹的生命上限”：
+		// 只加上限、不动当前生命、不复活；之后它照 Illusion 的 ReviveMove 按新上限回满。
+		List<Creature> dyingIllusionBombs = combatState.Enemies
+			.Where(static enemy => !enemy.IsAlive && enemy.Monster is GasBomb && enemy.HasPower<IllusionPower>())
+			.ToList();
+		if (dyingIllusionBombs.Count > 0)
+		{
+			foreach (Creature dyingBomb in dyingIllusionBombs)
+			{
+				int baseMaxHp = Math.Max(1, BombBaseMaxHp.TryGetValue(dyingBomb, out StrongBox<int>? baseHp) ? baseHp.Value : dyingBomb.MaxHp);
+				await CreatureCmd.SetMaxHp(dyingBomb, dyingBomb.MaxHp + baseMaxHp);
+			}
+
+			return;
+		}
+
+		// 其它“死亡中但还没从 Enemies 里移走”的气态炸弹也占位：本次不召唤，下次失血再判定。
+		if (combatState.Enemies.Any(static enemy => enemy.Monster is GasBomb))
+		{
+			return;
+		}
+
+		string? slot = combatState.Encounter?.GetNextSlot(combatState);
+		bool hasSlot = !string.IsNullOrEmpty(slot);
+		Creature bomb = await CreatureCmd.Add<GasBomb>(combatState, hasSlot ? slot : null);
+		if (!hasSlot)
+		{
+			BombLayout.Place(combatState, bomb);
+		}
+
+		BombBaseMaxHp.AddOrUpdate(bomb, new StrongBox<int>(Math.Max(1, bomb.MaxHp)));
+	}
+
+	public override Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature, CardModel? source, bool wasRemovalPrevented, float deathAnimLength)
+	{
+		if (!wasRemovalPrevented)
+		{
+			BombLayout.RestoreAfterDeath(creature);
+		}
+
+		return Task.CompletedTask;
+	}
+
+	/// <summary>
+	/// 大多数遭遇没有给召唤物预留站位，要自己给炸弹找位置。只影响本机画面，出错时记录并保持原样。
+	/// </summary>
+	private static class BombLayout
+	{
+		private const float NeighborGap = 18f;
+		private const float ScreenEdgeGap = 8f;
+		private const float SecondRowGap = 14f;
+
+		// 重排会把整排敌人左移。记下移动量，炸弹消失时移回去，多次召唤不会越移越远。
+		private static readonly ConditionalWeakTable<Creature, StrongBox<float>> LeftShifts = new();
+
+		internal static void Place(ICombatState combatState, Creature bomb)
+		{
+			try
+			{
+				if (NCombatRoom.Instance is not { } room || room.GetCreatureNode(bomb) is not { } bombNode)
+				{
+					return;
+				}
+
+				if (combatState.Encounter is not { Slots.Count: > 0 } && VanillaMembers.PositionEnemies != null)
+				{
+					RearrangeAll(combatState, room, bomb, bombNode);
+				}
+				else
+				{
+					PlaceBesideLastEnemy(room, bombNode);
+				}
+
+				room.UpdateCreatureNavigation();
+			}
+			catch (Exception ex)
+			{
+				PackLog.Warn(LogTag, $"Could not lay out the summoned bomb: {ex.GetType().Name}: {ex.Message}");
+			}
+		}
+
+		internal static void RestoreAfterDeath(Creature creature)
+		{
+			if (!LeftShifts.TryGetValue(creature, out StrongBox<float>? shift))
+			{
+				return;
+			}
+
+			LeftShifts.Remove(creature);
+			if (NCombatRoom.Instance is { } room && room.GetCreatureNodeIncludingDying(creature)?.GetParent() is Control container)
+			{
+				container.Position += new Vector2(shift.Value, 0f);
+				room.UpdateCreatureNavigation();
+			}
+		}
+
+		// 遭遇没有固定站位：用原版开场时的自动排布重排全部敌人，再按窗口比例缩放。
+		// 原版只在开场和窗口大小改变时缩放，不补这一步，边上的敌人会超出屏幕点不到。
+		private static void RearrangeAll(ICombatState combatState, NCombatRoom room, Creature bomb, NCreature bombNode)
+		{
+			Control? container = bombNode.GetParent() as Control;
+			float before = container?.Position.X ?? 0f;
+			VanillaMembers.PositionEnemies!.Invoke(room, [GetAliveEnemyNodes(room).ToList(), combatState.Encounter?.GetCameraScaling() ?? 1f]);
+			VanillaMembers.AdjustCreatureScale?.Invoke(room, null);
+			float shift = before - (container?.Position.X ?? before);
+			if (shift > 0.01f)
+			{
+				LeftShifts.AddOrUpdate(bomb, new StrongBox<float>(shift));
+			}
+		}
+
+		// 遭遇有固定站位但已用完：放到最右侧敌人旁边，放不下就放到它的下方。
+		private static void PlaceBesideLastEnemy(NCombatRoom room, NCreature bombNode)
+		{
+			NCreature? anchor = GetAliveEnemyNodes(room).Where(node => node != bombNode).MaxBy(static node => node.GlobalPosition.X);
+			if (anchor == null)
+			{
+				return;
+			}
+
+			Vector2 anchorSize = anchor.Visuals.Bounds.Size;
+			Vector2 bombSize = bombNode.Visuals.Bounds.Size;
+			Vector2 position = anchor.GlobalPosition + new Vector2((anchorSize.X + bombSize.X) * 0.5f + NeighborGap, 0f);
+			float maxX = room.Size.X - bombSize.X * 0.5f - ScreenEdgeGap;
+			if (position.X > maxX)
+			{
+				position = new Vector2(
+					Math.Max(anchor.GlobalPosition.X, maxX),
+					anchor.GlobalPosition.Y + (anchorSize.Y + bombSize.Y) * 0.5f + SecondRowGap);
+			}
+
+			bombNode.GlobalPosition = position;
+		}
+
+		private static IEnumerable<NCreature> GetAliveEnemyNodes(NCombatRoom room)
+		{
+			return room.CreatureNodes.Where(static node => node.Entity is { Side: CombatSide.Enemy, IsAlive: true });
+		}
+	}
+}
