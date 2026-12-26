@@ -26,6 +26,7 @@ internal static class PowerIconPatches
 		[typeof(RzdiyBrutalityPower)] = PackAssets.CardImages + "deathReaperCard.png",
 		[typeof(RzdiyStudyPower)] = PackAssets.CardImages + "sts1_lessonLearned_art.png",
 		[typeof(RzdiyHex186EnemyPower)] = PackAssets.PowerImages + "rzdiyHex186LifeLinkPower.png",
+		[typeof(RzdiyMarkPower)] = PackAssets.PowerImages + "rzdiyMarkPower.png",
 	};
 
 	// 保留引用，避免贴图在界面切换时被释放后反复载入。

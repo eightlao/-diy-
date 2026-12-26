@@ -22,5 +22,7 @@
   "RZDIY_STUDY_POWER.title": "Study",
   "RZDIY_STUDY_POWER.description": "At the end of your turn, add an [gold]Insight[/gold] to your [gold]draw pile[/gold].",
   "RZDIY_HEX186_ENEMY_POWER.title": "Elo de vida",
-  "RZDIY_HEX186_ENEMY_POWER.description": "Se outros inimigos ainda estiverem vivos, revive em [blue]2[/blue] turnos com [blue]50%[/blue] do HP máximo."
+  "RZDIY_HEX186_ENEMY_POWER.description": "Se outros inimigos ainda estiverem vivos, revive em [blue]2[/blue] turnos com [blue]50%[/blue] do HP máximo.",
+  "RZDIY_MARK_POWER.title": "Mark",
+  "RZDIY_MARK_POWER.description": "Whenever you play [gold]Acupoint[/gold], lose HP equal to this stack count."
 }

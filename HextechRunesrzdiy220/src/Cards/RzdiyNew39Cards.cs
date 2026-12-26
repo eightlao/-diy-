@@ -3,15 +3,14 @@ using MegaCrit.Sts2.Core.Localization;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>「点穴」：给予一名敌人虚弱和易伤。</summary>
+/// <summary>「点穴」：给予一名敌人 8（升级 11）层印记，然后所有带印记的敌人失去等于其印记层数的生命（塔一 Pressure Points）。</summary>
 public sealed class RzdiyAcupointCard : HextechOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_pressurePoints_art.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
-		new PowerVar<WeakPower>(2m),
-		new PowerVar<VulnerablePower>(2m)
+		new PowerVar<RzdiyMarkPower>(8m)
 	];
 
 	public RzdiyAcupointCard()
@@ -22,14 +21,28 @@ public sealed class RzdiyAcupointCard : HextechOwnerPoolTokenCard
 	protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
 		ArgumentNullException.ThrowIfNull(cardPlay.Target);
-		await PowerCmd.Apply<WeakPower>(choiceContext, cardPlay.Target, DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
-		await PowerCmd.Apply<VulnerablePower>(choiceContext, cardPlay.Target, DynamicVars["VulnerablePower"].BaseValue, Owner.Creature, this);
+		await PowerCmd.Apply<RzdiyMarkPower>(choiceContext, cardPlay.Target, DynamicVars["RzdiyMarkPower"].BaseValue, Owner.Creature, this);
+
+		if (Owner.Creature.CombatState is not { } combatState)
+		{
+			return;
+		}
+
+		// 塔一 Pressure Points：施加印记后，所有带有印记的敌人失去等同于其印记层数的生命（无视格挡）。
+		foreach (Creature enemy in combatState.Enemies.ToList())
+		{
+			if (!enemy.IsAlive || enemy.GetPower<RzdiyMarkPower>() is not { } mark || mark.Amount <= 0)
+			{
+				continue;
+			}
+
+			await CreatureCmd.Damage(choiceContext, enemy, mark.Amount, ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, Owner.Creature, this, cardPlay);
+		}
 	}
 
 	protected override void OnUpgrade()
 	{
-		DynamicVars["WeakPower"].UpgradeValueBy(1m);
-		DynamicVars["VulnerablePower"].UpgradeValueBy(1m);
+		DynamicVars["RzdiyMarkPower"].UpgradeValueBy(3m);
 	}
 }
 
@@ -58,18 +71,10 @@ public sealed class RzdiyGhostlyArmorCard : HextechOwnerPoolTokenCard
 	}
 }
 
-/// <summary>「递归」：获得集中，抽一张牌。消耗。</summary>
+/// <summary>「递归」（塔一 Recursion）：激发你的下一个充能球，并重新生成刚刚被激发的充能球（保留激发前的数值：暗球累计伤害、玻璃球层数等）。</summary>
 public sealed class RzdiyRecursionCard : HextechOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_recursion_art.png";
-
-	public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-
-	protected override IEnumerable<DynamicVar> CanonicalVars =>
-	[
-		new PowerVar<FocusPower>(1m),
-		new CardsVar(1)
-	];
 
 	public RzdiyRecursionCard()
 		: base(1, CardType.Skill, CardRarity.Token, TargetType.Self, shouldShowInCardLibrary: true)
@@ -78,13 +83,27 @@ public sealed class RzdiyRecursionCard : HextechOwnerPoolTokenCard
 
 	protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
 	{
-		await PowerCmd.Apply<FocusPower>(choiceContext, Owner.Creature, DynamicVars["FocusPower"].BaseValue, Owner.Creature, this);
-		await CardPileCmd.Draw(choiceContext, DynamicVars["Cards"].IntValue, Owner);
+		if (Owner.Creature.IsDead
+			|| Owner.PlayerCombatState is not { OrbQueue: { } queue }
+			|| queue.Orbs.Count == 0)
+		{
+			return;
+		}
+
+		// 塔一：Evoke your next Orb. Channel the Orb that was just Evoked.
+		// MutableClone 是浅拷贝，会带上暗球 _evokeVal / 玻璃球 _passiveVal 等状态；激发后把复制体生成回去，
+		// 即「恢复玻璃球和黑球激发前的值」。
+		OrbModel replacement = (OrbModel)queue.Orbs[0].MutableClone();
+		await OrbCmd.EvokeNext(choiceContext, Owner);
+		if (!Owner.Creature.IsDead && Owner.Creature.CombatState != null)
+		{
+			await OrbCmd.Channel(choiceContext, replacement, Owner);
+		}
 	}
 
 	protected override void OnUpgrade()
 	{
-		DynamicVars["FocusPower"].UpgradeValueBy(1m);
+		EnergyCost.UpgradeBy(-1);
 	}
 }
 

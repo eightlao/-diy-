@@ -335,6 +335,7 @@ public sealed class RzdiyHex180Rune : PackHexRune
 
 		Flash();
 		CardModel card = Owner.Creature.CombatState!.CreateCard<RzdiyRecursionCard>(Owner);
+		card.AddKeyword(CardKeyword.Exhaust);
 		CardCmd.Upgrade(card, CardPreviewStyle.None);
 		await CardPileCmd.Add(card, PileType.Hand);
 	}
