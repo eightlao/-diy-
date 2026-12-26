@@ -1,7 +1,7 @@
 {
   "title": "海克斯大乱斗：弱智diy拓展包",
   "visibility": "public",
-  "changeNote": "0.1.8 更新日志：\n- 敌方同生共死（接续）：全灭正常结算（去掉 ShouldStopCombatFromEnding）；复活意图对齐千足虫（仅复活回合 HealIntent）；复活后恢复待机动画；复活回血 25 点修正；复活后 Amount 归一。\n- 图像损坏：马赛克 16×16 更细。",
+  "changeNote": "0.1.9 更新日志：\n- 敌方同生共死 buff 文本改为「生命链接」（11 语），图标改用一代小黑的生命链接图标；效果不变。",
   "tags": [
     "Gameplay",
     "Modifiers",
