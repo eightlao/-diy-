@@ -264,7 +264,7 @@
   "RZDIY_HEX064_RUNE.description": "取得時、最大HPが[blue]30[/blue]増加する。休憩所で休憩した時、失っているHPの[blue]15%[/blue]しか回復しなくなる。",
   "RZDIY_HEX064_RUNE.flavor": "キウイの甘さは、安眠と引き換え。",
   "RZDIY_HEX065_RUNE.title": "象を呑む蛇",
-  "RZDIY_HEX065_RUNE.description": "毎ターン、初めて敵にブロックを上回るダメージを与えた時、その敵の現在HPの[blue]5%[/blue]に等しい[gold]毒[/gold]を付与する。",
+  "RZDIY_HEX065_RUNE.description": "毎ターン、初めて敵にダメージを与えた時、その敵の現在HPの[blue]5%[/blue]に等しい[gold]毒[/gold]を付与する。",
   "RZDIY_HEX065_RUNE.flavor": "象を丸呑みするなら、まずは最初のひと口から。",
   "RZDIY_HEX066_RUNE.title": "テッセラクト",
   "RZDIY_HEX066_RUNE.description": "取得時、無色カードのカード報酬を[blue]3[/blue]回獲得する。",

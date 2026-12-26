@@ -264,7 +264,7 @@
   "RZDIY_HEX064_RUNE.description": "Upon pickup, raise your Max HP by [blue]30[/blue]. When you Rest at Rest Sites, heal only [blue]15%[/blue] of your missing HP.",
   "RZDIY_HEX064_RUNE.flavor": "The sweetness of a kiwi, paid for with a good night's sleep.",
   "RZDIY_HEX065_RUNE.title": "Snake Swallows Elephant",
-  "RZDIY_HEX065_RUNE.description": "The first time each turn you deal unblocked damage to an enemy, apply [gold]Poison[/gold] equal to [blue]5%[/blue] of its current HP.",
+  "RZDIY_HEX065_RUNE.description": "The first time each turn you deal damage to an enemy, apply [gold]Poison[/gold] equal to [blue]5%[/blue] of its current HP.",
   "RZDIY_HEX065_RUNE.flavor": "To swallow an elephant, start with the first bite.",
   "RZDIY_HEX066_RUNE.title": "Tesseract",
   "RZDIY_HEX066_RUNE.description": "Upon pickup, receive [blue]3[/blue] Colorless card rewards.",

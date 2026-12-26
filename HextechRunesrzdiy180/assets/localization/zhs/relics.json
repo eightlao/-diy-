@@ -264,7 +264,7 @@
   "RZDIY_HEX064_RUNE.description": "拾起时，将你的最大生命值提升[blue]30[/blue]。你在休息处休息时，只回复已损失生命值的[blue]15%[/blue]。",
   "RZDIY_HEX064_RUNE.flavor": "奇异果的甜，是拿安稳觉换来的。",
   "RZDIY_HEX065_RUNE.title": "蛇吞象",
-  "RZDIY_HEX065_RUNE.description": "每回合你第一次对敌人造成未被[gold]格挡[/gold]的伤害时，给予其相当于其当前生命值[blue]5%[/blue]的[gold]中毒[/gold]。",
+  "RZDIY_HEX065_RUNE.description": "每回合你第一次对敌人造成伤害时，给予其相当于其当前生命值[blue]5%[/blue]的[gold]中毒[/gold]。",
   "RZDIY_HEX065_RUNE.flavor": "吞下一头象，从第一口开始。",
   "RZDIY_HEX066_RUNE.title": "超立方体",
   "RZDIY_HEX066_RUNE.description": "拾起时，获得[blue]3[/blue]个无色牌的卡牌奖励。",

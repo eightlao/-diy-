@@ -264,7 +264,7 @@
   "RZDIY_HEX064_RUNE.description": "Ao coletar esta relíquia, aumente seus PV Máximos em [blue]30[/blue]. Ao Descansar em Locais de Descanso, cure apenas [blue]15%[/blue] dos seus PV perdidos.",
   "RZDIY_HEX064_RUNE.flavor": "A doçura do kiwi, paga com noites tranquilas de sono.",
   "RZDIY_HEX065_RUNE.title": "Cobra Engole Elefante",
-  "RZDIY_HEX065_RUNE.description": "Na primeira vez que você causar dano não bloqueado a um inimigo a cada turno, aplique [gold]Veneno[/gold] equivalente a [blue]5%[/blue] dos PV atuais dele.",
+  "RZDIY_HEX065_RUNE.description": "Na primeira vez que você causar dano a um inimigo a cada turno, aplique [gold]Veneno[/gold] equivalente a [blue]5%[/blue] dos PV atuais dele.",
   "RZDIY_HEX065_RUNE.flavor": "Para engolir um elefante, comece pela primeira mordida.",
   "RZDIY_HEX066_RUNE.title": "Tesserato",
   "RZDIY_HEX066_RUNE.description": "Ao coletar esta relíquia, receba [blue]3[/blue] recompensas de cartas Incolores.",

@@ -264,7 +264,7 @@
   "RZDIY_HEX064_RUNE.description": "획득 시, 최대 체력이 [blue]30[/blue] 증가합니다. 휴식 장소에서 휴식할 때, 잃은 체력의 [blue]15%[/blue]만 회복합니다.",
   "RZDIY_HEX064_RUNE.flavor": "키위의 단맛은 단잠과 맞바꾼 것이다.",
   "RZDIY_HEX065_RUNE.title": "코끼리를 삼킨 뱀",
-  "RZDIY_HEX065_RUNE.description": "매 턴마다 처음으로 적에게 막히지 않은 피해를 줄 시, 그 적의 현재 체력의 [blue]5%[/blue]만큼 [gold]중독[/gold]을 부여합니다.",
+  "RZDIY_HEX065_RUNE.description": "매 턴마다 처음으로 적에게 피해를 줄 때, 그 적의 현재 체력의 [blue]5%[/blue]만큼 [gold]중독[/gold]을 부여합니다.",
   "RZDIY_HEX065_RUNE.flavor": "코끼리를 삼키려면, 첫입부터 시작하라.",
   "RZDIY_HEX066_RUNE.title": "테서랙트",
   "RZDIY_HEX066_RUNE.description": "획득 시, 무색 카드 보상을 [blue]3[/blue]번 얻습니다.",

@@ -73,6 +73,7 @@ rune.rzdiy-117.room-type-icon | postfix 400 | MegaCrit.Sts2.Core.Nodes.Screens.M
 rune.rzdiy-118.intent-hover | prefix 200 | MegaCrit.Sts2.Core.Nodes.Combat.NIntent.OnHovered()
 rune.rzdiy-118.intent-icon | postfix 400 | MegaCrit.Sts2.Core.Nodes.Combat.NIntent.UpdateVisuals()
 rune.rzdiy-119.artifact-bypass | postfix 400 | MegaCrit.Sts2.Core.Models.Powers.ArtifactPower.TryModifyPowerAmountReceived(PowerModel, Creature, Decimal, Creature, Decimal&)
+rune.rzdiy-144.wuppy-after-obtained-after-combat | prefix 400 | MegaCrit.Sts2.Core.Models.Relics.Wuppy.AfterObtained()
 rune.rzdiy-144.wuppy-unblocked-only | postfix 400 | MegaCrit.Sts2.Core.Models.Powers.WuppysLoyaltyPower.ModifyPreBlockDamageTarget(Creature, Creature, Decimal, ValueProp, Creature)
 rune.rzdiy-148.pen-nib-interval | postfix 400 | MegaCrit.Sts2.Core.Models.Relics.PenNib.NotifyAttackPlayed()
 rune.rzdiy-149.arrow-supply | prefix 200 | MegaCrit.Sts2.Core.Commands.ArrowCmd.TryShootArrow(Player, PlayerChoiceContext, CardModel)

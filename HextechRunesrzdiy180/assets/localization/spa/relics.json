@@ -264,7 +264,7 @@
   "RZDIY_HEX064_RUNE.description": "Al recoger esta reliquia, aumenta tus PV máx. en [blue]30[/blue]. Cuando Descanses en un Lugar de descanso, solo te curas un [blue]15 %[/blue] de los PV que te falten.",
   "RZDIY_HEX064_RUNE.flavor": "El dulzor de un kiwi a cambio de una buena noche de sueño.",
   "RZDIY_HEX065_RUNE.title": "Serpiente tragaelefantes",
-  "RZDIY_HEX065_RUNE.description": "La primera vez que inflijas daño no bloqueado a un enemigo cada turno, aplícale [gold]Veneno[/gold] igual al [blue]5 %[/blue] de sus PV actuales.",
+  "RZDIY_HEX065_RUNE.description": "La primera vez que inflijas daño a un enemigo cada turno, aplícale [gold]Veneno[/gold] igual al [blue]5 %[/blue] de sus PV actuales.",
   "RZDIY_HEX065_RUNE.flavor": "Para tragarse un elefante hay que empezar por el primer bocado.",
   "RZDIY_HEX066_RUNE.title": "Teseracto",
   "RZDIY_HEX066_RUNE.description": "Al recoger esta reliquia, recibe [blue]3[/blue] recompensas de cartas incoloras.",

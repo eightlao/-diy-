@@ -90,7 +90,15 @@ public sealed class RzdiyHex093Rune : PackHexRune
 
 		int count = _pendingRewards;
 		_pendingRewards = 0;
-		await CrossCharacterHexes.ObtainRandomAsync(Owner, CrossCharacterHexes.GetAllConfigurable(), count, "rzdiy-hex093-kill-deferred");
+		try
+		{
+			await CrossCharacterHexes.ObtainRandomAsync(Owner, CrossCharacterHexes.GetAllConfigurable(), count, "rzdiy-hex093-kill-deferred");
+		}
+		catch (Exception ex)
+		{
+			// 发奖中途任何异常都不能把 AfterCombatVictory 整个打断——原版此时已经结束战斗但还没走完结算/存档，抛出去会卡死。
+			PackLog.Error("RzdiyHex093", $"deferred reward grant failed: count={count} error={ex.GetType().Name}: {ex.Message}");
+		}
 	}
 
 	private void ResetCombatState()

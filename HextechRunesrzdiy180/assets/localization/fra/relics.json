@@ -264,7 +264,7 @@
   "RZDIY_HEX064_RUNE.description": "Lorsque vous obtenez cette relique, augmentez vos PV Max de [blue]30[/blue]. Lorsque vous vous Reposez aux Sites de repos, ne récupérez que [blue]15%[/blue] de vos PV manquants.",
   "RZDIY_HEX064_RUNE.flavor": "La douceur d'un kiwi, payée d'une bonne nuit de sommeil.",
   "RZDIY_HEX065_RUNE.title": "Serpent avaleur d'éléphant",
-  "RZDIY_HEX065_RUNE.description": "À chaque tour, la première fois que vous infligez des dégâts non bloqués à un ennemi, appliquez-lui un montant de [gold]Poison[/gold] égal à [blue]5%[/blue] de ses PV actuels.",
+  "RZDIY_HEX065_RUNE.description": "À chaque tour, la première fois que vous infligez des dégâts à un ennemi, appliquez-lui un montant de [gold]Poison[/gold] égal à [blue]5%[/blue] de ses PV actuels.",
   "RZDIY_HEX065_RUNE.flavor": "Pour avaler un éléphant, commencez par la première bouchée.",
   "RZDIY_HEX066_RUNE.title": "Tesseract",
   "RZDIY_HEX066_RUNE.description": "Lorsque vous obtenez cette relique, recevez [blue]3[/blue] récompenses de cartes Incolores.",

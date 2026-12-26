@@ -144,6 +144,8 @@ MegaCrit.Sts2.Core.Models.Relics.TuningFork.AfterCardPlayed(PlayerChoiceContext,
 MegaCrit.Sts2.Core.Models.Relics.TuningFork.DoActivateVisuals() e1b757e534afdf0e038c396606a40186529332c8
 MegaCrit.Sts2.Core.Models.Relics.TuningFork.NotifySkillPlayed() abec0ce293354db2c07238971ee4dab2ce4075ec
 MegaCrit.Sts2.Core.Models.Relics.TuningFork.UpdateDisplay() 22c0065846cfb69e3c1cd55cb555c2ab224e4368
+MegaCrit.Sts2.Core.Models.Relics.Wuppy+<AfterObtained>d__28.MoveNext() 291d3ea4949bb3bbf921c1d9724a7a2cd01d258e
+MegaCrit.Sts2.Core.Models.Relics.Wuppy.AfterObtained() 48ceef884be68b3fc96dd7666311a573a3fd69c7
 MegaCrit.Sts2.Core.Nodes.Combat.NIntent.OnHovered() c638539fb318cf2e60e6be37321907a8192ab533
 MegaCrit.Sts2.Core.Nodes.Potions.NPotionPopup.OnDiscardButtonPressed(NButton) dddacb093183e96b97bdc35435605fd9fc2a056e
 MegaCrit.Sts2.Core.Runs.RunState.AddVisitedMapCoord(MapCoord) 15b2d1ec6dbff3cf38a4ba648e3b903fb8441d2f

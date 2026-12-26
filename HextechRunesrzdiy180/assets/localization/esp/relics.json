@@ -264,7 +264,7 @@
   "RZDIY_HEX064_RUNE.description": "Al recogerla, aumentan tus PV máx. en [blue]30[/blue]. Al descansar en un punto de descanso, solo recuperas un [blue]15 %[/blue] de los PV que te faltan.",
   "RZDIY_HEX064_RUNE.flavor": "La dulzura de un kiwi, pagada con una buena noche de sueño.",
   "RZDIY_HEX065_RUNE.title": "Serpiente tragaelefantes",
-  "RZDIY_HEX065_RUNE.description": "Cada turno, la primera vez que infliges daño sin bloquear a un enemigo, le aplicas [gold]veneno[/gold] equivalente a un [blue]5 %[/blue] de sus PV actuales.",
+  "RZDIY_HEX065_RUNE.description": "Cada turno, la primera vez que infliges daño a un enemigo, le aplicas [gold]veneno[/gold] equivalente a un [blue]5 %[/blue] de sus PV actuales.",
   "RZDIY_HEX065_RUNE.flavor": "Para tragarte un elefante, empieza por el primer bocado.",
   "RZDIY_HEX066_RUNE.title": "Teseracto",
   "RZDIY_HEX066_RUNE.description": "Al recogerla, recibes [blue]3[/blue] cartas recompensa incoloras.",
