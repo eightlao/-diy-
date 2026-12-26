@@ -1,21 +1,17 @@
 namespace HextechRunesrzdiy220;
 
-/// <summary>「幻影杀手」：这个回合你造成的攻击伤害翻倍，玩家回合结束时移除。</summary>
+/// <summary>「幻影杀手」的「幻影」：下个自己回合开始时，获得等量层数的「双倍伤害」并移除（塔一 Phantasmal Killer）。</summary>
 public sealed class RzdiyPhantomKillerPower : PowerModel
 {
 	public override PowerType Type => PowerType.Buff;
 
-	public override PowerStackType StackType => PowerStackType.Single;
+	public override PowerStackType StackType => PowerStackType.Counter;
 
-	public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
+	public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
 	{
-		return dealer == Owner && props.IsPoweredAttack() ? 2m : 1m;
-	}
-
-	public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
-	{
-		if (side == CombatSide.Player)
+		if (participants.Contains(Owner))
 		{
+			await PowerCmd.Apply<DoubleDamagePower>(new ThrowingPlayerChoiceContext(), Owner, Amount, Owner, null);
 			await PowerCmd.Remove(this);
 		}
 	}

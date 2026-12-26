@@ -1,7 +1,7 @@
 {
   "title": "海克斯大乱斗：弱智diy拓展包",
   "visibility": "public",
-  "changeNote": "0.1.14 更新日志：\n- 递归改为塔一 Recursion：1费(升级0费) 激发下一个充能球并原样重新生成（暗球累计、玻璃球层数保留）。\n- 点穴改为塔一 Pressure Points：8(11) 层印记，所有带印记敌人失去等同层数生命；新增印记 debuff 及图标。",
+  "changeNote": "0.1.15 更新日志：\n- 幻影杀手改为塔一原版：下个回合你的攻击伤害翻倍；幻影 buff 图标改为塔一图标。\n- 搜寻改为塔一 Seek 数值：0 费，未升级 1 张 / 升级 2 张（原来错用升级后的 2 张）。",
   "tags": [
     "Gameplay",
     "Modifiers",

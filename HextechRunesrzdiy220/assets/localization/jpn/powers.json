@@ -16,7 +16,7 @@
   "RZDIY_LASTING_CANDY_POWER.description": "この戦闘のカード報酬に、追加でパワーが[blue]1[/blue]枚加わる。",
   "RZDIY_LASTING_CANDY_POWER.smartDescription": "この戦闘のカード報酬に、追加でパワーが[blue]1[/blue]枚加わる。",
   "RZDIY_PHANTOM_KILLER_POWER.title": "Phantom Killer",
-  "RZDIY_PHANTOM_KILLER_POWER.description": "Your Attack damage is doubled this turn.",
+  "RZDIY_PHANTOM_KILLER_POWER.description": "Next turn, your Attacks deal double damage.",
   "RZDIY_BRUTALITY_POWER.title": "Brutality",
   "RZDIY_BRUTALITY_POWER.description": "At the start of your turn, lose [blue]1[/blue] HP and draw [blue]1[/blue] card.",
   "RZDIY_STUDY_POWER.title": "Study",

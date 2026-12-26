@@ -181,7 +181,7 @@ public sealed class RzdiyImmolateCard : HextechOwnerPoolTokenCard
 	}
 }
 
-/// <summary>「幻影杀手」：这个回合你造成的攻击伤害翻倍。</summary>
+/// <summary>「幻影杀手」：下个回合，你的攻击伤害翻倍（塔一 Phantasmal Killer）。</summary>
 public sealed class RzdiyPhantomKillerCard : HextechOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_phantasmalKiller_art.png";
@@ -202,7 +202,7 @@ public sealed class RzdiyPhantomKillerCard : HextechOwnerPoolTokenCard
 	}
 }
 
-/// <summary>「搜寻」：从抽牌堆选择至多两张牌放入手牌。消耗。</summary>
+/// <summary>「搜寻」（塔一 Seek）：0 费，从抽牌堆选择 1（升级 2）张牌放入手牌。消耗。</summary>
 public sealed class RzdiySeekCard : HextechOwnerPoolTokenCard
 {
 	private static readonly LocString SelectSeekPrompt = new("card_selection", "RZDIY_HEX184_PICK_SEEK");
@@ -211,8 +211,10 @@ public sealed class RzdiySeekCard : HextechOwnerPoolTokenCard
 
 	public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
+	protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
+
 	public RzdiySeekCard()
-		: base(1, CardType.Skill, CardRarity.Token, TargetType.Self, shouldShowInCardLibrary: true)
+		: base(0, CardType.Skill, CardRarity.Token, TargetType.Self, shouldShowInCardLibrary: true)
 	{
 	}
 
@@ -232,7 +234,7 @@ public sealed class RzdiySeekCard : HextechOwnerPoolTokenCard
 				choiceContext,
 				drawPile,
 				Owner,
-				new CardSelectorPrefs(SelectSeekPrompt, 1, Math.Min(2, drawPile.Cards.Count)),
+				new CardSelectorPrefs(SelectSeekPrompt, 1, Math.Min(DynamicVars["Cards"].IntValue, drawPile.Cards.Count)),
 				static card => card.Pile?.Type == PileType.Draw))
 			.ToList();
 		foreach (CardModel card in selected)
@@ -243,7 +245,7 @@ public sealed class RzdiySeekCard : HextechOwnerPoolTokenCard
 
 	protected override void OnUpgrade()
 	{
-		EnergyCost.UpgradeBy(-1);
+		DynamicVars["Cards"].UpgradeValueBy(1m);
 	}
 }
 

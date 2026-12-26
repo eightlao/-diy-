@@ -68,9 +68,9 @@
   "RZDIY_IMMOLATE_CARD.title": "璠祭",
   "RZDIY_IMMOLATE_CARD.description": "对所有敌人造成{Damage:diff()}点伤害。将一张[gold]灼伤[/gold]放入你的[gold]弃牌堆[/gold]。",
   "RZDIY_PHANTOM_KILLER_CARD.title": "幻影杀手",
-  "RZDIY_PHANTOM_KILLER_CARD.description": "这个回合，你的攻击伤害翻倍。",
+  "RZDIY_PHANTOM_KILLER_CARD.description": "下个回合，你的攻击伤害翻倍。",
   "RZDIY_SEEK_CARD.title": "搜寻",
-  "RZDIY_SEEK_CARD.description": "从[gold]抽牌堆[/gold]中选择至多[blue]2[/blue]张牌，将其加入你的[gold]手牌[/gold]。",
+  "RZDIY_SEEK_CARD.description": "从[gold]抽牌堆[/gold]中选择[blue]{Cards:diff()}[/blue]张牌，将其加入你的[gold]手牌[/gold]。",
   "RZDIY_INSIGHT_CARD.title": "洞察",
   "RZDIY_INSIGHT_CARD.description": "抽{Cards:diff()}张牌。"
 }
