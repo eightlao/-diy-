@@ -1,7 +1,7 @@
 {
   "title": "海克斯大乱斗：弱智diy拓展包",
   "visibility": "public",
-  "changeNote": "0.11.22 更新日志：\n适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。\n\n【调整】\n“淬白”：文本按「效果（原始需求）」E64 原话重写——「你的[gold]打击[/gold]和[gold]防御[/gold]升级后，会从[gold]牌组[/gold]中移除。」（效果与之前一致：升级打击/防御牌后将其从牌组移除）。\n\n【注意】\n联机请所有玩家使用相同版本。",
+  "changeNote": "0.11.23 更新日志：\n适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。\n\n【修复】\n“淬白”：效果改为只移除升级后的基础打击 / 基础防御（CardModel.IsBasicStrikeOrDefend：稀有度 Basic 且带 Strike/Defend 标签，与原版潘多拉魔盒同判据），不再误删“适应打击”“完美打击”等非基础的 Strike/Defend 标签牌。文本未改。\n\n【注意】\n联机请所有玩家使用相同版本。",
   "tags": [
     "Gameplay",
     "Modifiers",

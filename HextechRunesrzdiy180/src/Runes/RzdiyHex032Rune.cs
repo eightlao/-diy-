@@ -3,15 +3,17 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>「淬白」（通用，第一幕出现）：牌组里的打击和防御升级后从牌组中移除。</summary>
+/// <summary>「淬白」（通用，第一幕出现）：牌组里的基础打击和基础防御升级后从牌组中移除。</summary>
 public sealed class RzdiyHex032Rune : PackHexRune
 {
 	protected override bool IsSelectable(Player player) => player.RunState.CurrentActIndex == 0;
 
-	private static bool IsStrikeOrDefendInHolderDeck(CardModel card)
+	// 只删“基础打防”（初始的打击/防御）：IsBasicStrikeOrDefend = Rarity.Basic + Strike/Defend tag。
+	// 不要用 CardTag.Strike 全量匹配，那会把「适应打击」「完美打击」等非基础牌也删掉。
+	private static bool IsBasicStrikeOrDefendInHolderDeck(CardModel card)
 	{
 		return card.Pile?.Type == PileType.Deck
-			&& (card.Tags.Contains(CardTag.Strike) || card.Tags.Contains(CardTag.Defend))
+			&& card.IsBasicStrikeOrDefend
 			&& card.Owner.GetRelic<RzdiyHex032Rune>() != null;
 	}
 
@@ -27,7 +29,7 @@ public sealed class RzdiyHex032Rune : PackHexRune
 		}
 	}
 
-	/// <summary>移除刚升级的打击和防御。</summary>
+	/// <summary>移除刚升级的基础打击和基础防御。</summary>
 	/// <remarks>
 	/// 原版没有“升级后”的 Hook。休息处、事件、奖励、遗物、商店和战斗中的升级都经过这个命令（单张的重载也转调它），各端都会执行；
 	/// 但命令本身是同步的，这些调用方之后也没有共同的可等待时机，所以移除交给 <c>TaskHelper.RunSafely</c>，出错时由原版记录。
@@ -44,7 +46,7 @@ public sealed class RzdiyHex032Rune : PackHexRune
 			List<CardModel> list = cards.ToList();
 			cards = list;
 			__state = list
-				.Where(IsStrikeOrDefendInHolderDeck)
+				.Where(IsBasicStrikeOrDefendInHolderDeck)
 				.Select(static card => (card, card.CurrentUpgradeLevel))
 				.ToList();
 		}
