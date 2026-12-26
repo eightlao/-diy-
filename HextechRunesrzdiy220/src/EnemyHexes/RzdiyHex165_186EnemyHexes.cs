@@ -265,7 +265,7 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 			if (!ScheduleRevive())
 			{
 				Link.IsReviving = false;
-				await CreatureCmd.Heal(Owner, Math.Max(1m, Math.Ceiling(Owner.MaxHp * 0.5m)));
+				await CreatureCmd.Heal(Owner, 25m);
 			}
 		}
 		catch (Exception ex)

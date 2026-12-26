@@ -21,6 +21,6 @@
   "RZDIY_BRUTALITY_POWER.description": "At the start of your turn, lose [blue]1[/blue] HP and draw [blue]1[/blue] card.",
   "RZDIY_STUDY_POWER.title": "Study",
   "RZDIY_STUDY_POWER.description": "At the end of your turn, add an [gold]Insight[/gold] to your [gold]draw pile[/gold].",
-  "RZDIY_HEX186_ENEMY_POWER.title": "رابطة الحياة",
-  "RZDIY_HEX186_ENEMY_POWER.description": "إذا كان هناك أعداء آخرون على قيد الحياة، تنبعث بعد [blue]2[/blue] دورين بنصف [blue]50%[/blue] من الحد الأقصى للصحة."
+  "RZDIY_HEX186_ENEMY_POWER.title": "إعادة الارتباط",
+  "RZDIY_HEX186_ENEMY_POWER.description": "إذا كان هناك أعداء آخرون على قيد الحياة، تنبعث بعد [blue]2[/blue] دورين بـ [blue]25[/blue] صحة."
 }

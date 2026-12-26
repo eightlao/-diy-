@@ -21,6 +21,6 @@
   "RZDIY_BRUTALITY_POWER.description": "At the start of your turn, lose [blue]1[/blue] HP and draw [blue]1[/blue] card.",
   "RZDIY_STUDY_POWER.title": "Study",
   "RZDIY_STUDY_POWER.description": "At the end of your turn, add an [gold]Insight[/gold] to your [gold]draw pile[/gold].",
-  "RZDIY_HEX186_ENEMY_POWER.title": "การเชื่อมชีวิต",
-  "RZDIY_HEX186_ENEMY_POWER.description": "หากยังมีศัตรูอื่นอยู่ จะฟื้นคืนชีพใน [blue]2[/blue] เทิร์นด้วยพลังชีวิต [blue]50%[/blue]"
+  "RZDIY_HEX186_ENEMY_POWER.title": "การเชื่อมต่อใหม่",
+  "RZDIY_HEX186_ENEMY_POWER.description": "หากยังมีศัตรูอื่นอยู่ จะฟื้นคืนชีพใน [blue]2[/blue] เทิร์นด้วยพลังชีวิต [blue]25[/blue]"
 }

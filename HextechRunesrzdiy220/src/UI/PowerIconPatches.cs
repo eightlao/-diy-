@@ -25,7 +25,6 @@ internal static class PowerIconPatches
 		[typeof(RzdiyPhantomKillerPower)] = PackAssets.CardImages + "sts1_exhume_art.png",
 		[typeof(RzdiyBrutalityPower)] = PackAssets.CardImages + "deathReaperCard.png",
 		[typeof(RzdiyStudyPower)] = PackAssets.CardImages + "sts1_lessonLearned_art.png",
-		[typeof(RzdiyHex186EnemyPower)] = PackAssets.PowerImages + "rzdiyHex186LifeLinkPower.png"
 	};
 
 	// 保留引用，避免贴图在界面切换时被释放后反复载入。
@@ -49,6 +48,9 @@ internal static class PowerIconPatches
 			RzdiyPenNibPower => ModelDb.Relic<PenNib>().BigIcon,
 			RzdiyLastingCandyPower => ModelDb.Relic<LastingCandy>().BigIcon,
 			ITemporaryPower { InternallyAppliedPower: { } applied } => big ? applied.BigIcon : applied.Icon,
+
+			// 敌方「同生共死」= 千足虫的「接续」buff：直接用千足虫 ReattachPower 的图标。
+			RzdiyHex186EnemyPower => big ? ModelDb.Power<ReattachPower>().BigIcon : ModelDb.Power<ReattachPower>().Icon,
 
 			// 其余都是只承载效果、不显示的能力，给一张现成的图，避免写缺图警告。
 			_ => Load(DivinityIconPath)
