@@ -20,5 +20,7 @@
   "RZDIY_BRUTALITY_POWER.title": "残暴",
   "RZDIY_BRUTALITY_POWER.description": "在你的回合开始时，失去[blue]1[/blue]点生命并抽[blue]1[/blue]张牌。",
   "RZDIY_STUDY_POWER.title": "研习",
-  "RZDIY_STUDY_POWER.description": "在你的回合结束时，将一张[gold]洞察[/gold]加入你的[gold]抽牌堆[/gold]。"
+  "RZDIY_STUDY_POWER.description": "在你的回合结束时，将一张[gold]洞察[/gold]加入你的[gold]抽牌堆[/gold]。",
+  "RZDIY_HEX186_ENEMY_POWER.title": "生命链接",
+  "RZDIY_HEX186_ENEMY_POWER.description": "若还有其他敌人存活，死亡后[blue]2[/blue]回合以[blue]50%[/blue]生命复活。"
 }

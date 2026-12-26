@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 
@@ -413,10 +414,89 @@ public sealed class RzdiyHex187Rune : PackHexRune, IMultiplayerOnlyHex
 			return;
 		}
 
-		foreach (Player dead in players.Where(static p => p.Creature.IsDead))
+		foreach (Player dead in players.Where(static p => p.Creature.IsDead).ToList())
 		{
-			Flash([dead.Creature]);
-			await CreatureCmd.Heal(dead.Creature, 1m);
+			try
+			{
+				Flash([dead.Creature]);
+				await CreatureCmd.Heal(dead.Creature, 1m);
+				RestoreCombatCardsIfEmpty(dead);
+			}
+			catch (Exception ex)
+			{
+				PackLog.Warn("RzdiyHex187", $"同生共死 revive failed: {ex.GetType().Name}: {ex.Message}");
+			}
+		}
+	}
+
+	// 玩家死亡时原版 HandlePlayerDeath → RemoveDeadPlayerCardsFromCombat 会把其战斗牌全移除；
+	// 1 血复活后如果没有牌就什么也做不了 → 按原版战斗开始的方式把牌组重新克隆进抽牌堆。
+	private static void RestoreCombatCardsIfEmpty(Player player)
+	{
+		if (!player.Creature.IsAlive || player.PlayerCombatState is not { } combatCards || player.Creature.CombatState is not { } combatState)
+		{
+			return;
+		}
+
+		int remaining = combatCards.Hand.Cards.Count + combatCards.DrawPile.Cards.Count + combatCards.DiscardPile.Cards.Count
+			+ combatCards.ExhaustPile.Cards.Count + combatCards.PlayPile.Cards.Count;
+		if (remaining > 0)
+		{
+			return;
+		}
+
+		player.PopulateCombatState(player.RunState.Rng.Shuffle, combatState);
+	}
+
+	internal static async Task ReviveDeadPlayersAsync(IRunState runState)
+	{
+		List<Player> players = runState.Players.ToList();
+		if (!players.Any(static p => p.Creature.IsAlive))
+		{
+			return;
+		}
+
+		foreach (Player dead in players.Where(static p => p.Creature.IsDead).ToList())
+		{
+			try
+			{
+				await CreatureCmd.Heal(dead.Creature, 1m);
+				RestoreCombatCardsIfEmpty(dead);
+			}
+			catch (Exception ex)
+			{
+				PackLog.Warn("RzdiyHex187", $"同生共死 revive failed: {ex.GetType().Name}: {ex.Message}");
+			}
+		}
+	}
+
+	// 持有者自己死了 → 其遗物随玩家被 DeactivateHooks 不再进 Hook 监听，原 AfterPlayerTurnStart 不会触发。
+	// 只要仍有存活玩家持有这枚海克斯（别的玩家也拿到过），就在任意玩家回合开始时照常触发。
+	[HarmonyPatch(typeof(Hook), nameof(Hook.AfterPlayerTurnStart))]
+	[PackPatch("rune.rzdiy-187.revive-owner-dead", "同生共死：持有者已死时仍触发")]
+	private static class OwnerDeadRevivePatch
+	{
+		[HarmonyPostfix]
+		private static void Postfix(ICombatState combatState, ref Task __result)
+		{
+			__result = AfterAsync(__result, combatState);
+		}
+
+		private static async Task AfterAsync(Task original, ICombatState combatState)
+		{
+			await original;
+			IRunState runState = combatState.RunState;
+			if (runState.Players.All(static p => p.Creature.IsDead))
+			{
+				return;
+			}
+
+			bool anyOwner = runState.Players.Any(static p => p.Relics.Any(static r => r is RzdiyHex187Rune));
+			bool aliveOwner = runState.Players.Any(static p => p.Creature.IsAlive && p.Relics.Any(static r => r is RzdiyHex187Rune));
+			if (anyOwner && !aliveOwner)
+			{
+				await ReviveDeadPlayersAsync(runState);
+			}
 		}
 	}
 }

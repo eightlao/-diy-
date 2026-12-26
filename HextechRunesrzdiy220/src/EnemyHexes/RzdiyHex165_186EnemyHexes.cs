@@ -4,7 +4,10 @@ using Godot;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Entities.CardRewardAlternatives;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
+using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 
 namespace HextechRunesrzdiy220;
 
@@ -217,6 +220,13 @@ public sealed class RzdiyHex186EnemyRune : EnemyHexDisplayRelic
 
 public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 {
+	// 「生命链接」是玩家可见的敌方 BUFF：显示图标、名称与说明（不可叠加）。
+	protected override bool IsVisibleInternal => true;
+
+	public override PowerType Type => PowerType.Buff;
+
+	public override PowerStackType StackType => PowerStackType.Single;
+
 	private const string LifeLinkWaitStateId = "RZDIY_LIFE_LINK_WAIT";
 	private const string LifeLinkReviveStateId = "RZDIY_LIFE_LINK_REVIVE";
 
@@ -294,11 +304,11 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 			return false;
 		}
 
-		MoveState reviveState = new(LifeLinkReviveStateId, _ => ReviveFromLifeLinkAsync())
+		MoveState reviveState = new(LifeLinkReviveStateId, _ => ReviveFromLifeLinkAsync(), new HealIntent())
 		{
 			FollowUpStateId = resumeStateId,
 		};
-		MoveState waitState = new(LifeLinkWaitStateId, static _ => Task.CompletedTask)
+		MoveState waitState = new(LifeLinkWaitStateId, static _ => Task.CompletedTask, new HealIntent())
 		{
 			FollowUpStateId = LifeLinkReviveStateId,
 		};
@@ -310,13 +320,23 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 
 	private async Task ReviveFromLifeLinkAsync()
 	{
-		Link.IsReviving = false;
 		if (Owner.IsAlive || Owner.CombatState == null)
 		{
+			Link.IsReviving = false;
 			return;
 		}
 
-		await CreatureCmd.Heal(Owner, Math.Max(1m, Math.Ceiling(Owner.MaxHp * 0.5m)));
+		// 关键：复活期间必须保持 IsReviving=true。
+		// 否则此刻所有敌人都是死的、ShouldStopCombatFromEnding 变 false → CombatManager.IsEnding 变 true，
+		// CreatureCmd.Heal 开头的「IsEnding 时敌人不能回血」守卫会直接 return —— 复活失败并把回合流卡死。
+		try
+		{
+			await CreatureCmd.Heal(Owner, Math.Max(1m, Math.Ceiling(Owner.MaxHp * 0.5m)));
+		}
+		finally
+		{
+			Link.IsReviving = false;
+		}
 	}
 
 	public override bool ShouldCreatureBeRemovedFromCombatAfterDeath(Creature creature)
@@ -354,6 +374,8 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 internal static class RzdiyHex166ImageCorruption
 {
 	private const string Glyphs = "!@#$%^&*()-_=+;:',.<>?/~abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+	private const float SoftGlowAlpha = 0.3f;
 
 	private static readonly Dictionary<string, Texture2D> PortraitCache = new();
 
@@ -438,6 +460,52 @@ internal static class RzdiyHex166ImageCorruption
 		}
 	}
 
+	[HarmonyPatch(typeof(NCardHighlight), nameof(NCardHighlight.AnimShow))]
+	[PackPatch("enemy-hex.rzdiy-166.soften-playable-glow", "敌方海克斯：图像损坏")]
+	private static class SoftenPlayableGlowPatch
+	{
+		[HarmonyPostfix]
+		private static void Postfix(NCardHighlight __instance)
+		{
+			if (IsActiveInCurrentRun() && IsPlayableGlow(__instance.Modulate))
+			{
+				DimHighlight(__instance);
+			}
+		}
+	}
+
+	[HarmonyPatch(typeof(NHandCardHolder), nameof(NHandCardHolder.UpdateCard))]
+	[PackPatch("enemy-hex.rzdiy-166.soften-hand-glow", "敌方海克斯：图像损坏")]
+	private static class SoftenHandGlowPatch
+	{
+		[HarmonyPostfix]
+		private static void Postfix(NHandCardHolder __instance)
+		{
+			if (IsActiveInCurrentRun() && __instance.CardNode?.CardHighlight is { } highlight && IsPlayableGlow(highlight.Modulate))
+			{
+				DimHighlight(highlight);
+			}
+		}
+	}
+
+	// 166 生效时把「可打出」的青色高光调暗：原版 playableColor(0, 0.957, 0.988, 0.98) 太刺眼。
+	private static bool IsActiveInCurrentRun()
+	{
+		return RunManager.Instance.DebugOnlyGetState() is RunState runState
+			&& EnemyHexState.IsActive<RzdiyHex166EnemyRune>(runState);
+	}
+
+	private static bool IsPlayableGlow(Color color)
+	{
+		return color.G > 0.8f && color.B > 0.8f && color.R < 0.25f;
+	}
+
+	private static void DimHighlight(NCardHighlight highlight)
+	{
+		Color color = highlight.Modulate;
+		highlight.Modulate = new Color(color.R, color.G, color.B, color.A * SoftGlowAlpha);
+	}
+
 	// 完全重新生成的乱码：字符集与原文字无关，不用原字打乱，不保留任何可读片段。
 	private static string Gibberish(string key, int minLength, int maxLength)
 	{
@@ -494,6 +562,12 @@ internal static class RzdiyHex166ImageCorruption
 		}
 
 		if (source == null || source.IsEmpty())
+		{
+			return null;
+		}
+
+		// 卡图图集是压缩纹理（VRAM 压缩）：直接 GetPixel 会报错并回退到兜底噪声 → 正常卡面显示成黑块。
+		if (source.IsCompressed() && source.Decompress() != Error.Ok)
 		{
 			return null;
 		}

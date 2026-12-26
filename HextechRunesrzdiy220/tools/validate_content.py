@@ -71,6 +71,9 @@ def check_localization_keys(errors: list[str], upstream, source: str) -> None:
     enemy_relics = set(re.findall(r"new\(typeof\((\w+)\), typeof\(\w+EnemyPower\)", source))
     player_relics = set(re.findall(r"Hex<(\w+)>\((?:Silver|Gold|Prismatic)", source))
     invisible_powers = set(re.findall(r"class (\w+) : EnemyHexPower", source))
+    # 显式 IsVisibleInternal => true 的敌方海克斯能力（186 生命链接）是玩家可见 BUFF，不算隐藏。
+    visible_hex_powers = set(re.findall(r"class (\w+) : EnemyHexPower\n\{(?:(?!\nclass |\npublic ).)*?protected override bool IsVisibleInternal => true", source, re.S))
+    invisible_powers -= visible_hex_powers
     invisible_powers |= {
         match.group(1)
         for match in re.finditer(r"class (\w+) : PowerModel(?:(?!\nclass |\npublic ).)*?IsVisibleInternal => false", source, re.S)

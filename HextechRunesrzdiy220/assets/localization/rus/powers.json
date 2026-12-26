@@ -20,5 +20,7 @@
   "RZDIY_BRUTALITY_POWER.title": "Brutality",
   "RZDIY_BRUTALITY_POWER.description": "At the start of your turn, lose [blue]1[/blue] HP and draw [blue]1[/blue] card.",
   "RZDIY_STUDY_POWER.title": "Study",
-  "RZDIY_STUDY_POWER.description": "At the end of your turn, add an [gold]Insight[/gold] to your [gold]draw pile[/gold]."
+  "RZDIY_STUDY_POWER.description": "At the end of your turn, add an [gold]Insight[/gold] to your [gold]draw pile[/gold].",
+  "RZDIY_HEX186_ENEMY_POWER.title": "Жизненная связь",
+  "RZDIY_HEX186_ENEMY_POWER.description": "Если другие враги ещё живы, возрождается через [blue]2[/blue] хода с [blue]50%[/blue] здоровья."
 }
