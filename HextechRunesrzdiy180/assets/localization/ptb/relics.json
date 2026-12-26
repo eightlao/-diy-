@@ -180,7 +180,7 @@
   "RZDIY_HEX031_RUNE.description": "A cada [blue]2[/blue] cartas de Condição que você criar ou comprar, receba [blue]1[/blue] de Energia.",
   "RZDIY_HEX031_RUNE.flavor": "Junte duas faíscas entre as cinzas, e já dá para acender uma lâmpada.",
   "RZDIY_HEX032_RUNE.title": "Branco Temperado",
-  "RZDIY_HEX032_RUNE.description": "Sempre que você [gold]Aprimorar[/gold] uma carta contendo “Golpe” ou uma [gold]Defesa[/gold], remova-a do seu [gold]Baralho[/gold].",
+  "RZDIY_HEX032_RUNE.description": "Seus [gold]Golpes[/gold] e [gold]Defesas[/gold] são removidos do seu [gold]Baralho[/gold] depois de serem [gold]Aprimorados[/gold].",
   "RZDIY_HEX032_RUNE.flavor": "Temperados até o branco puro, os velhos movimentos não ocupam mais espaço.",
   "RZDIY_HEX033_RUNE.title": "Embate",
   "RZDIY_HEX033_RUNE.description": "Ao coletar esta relíquia, [gold]Transforme[/gold] TODOS os seus Ataques em [gold]Embate[/gold].",

@@ -180,7 +180,7 @@
   "RZDIY_HEX031_RUNE.description": "状態異常を[blue]2[/blue]枚作成するか引くたび、[blue]1[/blue]エナジーを得る。",
   "RZDIY_HEX031_RUNE.flavor": "灰の中から火花をふたつ。それだけあれば、灯りがともる。",
   "RZDIY_HEX032_RUNE.title": "純白の焼き入れ",
-  "RZDIY_HEX032_RUNE.description": "名前に「ストライク」を含むカードか[gold]防御[/gold]を[gold]アップグレード[/gold]するたび、それを[gold]デッキ[/gold]から削除する。",
+  "RZDIY_HEX032_RUNE.description": "あなたの[gold]ストライク[/gold]と[gold]防御[/gold]は[gold]アップグレード[/gold]されると、[gold]デッキ[/gold]から削除される。",
   "RZDIY_HEX032_RUNE.flavor": "純白に鍛え上げた身に、古い技の居場所はもうない。",
   "RZDIY_HEX033_RUNE.title": "クラッシュ",
   "RZDIY_HEX033_RUNE.description": "取得時、すべてのアタックを[gold]クラッシュ[/gold]に[gold]変化[/gold]させる。",

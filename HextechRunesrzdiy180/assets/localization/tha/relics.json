@@ -180,7 +180,7 @@
   "RZDIY_HEX031_RUNE.description": "ทุกครั้งที่คุณสร้างหรือจั่วการ์ดสถานะครบ [blue]2[/blue] ใบ ได้รับพลังงาน [blue]1[/blue]",
   "RZDIY_HEX031_RUNE.flavor": "เก็บประกายไฟจากเถ้าถ่านได้สองดวง ก็พอจุดตะเกียงได้หนึ่งดวง",
   "RZDIY_HEX032_RUNE.title": "ชุบขาว",
-  "RZDIY_HEX032_RUNE.description": "ทุกครั้งที่คุณ[gold]พัฒนา[/gold]การ์ดที่มีคำว่า “จู่โจม” หรือ[gold]ป้องกัน[/gold] กำจัดการ์ดใบนั้นออกจาก[gold]กองการ์ด[/gold]",
+  "RZDIY_HEX032_RUNE.description": "การ์ด[gold]จู่โจม[/gold]และ[gold]ป้องกัน[/gold]ของคุณจะถูกกำจัดออกจาก[gold]กองการ์ด[/gold]เมื่อถูก[gold]พัฒนา[/gold]",
   "RZDIY_HEX032_RUNE.flavor": "เมื่อชุบตัวจนขาวบริสุทธิ์ กระบวนท่าเก่าก็ไม่เหลือที่ให้อยู่",
   "RZDIY_HEX033_RUNE.title": "ประดาบ",
   "RZDIY_HEX033_RUNE.description": "เมื่อรับมา [gold]แปรสภาพ[/gold]การ์ดโจมตีทั้งหมดของคุณให้เป็น[gold]ประดาบ[/gold]",

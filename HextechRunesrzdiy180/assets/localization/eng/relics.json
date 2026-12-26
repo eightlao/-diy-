@@ -180,7 +180,7 @@
   "RZDIY_HEX031_RUNE.description": "Every [blue]2[/blue] Status cards you create or draw, gain [blue]1[/blue] Energy.",
   "RZDIY_HEX031_RUNE.flavor": "Save up two sparks from the ashes, and you can light a lamp.",
   "RZDIY_HEX032_RUNE.title": "Quenched White",
-  "RZDIY_HEX032_RUNE.description": "Whenever you [gold]Upgrade[/gold] a card containing “Strike” or a [gold]Defend[/gold], remove it from your [gold]Deck[/gold].",
+  "RZDIY_HEX032_RUNE.description": "Your [gold]Strikes[/gold] and [gold]Defends[/gold] are removed from your [gold]Deck[/gold] after being [gold]Upgraded[/gold].",
   "RZDIY_HEX032_RUNE.flavor": "Quenched to a pure white, the old moves no longer take up room.",
   "RZDIY_HEX033_RUNE.title": "Clash",
   "RZDIY_HEX033_RUNE.description": "Upon pickup, [gold]Transform[/gold] ALL of your Attacks into [gold]Clash[/gold].",

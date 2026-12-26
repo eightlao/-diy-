@@ -180,7 +180,7 @@
   "RZDIY_HEX031_RUNE.description": "Дает [blue]1[/blue] энергии за каждые [blue]2[/blue] создаваемых или добираемых Статуса.",
   "RZDIY_HEX031_RUNE.flavor": "Накопите в пепле две искры, и их хватит, чтобы зажечь лампу.",
   "RZDIY_HEX032_RUNE.title": "Закалка добела",
-  "RZDIY_HEX032_RUNE.description": "Когда вы [gold]улучшаете[/gold] карту с «ударом» в названии или [gold]«Оборону»[/gold], она удаляется из [gold]колоды[/gold].",
+  "RZDIY_HEX032_RUNE.description": "Ваши [gold]удары[/gold] и [gold]защиты[/gold] удаляются из [gold]колоды[/gold] после [gold]улучшения[/gold].",
   "RZDIY_HEX032_RUNE.flavor": "Закаленные добела, старые приемы больше не занимают места.",
   "RZDIY_HEX033_RUNE.title": "Стычка",
   "RZDIY_HEX033_RUNE.description": "При получении [gold]преобразует[/gold] ВСЕ ваши Атаки в [gold]«Стычку»[/gold].",

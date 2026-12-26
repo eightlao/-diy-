@@ -180,7 +180,7 @@
   "RZDIY_HEX031_RUNE.description": "你每生成或抽到[blue]2[/blue]张状态牌，获得[blue]1[/blue]点能量。",
   "RZDIY_HEX031_RUNE.flavor": "灰烬里攒够两枚电荷，也能点亮一盏灯。",
   "RZDIY_HEX032_RUNE.title": "淬白",
-  "RZDIY_HEX032_RUNE.description": "每当你[gold]升级[/gold]名字带有“打击”的牌或[gold]防御[/gold]时，将其从你的[gold]牌组[/gold]中移除。",
+  "RZDIY_HEX032_RUNE.description": "你的[gold]打击[/gold]和[gold]防御[/gold]升级后，会从[gold]牌组[/gold]中移除。",
   "RZDIY_HEX032_RUNE.flavor": "淬成一身纯白，旧招式便不再占位。",
   "RZDIY_HEX033_RUNE.title": "交锋",
   "RZDIY_HEX033_RUNE.description": "拾起时，将你的所有攻击牌[gold]变化[/gold]为[gold]交锋[/gold]。",

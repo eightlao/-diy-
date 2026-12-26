@@ -180,7 +180,7 @@
   "RZDIY_HEX031_RUNE.description": "Toutes les [blue]2[/blue] cartes Statut que vous créez ou piochez, gagnez [blue]1[/blue] d'Énergie.",
   "RZDIY_HEX031_RUNE.flavor": "Mettez de côté deux étincelles tirées des cendres, et vous pourrez allumer une lampe.",
   "RZDIY_HEX032_RUNE.title": "Trempe blanche",
-  "RZDIY_HEX032_RUNE.description": "Chaque fois que vous [gold]Améliorez[/gold] une carte dont le nom contient « Frappe » ou une [gold]Défense[/gold], retirez-la de votre [gold]Deck[/gold].",
+  "RZDIY_HEX032_RUNE.description": "Vos [gold]Frappes[/gold] et [gold]Défenses[/gold] sont retirées de votre [gold]Deck[/gold] après avoir été [gold]Améliorées[/gold].",
   "RZDIY_HEX032_RUNE.flavor": "Trempés jusqu'au blanc pur, les vieux coups ne prennent plus de place.",
   "RZDIY_HEX033_RUNE.title": "Conflit",
   "RZDIY_HEX033_RUNE.description": "Lorsque vous obtenez cette relique, [gold]Transformez[/gold] TOUTES vos Attaques en [gold]Conflit[/gold].",

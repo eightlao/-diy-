@@ -180,7 +180,7 @@
   "RZDIY_HEX031_RUNE.description": "Por cada [blue]2[/blue] cartas de Estado que crees o robes, gana [blue]1[/blue] de Energía.",
   "RZDIY_HEX031_RUNE.flavor": "Reúne dos chispas de las cenizas y podrás encender una lámpara.",
   "RZDIY_HEX032_RUNE.title": "Blanco templado",
-  "RZDIY_HEX032_RUNE.description": "Siempre que [gold]Mejores[/gold] una carta que contenga «Golpe» o un [gold]Defender[/gold], elimínala de tu [gold]Mazo[/gold].",
+  "RZDIY_HEX032_RUNE.description": "Tus [gold]Golpes[/gold] y [gold]Defensas[/gold] se eliminan de tu [gold]Mazo[/gold] después de ser [gold]Mejoradas[/gold].",
   "RZDIY_HEX032_RUNE.flavor": "Templados hasta quedar de un blanco puro, los viejos trucos ya no ocupan sitio.",
   "RZDIY_HEX033_RUNE.title": "Choque",
   "RZDIY_HEX033_RUNE.description": "Al recoger esta reliquia, [gold]Transforma[/gold] TODOS tus Ataques en [gold]Choque[/gold].",

@@ -180,7 +180,7 @@
   "RZDIY_HEX031_RUNE.description": "상태이상 카드를 [blue]2[/blue]장 생성하거나 뽑을 때마다, 에너지를 [blue]1[/blue] 얻습니다.",
   "RZDIY_HEX031_RUNE.flavor": "잿더미에서 불꽃 두 개만 모으면, 등불 하나쯤은 켤 수 있다.",
   "RZDIY_HEX032_RUNE.title": "순백의 담금질",
-  "RZDIY_HEX032_RUNE.description": "이름에 “타격”이 포함된 카드나 [gold]수비[/gold]를 [gold]강화[/gold]할 때마다, 그 카드를 [gold]덱[/gold]에서 제거합니다.",
+  "RZDIY_HEX032_RUNE.description": "[gold]타격[/gold]과 [gold]수비[/gold] 카드가 [gold]강화[/gold]되면 [gold]덱[/gold]에서 제거됩니다.",
   "RZDIY_HEX032_RUNE.flavor": "새하얗게 담금질한 몸에, 낡은 기술이 설 자리는 없다.",
   "RZDIY_HEX033_RUNE.title": "격돌",
   "RZDIY_HEX033_RUNE.description": "획득 시, 모든 공격 카드를 [gold]격돌[/gold]로 [gold]변화[/gold]시킵니다.",

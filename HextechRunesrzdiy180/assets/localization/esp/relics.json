@@ -180,7 +180,7 @@
   "RZDIY_HEX031_RUNE.description": "Por cada [blue]2[/blue] cartas de estado que creas o robas, obtienes [blue]1[/blue] de energía.",
   "RZDIY_HEX031_RUNE.flavor": "Junta dos chispas de entre las cenizas, y podrás encender una lámpara.",
   "RZDIY_HEX032_RUNE.title": "Temple blanco",
-  "RZDIY_HEX032_RUNE.description": "Cada vez que [gold]mejoras[/gold] una carta que contiene la palabra «golpe» o una [gold]Defensa[/gold], la quitas del [gold]mazo[/gold].",
+  "RZDIY_HEX032_RUNE.description": "Tus [gold]Golpes[/gold] y [gold]Defensas[/gold] se eliminan de tu [gold]mazo[/gold] después de ser [gold]mejoradas[/gold].",
   "RZDIY_HEX032_RUNE.flavor": "Templados hasta el blanco puro, los viejos movimientos ya no ocupan lugar.",
   "RZDIY_HEX033_RUNE.title": "Duelo",
   "RZDIY_HEX033_RUNE.description": "Al recogerla, [gold]transformas[/gold] TODAS tus cartas de ataque en [gold]Duelo[/gold].",

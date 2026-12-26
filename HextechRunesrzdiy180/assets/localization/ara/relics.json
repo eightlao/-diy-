@@ -180,7 +180,7 @@
   "RZDIY_HEX031_RUNE.description": "كل [blue]2[/blue] بطاقات حالة تنشئها أو تسحبها، اكسب [blue]1[/blue] طاقة.",
   "RZDIY_HEX031_RUNE.flavor": "اجمع شرارتين من الرماد، ويمكنك أن تضيء مصباحًا.",
   "RZDIY_HEX032_RUNE.title": "بياض السقاية",
-  "RZDIY_HEX032_RUNE.description": "كلما [gold]طوّرت[/gold] بطاقة تحتوي على «ضربة» أو بطاقة [gold]دفاع[/gold]، أزلها من [gold]مجموعتك[/gold].",
+  "RZDIY_HEX032_RUNE.description": "تُزال [gold]ضرباتك[/gold] و[gold]دفاعاتك[/gold] من [gold]مجموعتك[/gold] بعد [gold]تطويرها[/gold].",
   "RZDIY_HEX032_RUNE.flavor": "حين تُسقى حتى البياض الخالص، لا تعود الحركات القديمة تشغل مكانًا.",
   "RZDIY_HEX033_RUNE.title": "اشتباك",
   "RZDIY_HEX033_RUNE.description": "عند الالتقاط، [gold]حوّل[/gold] جميع هجماتك إلى [gold]اشتباك[/gold].",
