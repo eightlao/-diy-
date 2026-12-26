@@ -4,7 +4,7 @@
 
 - 游戏版本：0.115.0
 - 前置：HextechRunes 0.11.0（0.115.0 变体），见 [`../HextechRunes`](../HextechRunes/)
-- 内容：165 个玩家海克斯、16 个敌方海克斯、18 张卡牌、1 个遗物
+- 内容：194 个玩家海克斯、26 个敌方海克斯、26 张卡牌、1 个遗物
 - 创意工坊：[3860293757](https://steamcommunity.com/sharedfiles/filedetails/?id=3860293757)
 
 每次发布改了什么见 [CHANGELOG.md](CHANGELOG.md)。2026-12-24 以前的逐轮开发记录在 Git 历史里：`git show d786022:HextechRunesrzdiy220/README.md`。
