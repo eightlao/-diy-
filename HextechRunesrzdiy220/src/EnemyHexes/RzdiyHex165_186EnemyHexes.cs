@@ -4,6 +4,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Entities.CardRewardAlternatives;
+using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 
 namespace HextechRunesrzdiy220;
 
@@ -216,37 +217,136 @@ public sealed class RzdiyHex186EnemyRune : EnemyHexDisplayRelic
 
 public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 {
-	[ThreadStatic] private static bool _sharing;
+	private const string LifeLinkWaitStateId = "RZDIY_LIFE_LINK_WAIT";
+	private const string LifeLinkReviveStateId = "RZDIY_LIFE_LINK_REVIVE";
 
-	public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result, ValueProp props, Creature? dealer, CardModel? cardSource)
+	private sealed class LifeLinkState
 	{
-		if (_sharing
-			|| target.Side != CombatSide.Enemy
-			|| result.UnblockedDamage <= 0
-			|| target.CombatState is not { } combatState
-			|| combatState.Enemies.FirstOrDefault(static enemy => enemy.IsAlive) != Owner)
+		public bool IsReviving;
+	}
+
+	protected override object InitInternalData()
+	{
+		return new LifeLinkState();
+	}
+
+	private LifeLinkState Link => GetInternalData<LifeLinkState>();
+
+	private bool HasOtherAliveEnemy()
+	{
+		return Owner.CombatState is { } combatState
+			&& combatState.Enemies.Any(enemy => enemy != Owner && enemy.IsAlive);
+	}
+
+	// 生命链接（同生共死）：与其他敌人同生共死——只要还有别的敌人活着，死亡后 2 回合以 50% 生命复活。
+	// 敌人每次死亡只处理一次：只有 Owner 自己的这个能力实例会处理（AfterDeath 的 creature == Owner 判断）。
+	public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature, CardModel? source, bool wasRemovalPrevented, float deathAnimLength)
+	{
+		if (wasRemovalPrevented || creature != Owner || !HasOtherAliveEnemy())
 		{
 			return;
 		}
 
-		List<Creature> others = combatState.Enemies.Where(enemy => enemy != target && enemy.IsAlive).ToList();
-		if (others.Count == 0)
-		{
-			return;
-		}
-
-		_sharing = true;
+		Link.IsReviving = true;
 		try
 		{
-			foreach (Creature other in others)
+			if (!ScheduleRevive())
 			{
-				await CreatureCmd.Damage(choiceContext, other, result.UnblockedDamage, ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, null, null);
+				Link.IsReviving = false;
+				await CreatureCmd.Heal(Owner, Math.Max(1m, Math.Ceiling(Owner.MaxHp * 0.5m)));
 			}
 		}
-		finally
+		catch (Exception ex)
 		{
-			_sharing = false;
+			Link.IsReviving = false;
+			PackLog.Warn("RzdiyHex186", $"life link revive setup failed: {ex.GetType().Name}: {ex.Message}");
 		}
+	}
+
+	// 用怪物自己的 MoveState 排「等 1 个敌方回合 → 第 2 个敌方回合复活 → 回到原来的招式」。
+	// 原版 ReattachPower / IllusionPower 也是这个做法：死亡后仍留在 Enemies 列表里，靠状态机走复活回合。
+	private bool ScheduleRevive()
+	{
+		MonsterModel? monster = Owner.Monster;
+		MonsterMoveStateMachine? machine = monster?.MoveStateMachine;
+		if (monster == null || machine == null)
+		{
+			return false;
+		}
+
+		string? resumeStateId = null;
+		for (int i = machine.StateLog.Count - 1; i >= 0; i--)
+		{
+			string id = machine.StateLog[i].Id;
+			if (machine.States.ContainsKey(id))
+			{
+				resumeStateId = id;
+				break;
+			}
+		}
+
+		if (resumeStateId == null)
+		{
+			resumeStateId = machine.States.Values.OfType<MoveState>().Select(static state => state.Id).FirstOrDefault();
+		}
+		if (resumeStateId == null)
+		{
+			return false;
+		}
+
+		MoveState reviveState = new(LifeLinkReviveStateId, _ => ReviveFromLifeLinkAsync())
+		{
+			FollowUpStateId = resumeStateId,
+		};
+		MoveState waitState = new(LifeLinkWaitStateId, static _ => Task.CompletedTask)
+		{
+			FollowUpStateId = LifeLinkReviveStateId,
+		};
+		machine.States[LifeLinkWaitStateId] = waitState;
+		machine.States[LifeLinkReviveStateId] = reviveState;
+		monster.SetMoveImmediate(waitState, forceTransition: true);
+		return true;
+	}
+
+	private async Task ReviveFromLifeLinkAsync()
+	{
+		Link.IsReviving = false;
+		if (Owner.IsAlive || Owner.CombatState == null)
+		{
+			return;
+		}
+
+		await CreatureCmd.Heal(Owner, Math.Max(1m, Math.Ceiling(Owner.MaxHp * 0.5m)));
+	}
+
+	public override bool ShouldCreatureBeRemovedFromCombatAfterDeath(Creature creature)
+	{
+		if (creature != Owner)
+		{
+			return true;
+		}
+
+		return !HasOtherAliveEnemy();
+	}
+
+	public override bool ShouldPowerBeRemovedAfterOwnerDeath()
+	{
+		return false;
+	}
+
+	public override bool ShouldStopCombatFromEnding()
+	{
+		return Link.IsReviving;
+	}
+
+	public override bool ShouldAllowHitting(Creature creature)
+	{
+		return creature != Owner || !Link.IsReviving;
+	}
+
+	public override bool ShouldOwnerDeathTriggerFatal()
+	{
+		return !HasOtherAliveEnemy();
 	}
 }
 
@@ -255,7 +355,7 @@ internal static class RzdiyHex166ImageCorruption
 {
 	private const string Glyphs = "!@#$%^&*()-_=+;:',.<>?/~abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
-	private static readonly Dictionary<string, Texture2D> NoiseCache = new();
+	private static readonly Dictionary<string, Texture2D> PortraitCache = new();
 
 	private static bool IsActive(CardModel card)
 	{
@@ -319,7 +419,7 @@ internal static class RzdiyHex166ImageCorruption
 		{
 			if (IsActive(__instance))
 			{
-				__result = NoiseTexture(__instance.Id.Entry + "#portrait", 96, 96);
+				__result = ScrambledPortrait(__instance, __result, 96);
 			}
 		}
 	}
@@ -333,7 +433,7 @@ internal static class RzdiyHex166ImageCorruption
 		{
 			if (IsActive(__instance))
 			{
-				__result = NoiseTexture(__instance.Id.Entry + "#big-portrait", 256, 256);
+				__result = ScrambledPortrait(__instance, __result, 128);
 			}
 		}
 	}
@@ -352,30 +452,112 @@ internal static class RzdiyHex166ImageCorruption
 		return new string(chars);
 	}
 
-	// 卡面：程序化随机色块噪声纹理，完全不可识别。
-	private static Texture2D NoiseTexture(string key, int width, int height)
+	// 卡面乱码（对玩家友好版）：原卡图切成 6×6 块，按固定种子打乱块序，每块用原图对应块中心的颜色填成马赛克。
+	// 颜色和氛围仍来自原卡（玩家还能看出是哪张牌的感觉），但画面被打乱，不再是可读的原画。
+	private static Texture2D ScrambledPortrait(CardModel card, Texture2D original, int size)
 	{
-		if (NoiseCache.TryGetValue(key, out Texture2D? cached))
+		string key = card.Id.Entry + "#scrambled-" + size;
+		if (PortraitCache.TryGetValue(key, out Texture2D? cached))
 		{
 			return cached;
 		}
 
-		var rng = new Random(Seed(key));
-		Image image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
-		for (int y = 0; y < height; y++)
+		Texture2D texture;
+		try
 		{
-			for (int x = 0; x < width; x++)
+			texture = MosaicFromOriginal(original, key, size) ?? SoftNoise(key, size);
+		}
+		catch (Exception ex)
+		{
+			PackLog.Warn("RzdiyHex166", $"portrait scramble fallback: {ex.GetType().Name}: {ex.Message}");
+			texture = SoftNoise(key, size);
+		}
+
+		PortraitCache[key] = texture;
+		return texture;
+	}
+
+	private static Texture2D? MosaicFromOriginal(Texture2D original, string key, int size)
+	{
+		const int blocks = 6;
+		Image? source;
+		Rect2 area;
+		if (original is AtlasTexture atlas && atlas.Atlas != null && atlas.Region.Size.X > 0f && atlas.Region.Size.Y > 0f)
+		{
+			source = atlas.Atlas.GetImage();
+			area = atlas.Region;
+		}
+		else
+		{
+			source = original.GetImage();
+			area = new Rect2(0, 0, source?.GetWidth() ?? 0, source?.GetHeight() ?? 0);
+		}
+
+		if (source == null || source.IsEmpty())
+		{
+			return null;
+		}
+
+		int sw = source.GetWidth();
+		int sh = source.GetHeight();
+		if (sw <= 0 || sh <= 0)
+		{
+			return null;
+		}
+
+		int[] order = new int[blocks * blocks];
+		for (int i = 0; i < order.Length; i++)
+		{
+			order[i] = i;
+		}
+		var rng = new Random(Seed(key));
+		for (int i = order.Length - 1; i > 0; i--)
+		{
+			int j = rng.Next(i + 1);
+			(order[i], order[j]) = (order[j], order[i]);
+		}
+
+		int blockSize = size / blocks;
+		Image image = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+		for (int by = 0; by < blocks; by++)
+		{
+			for (int bx = 0; bx < blocks; bx++)
 			{
-				byte r = (byte)rng.Next(256);
-				byte g = (byte)rng.Next(256);
-				byte b = (byte)rng.Next(256);
-				image.SetPixel(x, y, new Color(r / 255f, g / 255f, b / 255f, 1f));
+				int srcBlock = order[by * blocks + bx];
+				int sbx = srcBlock % blocks;
+				int sby = srcBlock / blocks;
+				int px = Math.Clamp((int)(area.Position.X + (sbx + 0.5f) * area.Size.X / blocks), 0, sw - 1);
+				int py = Math.Clamp((int)(area.Position.Y + (sby + 0.5f) * area.Size.Y / blocks), 0, sh - 1);
+				Color color = source.GetPixel(px, py);
+				color.A = 1f;
+				for (int y = 0; y < blockSize; y++)
+				{
+					for (int x = 0; x < blockSize; x++)
+					{
+						image.SetPixel(bx * blockSize + x, by * blockSize + y, color);
+					}
+				}
 			}
 		}
 
-		Texture2D texture = ImageTexture.CreateFromImage(image);
-		NoiseCache[key] = texture;
-		return texture;
+		return ImageTexture.CreateFromImage(image);
+	}
+
+	// 读不到原图时的兜底：低饱和度的柔和噪声（不是刺眼的 RGB 雪花）。
+	private static Texture2D SoftNoise(string key, int size)
+	{
+		var rng = new Random(Seed(key));
+		Image image = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+		for (int y = 0; y < size; y++)
+		{
+			for (int x = 0; x < size; x++)
+			{
+				float v = 0.22f + 0.16f * (float)rng.NextDouble();
+				image.SetPixel(x, y, new Color(v * 0.85f, v * 0.9f, v, 1f));
+			}
+		}
+
+		return ImageTexture.CreateFromImage(image);
 	}
 
 	private static int Seed(string key)
