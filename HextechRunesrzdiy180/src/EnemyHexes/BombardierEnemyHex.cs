@@ -6,10 +6,15 @@ using System.Runtime.CompilerServices;
 
 namespace HextechRunesrzdiy180;
 
-/// <summary>敌方「炸弹人」：敌人已损失生命达到最大生命的 50%/25%/15%（即层数）时，召唤一只气态炸弹；场上同时最多一只，炸弹消失后再次失血可再召唤（不设每场战斗一次的硬上限）。</summary>
+/// <summary>敌方「炸弹人」：敌人已损失生命达到最大生命的 50%/25%/15%（即层数）时，召唤一只气态炸弹；场上同时最多一只，炸弹消失后再次失血可再召唤（不设每场战斗一次的硬上限）。
+/// 与「仆从大师」共存时：带幻像的气态炸弹死亡后仍占位（等复活），不再召唤新炸弹（避免多只并存/重叠），改为给它加一只气态炸弹的生命上限（只加上限，不复活）。</summary>
 public sealed class BombardierEnemyPower : EnemyHexPower
 {
 	private const string LogTag = "Bombardier";
+
+	// 气态炸弹召唤完成时（已含多人、敌方海克斯的生命上限加成）的上限快照。
+	// 幻像炸弹死亡后再“加一个气态炸弹的生命上限”时用它做基础值，避免把已经加过的上限再滚雪球。
+	private static readonly ConditionalWeakTable<Creature, StrongBox<int>> BombBaseMaxHp = new();
 
 	public override async Task AfterCurrentHpChanged(Creature creature, decimal delta)
 	{
@@ -22,8 +27,31 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 			|| (creature.MaxHp - creature.CurrentHp) * 100m / creature.MaxHp < Amount
 			|| creature.CombatState is not { } combatState
 
-			// 场上已有炸弹时跳过；等它消失后，下一次失去生命再判定召唤（不设每场一次上限）。
+			// 场上已有活着的气态炸弹时跳过；等它消失后，下一次失去生命再判定召唤（不设每场一次上限）。
 			|| combatState.Enemies.Any(static enemy => enemy is { IsAlive: true, Monster: GasBomb }))
+		{
+			return;
+		}
+
+		// 仆从大师的幻像会让死掉的气态炸弹留在场上（等它自己复活）。此时不能再召新炸弹——
+		// 那会与死亡中的幻像炸弹同时存在，站位也会重叠。改为给死亡中的幻像炸弹加“一只气态炸弹的生命上限”：
+		// 只加上限、不动当前生命、不复活；之后它照 Illusion 的 ReviveMove 按新上限回满。
+		List<Creature> dyingIllusionBombs = combatState.Enemies
+			.Where(static enemy => !enemy.IsAlive && enemy.Monster is GasBomb && enemy.HasPower<IllusionPower>())
+			.ToList();
+		if (dyingIllusionBombs.Count > 0)
+		{
+			foreach (Creature dyingBomb in dyingIllusionBombs)
+			{
+				int baseMaxHp = Math.Max(1, BombBaseMaxHp.TryGetValue(dyingBomb, out StrongBox<int>? baseHp) ? baseHp.Value : dyingBomb.MaxHp);
+				await CreatureCmd.SetMaxHp(dyingBomb, dyingBomb.MaxHp + baseMaxHp);
+			}
+
+			return;
+		}
+
+		// 其它“死亡中但还没从 Enemies 里移走”的气态炸弹也占位：本次不召唤，下次失血再判定。
+		if (combatState.Enemies.Any(static enemy => enemy.Monster is GasBomb))
 		{
 			return;
 		}
@@ -35,6 +63,8 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 		{
 			BombLayout.Place(combatState, bomb);
 		}
+
+		BombBaseMaxHp.AddOrUpdate(bomb, new StrongBox<int>(Math.Max(1, bomb.MaxHp)));
 	}
 
 	public override Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature, CardModel? source, bool wasRemovalPrevented, float deathAnimLength)
