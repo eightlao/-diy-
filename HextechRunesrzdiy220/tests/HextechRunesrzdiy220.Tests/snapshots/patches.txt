@@ -2,7 +2,7 @@ enemy-hex.eternal-curses.keyword | postfix 400 | MegaCrit.Sts2.Core.Models.CardM
 enemy-hex.gold-riches.reduced-gold | prefix 400 | MegaCrit.Sts2.Core.Commands.PlayerCmd.GainGold(Decimal, Player, Boolean)
 enemy-hex.rare-treasure.empty-chest | postfix 400 | MegaCrit.Sts2.Core.Hooks.Hook.ShouldGenerateTreasure(IRunState, Player)
 enemy-hex.rzdiy-044.forge-price | postfix 400 | MegaCrit.Sts2.Core.Hooks.Hook.ModifyMerchantPrice(IRunState, Player, MerchantEntry, Decimal)
-enemy-hex.rzdiy-095.removal-hp-loss | postfix 400 | MegaCrit.Sts2.Core.Hooks.Hook.BeforeCardRemoved(IRunState, CardModel)
+enemy-hex.rzdiy-095.removal-hp-loss | postfix 400 | MegaCrit.Sts2.Core.Commands.CardPileCmd.RemoveFromDeck(IReadOnlyList`1, Boolean)
 enemy-hex.rzdiy-125.return-exhausted | postfix 400 | MegaCrit.Sts2.Core.Hooks.Hook.AfterCardExhausted(ICombatState, PlayerChoiceContext, CardModel, Boolean)
 enemy-hex.rzdiy-166.description-scramble | postfix 400 | MegaCrit.Sts2.Core.Models.CardModel.GetDescriptionForPile(PileType, Creature)
 enemy-hex.rzdiy-166.title-scramble | postfix 400 | MegaCrit.Sts2.Core.Models.CardModel.get_Title()
