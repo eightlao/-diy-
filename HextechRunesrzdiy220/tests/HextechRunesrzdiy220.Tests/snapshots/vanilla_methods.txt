@@ -1,3 +1,4 @@
+HextechRunes.MonsterHexCatalog.GetEnemyHexHoverTips(MonsterHexKind) 77bdf27d245bdf5875aa9043eb8a14275c5b6668
 MegaCrit.Sts2.Core.Commands.ArrowCmd+<TryShootArrow>d__9.MoveNext() 71a5244eac95cc206bbc57a18491581f2c91c29b
 MegaCrit.Sts2.Core.Commands.ArrowCmd.TryShootArrow(Player, PlayerChoiceContext, CardModel) 0cc600a6c84cbd03ab75819acd274e0bb82fff68
 MegaCrit.Sts2.Core.Commands.PotionCmd+<Discard>d__2.MoveNext() 191bfd864089a1b8c31842461990087d1b7463be

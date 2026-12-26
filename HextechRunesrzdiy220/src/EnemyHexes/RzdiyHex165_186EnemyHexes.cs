@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+﻿using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Godot;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
@@ -250,10 +250,12 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 	}
 }
 
-/// <summary>敌方「图像损坏」：卡牌名称与描述的文字被打乱（卡面受资源管线限制，本轮只做文字）。</summary>
+/// <summary>敌方「图像损坏」：卡牌名称、效果描述与卡面全部变成毫无可读性的乱码。</summary>
 internal static class RzdiyHex166ImageCorruption
 {
-	private static readonly Regex BbCode = new(@"\[[^\]]*\]", RegexOptions.Compiled);
+	private const string Glyphs = "!@#$%^&*()-_=+;:',.<>?/~abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+	private static readonly Dictionary<string, Texture2D> NoiseCache = new();
 
 	private static bool IsActive(CardModel card)
 	{
@@ -269,7 +271,7 @@ internal static class RzdiyHex166ImageCorruption
 		{
 			if (IsActive(__instance) && !string.IsNullOrEmpty(__result))
 			{
-				__result = Scramble(__result, __instance.Id.Entry + "#title");
+				__result = Gibberish(__instance.Id.Entry + "#title", 4, 10);
 			}
 		}
 	}
@@ -283,27 +285,101 @@ internal static class RzdiyHex166ImageCorruption
 		{
 			if (IsActive(__instance) && !string.IsNullOrEmpty(__result))
 			{
-				__result = Scramble(BbCode.Replace(__result, string.Empty), __instance.Id.Entry + "#desc");
+				__result = Gibberish(__instance.Id.Entry + "#desc", 24, 64);
 			}
 		}
 	}
 
-	private static string Scramble(string text, string key)
+	[HarmonyPatch(typeof(CardModel), nameof(CardModel.GetDescriptionForUpgradePreview))]
+	[PackPatch("enemy-hex.rzdiy-166.description-upgrade-preview", "敌方海克斯：图像损坏")]
+	private static class UpgradePreviewScramblePatch
 	{
-		char[] chars = text.ToCharArray();
+		[HarmonyPostfix]
+		private static void Postfix(CardModel __instance, ref string __result)
+		{
+			if (IsActive(__instance) && !string.IsNullOrEmpty(__result))
+			{
+				__result = Gibberish(__instance.Id.Entry + "#desc-upgrade", 24, 64);
+			}
+		}
+	}
+
+	[HarmonyPatch(typeof(CardModel), nameof(CardModel.Portrait), MethodType.Getter)]
+	[PackPatch("enemy-hex.rzdiy-166.portrait-noise", "敌方海克斯：图像损坏")]
+	private static class PortraitNoisePatch
+	{
+		[HarmonyPostfix]
+		private static void Postfix(CardModel __instance, ref Texture2D __result)
+		{
+			if (IsActive(__instance))
+			{
+				__result = NoiseTexture(__instance.Id.Entry + "#portrait", 96, 96);
+			}
+		}
+	}
+
+	[HarmonyPatch(typeof(CardModel), nameof(CardModel.BigPortrait), MethodType.Getter)]
+	[PackPatch("enemy-hex.rzdiy-166.big-portrait-noise", "敌方海克斯：图像损坏")]
+	private static class BigPortraitNoisePatch
+	{
+		[HarmonyPostfix]
+		private static void Postfix(CardModel __instance, ref Texture2D __result)
+		{
+			if (IsActive(__instance))
+			{
+				__result = NoiseTexture(__instance.Id.Entry + "#big-portrait", 256, 256);
+			}
+		}
+	}
+
+	// 完全重新生成的乱码：字符集与原文字无关，不用原字打乱，不保留任何可读片段。
+	private static string Gibberish(string key, int minLength, int maxLength)
+	{
+		var rng = new Random(Seed(key));
+		int length = rng.Next(minLength, maxLength + 1);
+		char[] chars = new char[length];
+		for (int i = 0; i < length; i++)
+		{
+			chars[i] = Glyphs[rng.Next(Glyphs.Length)];
+		}
+
+		return new string(chars);
+	}
+
+	// 卡面：程序化随机色块噪声纹理，完全不可识别。
+	private static Texture2D NoiseTexture(string key, int width, int height)
+	{
+		if (NoiseCache.TryGetValue(key, out Texture2D? cached))
+		{
+			return cached;
+		}
+
+		var rng = new Random(Seed(key));
+		Image image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
+		for (int y = 0; y < height; y++)
+		{
+			for (int x = 0; x < width; x++)
+			{
+				byte r = (byte)rng.Next(256);
+				byte g = (byte)rng.Next(256);
+				byte b = (byte)rng.Next(256);
+				image.SetPixel(x, y, new Color(r / 255f, g / 255f, b / 255f, 1f));
+			}
+		}
+
+		Texture2D texture = ImageTexture.CreateFromImage(image);
+		NoiseCache[key] = texture;
+		return texture;
+	}
+
+	private static int Seed(string key)
+	{
 		int seed = 17;
 		foreach (char c in key)
 		{
 			seed = unchecked(seed * 31 + c);
 		}
 
-		var rng = new Random(seed);
-		for (int i = chars.Length - 1; i > 0; i--)
-		{
-			int j = rng.Next(i + 1);
-			(chars[i], chars[j]) = (chars[j], chars[i]);
-		}
-
-		return new string(chars);
+		return seed;
 	}
 }

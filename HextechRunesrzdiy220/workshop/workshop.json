@@ -1,7 +1,7 @@
 {
   "title": "海克斯大乱斗：弱智diy拓展包",
   "visibility": "public",
-  "changeNote": "0.1.1 更新日志：\n- 兼容性：敌方「安东尼的怨恨」的扣血改为在牌组移除完成之后结算，不再在「固态时间」移除能力牌的途中提前扣血/打断流程；数值与触发条件不变（每移除 1 张牌失去 4/8/12 点生命）。",
+  "changeNote": "0.1.2 更新日志：\n- 图像损坏：卡牌描述/卡名改为完全乱码（随机重生成），卡面改为随机噪声图（不可识别），升级预览同样乱码。\n- 修复：悬浮敌方海克斯效果时说明不显示（EnemyHexPower 缺 loc 导致 GetEnemyHexHoverTips 抛 LocException；改为前缀直接拼主描述，不走能力提示）。",
   "tags": [
     "Gameplay",
     "Modifiers",

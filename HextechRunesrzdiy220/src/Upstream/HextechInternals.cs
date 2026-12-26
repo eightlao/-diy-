@@ -100,6 +100,12 @@ internal static class HextechInternals
 
 	internal static MethodInfo? GetEnemyHexHoverTips { get; } = FindMethodByArity(MonsterHexCatalog, "GetEnemyHexHoverTips", 1);
 
+	/// <summary>敌方海克斯的展示遗物（标题/图标）；悬浮提示只取主描述时用。</summary>
+	internal static MethodInfo? GetEnemyHexIconRelic { get; } = FindMethodByArity(MonsterHexCatalog, "GetIconRelicForMonsterHex", 1);
+
+	/// <summary>敌方海克斯的 enemyDescription 成品文本（已做玩家数缩放与变量替换）。</summary>
+	internal static MethodInfo? GetEnemyHexDescriptionFormatted { get; } = FindMethodByArity(MonsterHexCatalog, "GetEnemyHexDescriptionFormatted", 1);
+
 	internal static MethodInfo? GetMonsterHexRarity { get; } = FindMethodByArity(MonsterHexCatalog, "GetMonsterHexRarity", 1);
 
 	/// <summary>敌方海克斯编号到展示遗物类型的对应，含内置与外部登记。</summary>

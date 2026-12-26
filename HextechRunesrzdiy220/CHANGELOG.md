@@ -1,5 +1,21 @@
 # 更新日志
 
+## 0.1.2
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【图像损坏】
+- 卡牌效果描述文本与卡牌名称改为「完全乱码」（由随机字符重新生成，不再只是把原文打乱）。
+- 卡面（Portrait / BigPortrait）改为程序化随机噪声图，完全不可识别。
+- 升级预览描述同样变成乱码。
+
+【修复】
+- 修复悬浮敌方海克斯效果时说明不显示的问题：原版 GetEnemyHexHoverTips 会先把该海克斯的能力也做成 HoverTip（FromPower → GetDumbHoverTip）；本包的 EnemyHexPower 只是效果载体、powers 表没有它的 title/description，抛出的 LocException 发生在原先的后缀裁剪之前，整个悬浮提示直接失败。改为前缀直接拼出主描述（标题 + enemyDescription + 图标），不再构建能力提示；本体海克斯仍走原版。
+- 同时消除为本包不存在的 res://HextechRunesrzdiy220/images/relics/rzdiyHexNNNEnemyRune.png 打 Texture load miss 告警的路径（直接用展示遗物自身的图标）。
+
+【注意】
+联机请所有玩家使用相同版本。
+
 ## 0.1.1
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
