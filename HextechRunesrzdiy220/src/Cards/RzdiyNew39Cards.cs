@@ -46,7 +46,7 @@ public sealed class RzdiyAcupointCard : HextechOwnerPoolTokenCard
 	}
 }
 
-/// <summary>「幽灵铠甲」：获得格挡，虚无。</summary>
+/// <summary>「亡者行军」（原 幽灵铠甲）：获得格挡，虚无。</summary>
 public sealed class RzdiyGhostlyArmorCard : HextechOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_ghostlyArmor_art.png";

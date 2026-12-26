@@ -59,7 +59,7 @@
   "RZDIY_092_NEGATIVE_COST.description": "若这张牌的耗能为负数，打出后获得[blue]{Amount}[/blue]点[gold]能量[/gold]。",
   "RZDIY_ACUPOINT_CARD.title": "点穴",
   "RZDIY_ACUPOINT_CARD.description": "给予一名敌人{RzdiyMarkPower:diff()}层[gold]印记[/gold]。所有带有[gold]印记[/gold]的敌人失去等同于其[gold]印记[/gold]层数的生命。",
-  "RZDIY_GHOSTLY_ARMOR_CARD.title": "幽灵铠甲",
+  "RZDIY_GHOSTLY_ARMOR_CARD.title": "亡者行军",
   "RZDIY_GHOSTLY_ARMOR_CARD.description": "获得{Block:diff()}点[gold]格挡[/gold]。",
   "RZDIY_RECURSION_CARD.title": "递归",
   "RZDIY_RECURSION_CARD.description": "激发你的下一个充能球。生成刚刚被激发的充能球。",

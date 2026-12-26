@@ -159,10 +159,18 @@ public sealed class RzdiyHex155Rune : PackHexRune
 	}
 }
 
-/// <summary>「幽灵铠甲」（通用，银）：将你的所有防御变化为幽灵铠甲。</summary>
+/// <summary>「亡者行军」（通用，银）：将你的所有防御变化为亡者行军（原 幽灵铠甲）。</summary>
 public sealed class RzdiyHex156Rune : PackHexRune
 {
 	public override bool HasUponPickupEffect => true;
+
+	// 牌组里没有可变的防御 → 海克斯不出现（同 071 的「无打击不出现」口径）。
+	protected override bool IsSelectable(Player player) => player.Deck.Cards.Any(IsTransformableDefend);
+
+	private static bool IsTransformableDefend(CardModel card)
+	{
+		return card.IsTransformable && (card.Tags.Contains(CardTag.Defend) || card.Id.Entry.StartsWith("DEFEND_", StringComparison.Ordinal));
+	}
 
 	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
 	[
@@ -171,9 +179,7 @@ public sealed class RzdiyHex156Rune : PackHexRune
 
 	public override async Task AfterObtained()
 	{
-		List<CardModel> defends = Owner.Deck.Cards
-			.Where(card => card.IsTransformable && (card.Tags.Contains(CardTag.Defend) || card.Id.Entry.StartsWith("DEFEND_", StringComparison.Ordinal)))
-			.ToList();
+		List<CardModel> defends = Owner.Deck.Cards.Where(IsTransformableDefend).ToList();
 		if (defends.Count == 0)
 		{
 			return;

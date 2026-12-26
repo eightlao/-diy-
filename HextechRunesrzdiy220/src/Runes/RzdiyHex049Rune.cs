@@ -13,7 +13,12 @@ public sealed class RzdiyHex049Rune : PackHexRune
 
 	public override bool HasUponPickupEffect => true;
 
-	protected override bool IsSelectable(Player player) => player.RunState.CurrentActIndex == 0;
+	// 第一幕才出现；且牌组里没有任何可变的打击/防御 → 不出现（同 071 的「无打击不出现」口径）。
+	protected override bool IsSelectable(Player player)
+	{
+		return player.RunState.CurrentActIndex == 0
+			&& player.Deck.Cards.Any(static card => card.IsTransformable && (IsStrike(card) || IsDefend(card)));
+	}
 
 	public override async Task AfterObtained()
 	{

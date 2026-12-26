@@ -9,10 +9,18 @@ public sealed class RzdiyHex013Rune : PackHexRune
 
 	public override bool HasUponPickupEffect => true;
 
+	// 牌组里没有可变的打击 → 不出现。
+	protected override bool IsSelectable(Player player) => player.Deck.Cards.Any(IsTransformableStrike);
+
+	private static bool IsTransformableStrike(CardModel card)
+	{
+		return card.IsTransformable && card.IsBasicStrikeOrDefend && card.Type == CardType.Attack;
+	}
+
 	public override async Task AfterObtained()
 	{
 		List<CardTransformation> transformations = Owner.Deck.Cards
-			.Where(static card => card.IsTransformable && card.IsBasicStrikeOrDefend && card.Type == CardType.Attack)
+			.Where(IsTransformableStrike)
 			.Select(card => CardTransformUpgradeHelper.CreateFixedReplacementTransformation(card, Owner.RunState.CreateCard<Scrape>(Owner)))
 			.ToList();
 		if (transformations.Count == 0)

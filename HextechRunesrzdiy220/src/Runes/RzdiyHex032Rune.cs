@@ -6,7 +6,12 @@ namespace HextechRunesrzdiy220;
 /// <summary>「淬白」（通用，第一幕出现）：牌组里的基础打击和基础防御升级后从牌组中移除。</summary>
 public sealed class RzdiyHex032Rune : PackHexRune
 {
-	protected override bool IsSelectable(Player player) => player.RunState.CurrentActIndex == 0;
+	// 第一幕出现；牌组里没有基础打击/防御（淬白无从生效）→ 不出现。
+	protected override bool IsSelectable(Player player)
+	{
+		return player.RunState.CurrentActIndex == 0
+			&& player.Deck.Cards.Any(static card => card.IsBasicStrikeOrDefend);
+	}
 
 	// 只删“基础打防”（初始的打击/防御）：IsBasicStrikeOrDefend = Rarity.Basic + Strike/Defend tag。
 	// 不要用 CardTag.Strike 全量匹配，那会把「适应打击」「完美打击」等非基础牌也删掉。

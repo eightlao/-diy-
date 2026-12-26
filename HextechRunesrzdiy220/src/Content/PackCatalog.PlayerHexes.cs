@@ -183,7 +183,7 @@ internal static partial class PackCatalog
 		Hex<RzdiyHex153Rune>(Gold, pool: Ironclad), // 屹然不动
 		Hex<RzdiyHex154Rune>(Gold), // 升级：彼岸咆哮
 		Hex<RzdiyHex155Rune>(Gold), // 升级：轰击
-		Hex<RzdiyHex156Rune>(Silver), // 幽灵铠甲
+		Hex<RzdiyHex156Rune>(Silver), // 亡者行军
 		Hex<RzdiyHex157Rune>(Gold, pool: Silent), // 预备毒药
 		Hex<RzdiyHex158Rune>(Gold, pool: Necrobinder), // 不朽
 		Hex<RzdiyHex159Rune>(Prismatic, pool: Defect), // 高效电容

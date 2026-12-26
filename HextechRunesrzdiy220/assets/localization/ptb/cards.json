@@ -59,7 +59,7 @@
   "RZDIY_092_NEGATIVE_COST.description": "Se esta carta tiver custo negativo, receba [blue]{Amount}[/blue] de [gold]Energia[/gold] depois de jogá-la.",
   "RZDIY_ACUPOINT_CARD.title": "Acupoint",
   "RZDIY_ACUPOINT_CARD.description": "Apply {RzdiyMarkPower:diff()} [gold]Mark[/gold] to an enemy. ALL enemies with [gold]Mark[/gold] lose HP equal to their [gold]Mark[/gold].",
-  "RZDIY_GHOSTLY_ARMOR_CARD.title": "Ghostly Armor",
+  "RZDIY_GHOSTLY_ARMOR_CARD.title": "March of the Dead",
   "RZDIY_GHOSTLY_ARMOR_CARD.description": "Gain {Block:diff()} [gold]Block[/gold].",
   "RZDIY_RECURSION_CARD.title": "Recursion",
   "RZDIY_RECURSION_CARD.description": "Evoke your next Orb. Channel the Orb that was just Evoked.",
