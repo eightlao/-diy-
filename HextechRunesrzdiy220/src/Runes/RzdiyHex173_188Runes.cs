@@ -403,7 +403,7 @@ public sealed class RzdiyHex184Rune : PackHexRune
 	}
 }
 
-/// <summary>「同生共死」（联机，彩）：回合开始时，若仍有玩家存活，将所有死亡的玩家以生命上限 25% 的生命复活。</summary>
+/// <summary>「同生共死」（联机，彩）：回合开始时，若仍有玩家存活，将所有死亡的玩家以生命上限 50% 的生命复活。</summary>
 public sealed class RzdiyHex187Rune : PackHexRune, IMultiplayerOnlyHex
 {
 	public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
@@ -419,7 +419,7 @@ public sealed class RzdiyHex187Rune : PackHexRune, IMultiplayerOnlyHex
 			try
 			{
 				Flash([dead.Creature]);
-				await CreatureCmd.Heal(dead.Creature, Math.Max(1m, Math.Ceiling(dead.Creature.MaxHp * 0.25m)));
+				await CreatureCmd.Heal(dead.Creature, Math.Max(1m, Math.Ceiling(dead.Creature.MaxHp * 0.5m)));
 				RestoreCombatCardsIfEmpty(dead);
 			}
 			catch (Exception ex)
@@ -460,7 +460,7 @@ public sealed class RzdiyHex187Rune : PackHexRune, IMultiplayerOnlyHex
 		{
 			try
 			{
-				await CreatureCmd.Heal(dead.Creature, Math.Max(1m, Math.Ceiling(dead.Creature.MaxHp * 0.25m)));
+				await CreatureCmd.Heal(dead.Creature, Math.Max(1m, Math.Ceiling(dead.Creature.MaxHp * 0.5m)));
 				RestoreCombatCardsIfEmpty(dead);
 			}
 			catch (Exception ex)

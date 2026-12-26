@@ -22,5 +22,5 @@
   "RZDIY_STUDY_POWER.title": "Study",
   "RZDIY_STUDY_POWER.description": "At the end of your turn, add an [gold]Insight[/gold] to your [gold]draw pile[/gold].",
   "RZDIY_HEX186_ENEMY_POWER.title": "Lien de vie",
-  "RZDIY_HEX186_ENEMY_POWER.description": "S'il reste d'autres ennemis en vie, revient à la vie après [blue]2[/blue] tours avec [blue]25[/blue] PV."
+  "RZDIY_HEX186_ENEMY_POWER.description": "S'il reste d'autres ennemis en vie, revient à la vie après [blue]2[/blue] tours avec [blue]50%[/blue] de ses PV max."
 }

@@ -3,6 +3,8 @@ MegaCrit.Sts2.Core.Commands.ArrowCmd+<TryShootArrow>d__9.MoveNext() 71a5244eac95
 MegaCrit.Sts2.Core.Commands.ArrowCmd.TryShootArrow(Player, PlayerChoiceContext, CardModel) 0cc600a6c84cbd03ab75819acd274e0bb82fff68
 MegaCrit.Sts2.Core.Commands.PotionCmd+<Discard>d__2.MoveNext() 191bfd864089a1b8c31842461990087d1b7463be
 MegaCrit.Sts2.Core.Commands.PotionCmd.Discard(PotionModel) 88eefd14cff5a0ace7c1cc1e37f7cf6181e33cb2
+MegaCrit.Sts2.Core.Commands.PowerCmd+<Apply>d__2.MoveNext() 0769512b97697373cf130c07da8745ea41e960d4
+MegaCrit.Sts2.Core.Commands.PowerCmd.Apply(PlayerChoiceContext, PowerModel, Creature, Decimal, Creature, CardModel, Boolean) 2d2461572b2fb01250f2e60910068c9643eb3432
 MegaCrit.Sts2.Core.Entities.Merchant.MerchantEntry+<OnTryPurchaseUnsynchronized>d__29.MoveNext() 45a259d8e5be36ea3ae67e62a107d8145a346d0f
 MegaCrit.Sts2.Core.Entities.Merchant.MerchantEntry.OnTryPurchaseUnsynchronized(MerchantInventory, Boolean) 2d40343d42cddeba3db8bedca414f8c45b51d3de
 MegaCrit.Sts2.Core.Entities.Merchant.MerchantInventory.GetDefaultRelicEntries(Player) ecfbecec301b631b13b7aee45e0915d6ebe8e383

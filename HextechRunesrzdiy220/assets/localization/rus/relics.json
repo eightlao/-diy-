@@ -647,7 +647,7 @@
   "RZDIY_HEX186_ENEMY_RUNE.flavor": "One thread through every chest: whoever falls, everyone feels it.",
   "rzdiyHex186EnemyRune.enemyDescription": "All enemies gain [gold]Жизненная связь[/gold].",
   "RZDIY_HEX187_RUNE.title": "Shared Fate",
-  "RZDIY_HEX187_RUNE.description": "At the start of each turn, if any player is still alive, revive all dead players with [blue]25%[/blue] of their max HP.",
+  "RZDIY_HEX187_RUNE.description": "At the start of each turn, if any player is still alive, revive all dead players with [blue]50%[/blue] of their max HP.",
   "RZDIY_HEX187_RUNE.flavor": "As long as someone stands, no one is truly down.",
   "RZDIY_HEX188_RUNE.title": "Five War Gods",
   "RZDIY_HEX188_RUNE.description": "At the start of combat, gain one random effect from [gold]Brutality[/gold], [gold]Aggression[/gold], [gold]Study[/gold], [gold]Tools of the Trade[/gold], [gold]Machine Learning[/gold], [gold]Call of the Void[/gold], and [gold]Ennui[/gold]; repeat [blue]5[/blue] more times.",

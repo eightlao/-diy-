@@ -13,6 +13,7 @@ enemy-hex.rzdiy-166.soften-playable-glow | postfix 400 | MegaCrit.Sts2.Core.Node
 enemy-hex.rzdiy-166.title-scramble | postfix 400 | MegaCrit.Sts2.Core.Models.CardModel.get_Title()
 enemy-hex.rzdiy-168.no-skip-reward | postfix 400 | MegaCrit.Sts2.Core.Hooks.Hook.ModifyCardRewardAlternatives(IRunState, Player, CardReward, List`1)
 enemy-hex.rzdiy-169.room-type-icon | postfix 400 | MegaCrit.Sts2.Core.Nodes.Screens.Map.NNormalMapPoint.UpdateIcon()
+enemy-hex.rzdiy-186.negative-settlement-clamp | prefix 400 | MegaCrit.Sts2.Core.Commands.PowerCmd.Apply(PlayerChoiceContext, PowerModel, Creature, Decimal, Creature, CardModel, Boolean)
 map.enemy-rapid-hunt.elite-layer | postfix 400 | MegaCrit.Sts2.Core.Hooks.Hook.ModifyGeneratedMap(IRunState, ActMap, Int32)
 map.last-row-travel | postfix 400 | MegaCrit.Sts2.Core.Nodes.Screens.Map.NMapScreen.RecalculateTravelability()
 map.revisit | prefix 200 | MegaCrit.Sts2.Core.Runs.RunState.AddVisitedMapCoord(MapCoord)

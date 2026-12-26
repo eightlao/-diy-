@@ -265,7 +265,7 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 			if (!ScheduleRevive())
 			{
 				Link.IsReviving = false;
-				await CreatureCmd.Heal(Owner, 25m);
+				await CreatureCmd.Heal(Owner, Math.Max(1m, Math.Ceiling(Owner.MaxHp * 0.5m)));
 			}
 		}
 		catch (Exception ex)
@@ -331,13 +331,13 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 		// 关键：复活期间必须保持 IsReviving=true。
 		// 否则此刻所有敌人都是死的、ShouldStopCombatFromEnding 变 false → CombatManager.IsEnding 变 true，
 		// CreatureCmd.Heal 开头的「IsEnding 时敌人不能回血」守卫会直接 return —— 复活失败并把回合流卡死。
-		// 2 回合后以 25 点生命复活（与千足虫的接续一致）。
+		// 2 回合后以生命上限 50% 的生命复活。
 		// 大多数怪物没有原版「Revive」动画触发（只有千足虫之类有）：临时补一个 → 走原版 StartReviveAnim 的 Revive 分支，
 		// 让复活后的待机动画回来（否则一直停在死亡动画）。
 		HextechInternals.EnsureCreatureReviveAnimation(Owner);
 		try
 		{
-			await CreatureCmd.Heal(Owner, 25m);
+			await CreatureCmd.Heal(Owner, Math.Max(1m, Math.Ceiling(Owner.MaxHp * 0.5m)));
 		}
 		finally
 		{
@@ -350,6 +350,8 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 			PackLog.Warn("RzdiyHex186", $"life link amount was {Amount} after revive; normalizing to 1.");
 			SetAmount(1, silent: true);
 		}
+
+		await RemoveInvalidNegativePowersAsync();
 	}
 
 	public override bool ShouldCreatureBeRemovedFromCombatAfterDeath(Creature creature)
@@ -377,6 +379,39 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 	public override bool ShouldOwnerDeathTriggerFatal()
 	{
 		return !HasOtherAliveEnemy();
+	}
+
+	// 复活后兜底：把不允許负数的负层数能力清掉（正常不会发生；防止旧存档/外部兼容层留下负数 buff）。
+	private async Task RemoveInvalidNegativePowersAsync()
+	{
+		foreach (PowerModel power in Owner.Powers.Where(static p => p.Amount < 0 && !p.AllowNegative).ToList())
+		{
+			PackLog.Warn("RzdiyHex186", $"removing invalid negative power {power.Id} ({power.Amount}) after revive.");
+			await PowerCmd.Remove(power);
+		}
+	}
+
+	// 同生共死复活后的「临时 buff 结算」兼容：
+	// 例：蟾蜍蝌蚪 SPIKEN 给自身 +2 荆棘；死亡时荆棘随死亡清理被移除；复活后它仍会做 SPIKE_SPIT（结算：荆棘 −2）。
+	// 原版 PowerCmd.Apply 在「目标没有同类实例 + 负数」时直接新建负层数能力（不走 ShouldRemoveDueToAmount）→ 负层数 buff。
+	// 对不允许负数（AllowNegative=false）且目标身上没有同类实例的负数应用，视为结算到 0：跳过本次应用。
+	[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Commands.PowerCmd), nameof(MegaCrit.Sts2.Core.Commands.PowerCmd.Apply),
+		typeof(PlayerChoiceContext), typeof(PowerModel), typeof(Creature), typeof(decimal), typeof(Creature), typeof(CardModel), typeof(bool))]
+	[PackPatch("enemy-hex.rzdiy-186.negative-settlement-clamp", "同生共死：复活后临时 buff 结算不再产生负层数能力")]
+	private static class NegativeSettlementClampPatch
+	{
+		[HarmonyPrefix]
+		private static bool Prefix(PowerModel power, Creature target, decimal amount, ref Task __result)
+		{
+			if (amount >= 0m || power.AllowNegative || target.GetPower(power.Id) != null)
+			{
+				return true;
+			}
+
+			PackLog.Warn("RzdiyHex186", $"blocked negative power amount: {power.Id} {amount} (no existing instance) — treated as 0.");
+			__result = Task.CompletedTask;
+			return false;
+		}
 	}
 }
 

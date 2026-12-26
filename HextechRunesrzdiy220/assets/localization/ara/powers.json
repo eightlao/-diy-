@@ -22,5 +22,5 @@
   "RZDIY_STUDY_POWER.title": "Study",
   "RZDIY_STUDY_POWER.description": "At the end of your turn, add an [gold]Insight[/gold] to your [gold]draw pile[/gold].",
   "RZDIY_HEX186_ENEMY_POWER.title": "رابطة الحياة",
-  "RZDIY_HEX186_ENEMY_POWER.description": "إذا كان هناك أعداء آخرون على قيد الحياة، تنبعث بعد [blue]2[/blue] دورين بـ [blue]25[/blue] صحة."
+  "RZDIY_HEX186_ENEMY_POWER.description": "إذا كان هناك أعداء آخرون على قيد الحياة، تنبعث بعد [blue]2[/blue] دورين بـ [blue]50%[/blue] من الصحة القصوى."
 }
