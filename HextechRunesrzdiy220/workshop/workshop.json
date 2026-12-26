@@ -1,7 +1,7 @@
 {
   "title": "海克斯大乱斗：弱智diy拓展包",
   "visibility": "public",
-  "changeNote": "0.1.5 更新日志：\n- 图像损坏：修压缩纹理导致普通卡面黑块（先 Decompress）；可打出青色高光调暗。\n- 敌方同生共死：修敌人全死时复活被 IsEnding 守卫拦下导致卡死；加复活意图 + 生命链接 buff 图标/文案。\n- 我方同生共死：复活后恢复战斗牌；持有者死亡时仍可触发；单次复活加容错。",
+  "changeNote": "0.1.6 更新日志：\n- 修复敌方「次品淘汰」打出未升级牌后卡牌卡在半空：改走原版 ModifyCardPlayResultLocation（结果堆=Exhaust），用正常消耗动画，不再在 AfterCardPlayed 里 skipVisuals 提前 Exhaust。",
   "tags": [
     "Gameplay",
     "Modifiers",

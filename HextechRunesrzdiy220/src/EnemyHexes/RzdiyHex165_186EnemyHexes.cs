@@ -162,19 +162,21 @@ public sealed class RzdiyHex171EnemyRune : EnemyHexDisplayRelic
 
 public sealed class RzdiyHex171EnemyPower : EnemyHexPower
 {
-	public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+	// 打出未升级的牌 → 打出后的「结果堆」改成消耗堆：走原版 CardCmd.Exhaust(带正常动画) 的路径。
+	// 旧写法是在 AfterCardPlayed 里额外 CardCmd.Exhaust(skipVisuals:true)：那时牌还在 Play 堆、
+	// 原版随后又因为牌已不在 Play 堆而跳过送牌动画 → 卡牌节点停在半空（卡出在空中）。
+	public override CardLocation ModifyCardPlayResultLocation(CardModel card, bool isAutoPlay, ResourceInfo resources, CardLocation cardLocation)
 	{
-		CardModel card = cardPlay.Card;
 		if (CombatManager.Instance.IsOverOrEnding
 			|| card.IsUpgraded
 			|| card.Type is CardType.Status or CardType.Curse
-			|| cardPlay.ResultPile == PileType.Exhaust
+			|| cardLocation.pileType == PileType.Exhaust
 			|| card.Keywords.Contains(CardKeyword.Exhaust))
 		{
-			return;
+			return cardLocation;
 		}
 
-		await CardCmd.Exhaust(choiceContext, card, causedByEthereal: false, skipVisuals: true);
+		return new CardLocation(cardLocation.player, PileType.Exhaust, cardLocation.position);
 	}
 }
 
