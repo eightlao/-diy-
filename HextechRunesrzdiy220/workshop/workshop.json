@@ -1,7 +1,7 @@
 {
   "title": "海克斯大乱斗：弱智diy拓展包",
   "visibility": "public",
-  "changeNote": "0.1.12 更新日志：\n- 8 张新卡换成对应 StS1 卡图（璠祭→Immolate、幻影杀手→Phantasmal Killer、点穴→Pressure Points 等）。\n- 盲人按摩/幽灵铠甲/递归 补悬停卡图预览；修 166 IsActive 规范模型异常。",
+  "changeNote": "0.1.13 更新日志：\n- 修复裂变/递归/搜寻/幽灵铠甲 的「消耗」「虚无」关键词重复两条：删掉描述里重复的关键词句（关键词本身仍生效）。",
   "tags": [
     "Gameplay",
     "Modifiers",
