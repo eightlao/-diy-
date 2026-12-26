@@ -1,7 +1,7 @@
 {
   "title": "海克斯大乱斗：弱智diy拓展包",
   "visibility": "public",
-  "changeNote": "0.1.2 更新日志：\n- 图像损坏：卡牌描述/卡名改为完全乱码（随机重生成），卡面改为随机噪声图（不可识别），升级预览同样乱码。\n- 修复：悬浮敌方海克斯效果时说明不显示（EnemyHexPower 缺 loc 导致 GetEnemyHexHoverTips 抛 LocException；改为前缀直接拼主描述，不走能力提示）。",
+  "changeNote": "0.1.3 更新日志：\n- 图像损坏描述按 E 列原文回改：卡牌变得模糊不清（括号内机制说明不显示），11 语同步。\n- 166 生效判定补 RunManager 回退：选卡界面/图鉴等 Owner 为空的查看场景同样乱码。",
   "tags": [
     "Gameplay",
     "Modifiers",

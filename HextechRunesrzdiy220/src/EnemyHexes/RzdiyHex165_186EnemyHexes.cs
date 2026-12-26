@@ -259,7 +259,13 @@ internal static class RzdiyHex166ImageCorruption
 
 	private static bool IsActive(CardModel card)
 	{
-		return card.Owner?.RunState is { } runState && EnemyHexState.IsActive<RzdiyHex166EnemyRune>(runState);
+		// 选卡界面/图鉴等处的卡牌可能还没有 Owner：回退到当前这一局的 RunState，仍按 166 是否生效判定。
+		if (card.Owner?.RunState is { } runState)
+		{
+			return EnemyHexState.IsActive<RzdiyHex166EnemyRune>(runState);
+		}
+
+		return RunManager.Instance.DebugOnlyGetState() is RunState currentRun && EnemyHexState.IsActive<RzdiyHex166EnemyRune>(currentRun);
 	}
 
 	[HarmonyPatch(typeof(CardModel), nameof(CardModel.Title), MethodType.Getter)]
