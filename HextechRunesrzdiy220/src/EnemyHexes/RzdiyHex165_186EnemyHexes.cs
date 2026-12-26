@@ -426,13 +426,13 @@ internal static class RzdiyHex166ImageCorruption
 
 	private static bool IsActive(CardModel card)
 	{
-		// 选卡界面/图鉴等处的卡牌可能还没有 Owner：回退到当前这一局的 RunState，仍按 166 是否生效判定。
-		if (card.Owner?.RunState is { } runState)
+		// 规范模型读 Owner 会抛 CanonicalModelException（日志里 NMapPointHistoryHoverTip 就因此整个提示不显示）：先判 IsCanonical。
+		if (!card.IsCanonical && card.Owner?.RunState is { } runState)
 		{
 			return EnemyHexState.IsActive<RzdiyHex166EnemyRune>(runState);
 		}
 
-		return RunManager.Instance.DebugOnlyGetState() is RunState currentRun && EnemyHexState.IsActive<RzdiyHex166EnemyRune>(currentRun);
+		return RunManager.Instance?.DebugOnlyGetState() is RunState currentRun && EnemyHexState.IsActive<RzdiyHex166EnemyRune>(currentRun);
 	}
 
 	[HarmonyPatch(typeof(CardModel), nameof(CardModel.Title), MethodType.Getter)]

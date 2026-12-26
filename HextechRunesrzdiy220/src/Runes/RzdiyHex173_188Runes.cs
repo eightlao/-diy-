@@ -315,6 +315,11 @@ public sealed class RzdiyHex180Rune : PackHexRune
 {
 	private bool _triggeredThisTurn;
 
+	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+	[
+		HoverTipFactory.FromCard<RzdiyRecursionCard>()
+	];
+
 	public override async Task AfterOrbChanneled(PlayerChoiceContext choiceContext, Player player, OrbModel orb)
 	{
 		if (player != Owner || Owner.Creature.IsDead || Owner.PlayerCombatState is not { OrbQueue: { } queue })

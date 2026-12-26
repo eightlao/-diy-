@@ -1,7 +1,7 @@
 {
   "title": "海克斯大乱斗：弱智diy拓展包",
   "visibility": "public",
-  "changeNote": "0.1.11 更新日志：\n- 同生共死改为以生命上限 50% 复活（敌我，文本同步）。\n- 修复同生共死复活后「临时 buff 结算」导致负层数 buff（如蟾蜍蝌蚪荆棘 −2）：负数应用视为结算到 0。",
+  "changeNote": "0.1.12 更新日志：\n- 8 张新卡换成对应 StS1 卡图（璠祭→Immolate、幻影杀手→Phantasmal Killer、点穴→Pressure Points 等）。\n- 盲人按摩/幽灵铠甲/递归 补悬停卡图预览；修 166 IsActive 规范模型异常。",
   "tags": [
     "Gameplay",
     "Modifiers",

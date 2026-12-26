@@ -22,7 +22,7 @@ internal static class PowerIconPatches
 		[typeof(RzdiyDivinityPower)] = DivinityIconPath,
 		[typeof(RzdiyHex129Power)] = PackAssets.CardImages + "sts1_heatsinks_art.png",
 		[typeof(RzdiyHex135Power)] = PackAssets.PowerImages + "rzdiyFastingPower.png",
-		[typeof(RzdiyPhantomKillerPower)] = PackAssets.CardImages + "sts1_exhume_art.png",
+		[typeof(RzdiyPhantomKillerPower)] = PackAssets.CardImages + "sts1_phantasmalKiller_art.png",
 		[typeof(RzdiyBrutalityPower)] = PackAssets.CardImages + "deathReaperCard.png",
 		[typeof(RzdiyStudyPower)] = PackAssets.CardImages + "sts1_lessonLearned_art.png",
 		[typeof(RzdiyHex186EnemyPower)] = PackAssets.PowerImages + "rzdiyHex186LifeLinkPower.png",

@@ -6,7 +6,7 @@ namespace HextechRunesrzdiy220;
 /// <summary>「点穴」：给予一名敌人虚弱和易伤。</summary>
 public sealed class RzdiyAcupointCard : HextechOwnerPoolTokenCard
 {
-	public override string PortraitPath => PackAssets.CardImages + "sts1_fasting_art.png";
+	public override string PortraitPath => PackAssets.CardImages + "sts1_pressurePoints_art.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
@@ -36,7 +36,7 @@ public sealed class RzdiyAcupointCard : HextechOwnerPoolTokenCard
 /// <summary>「幽灵铠甲」：获得格挡，虚无。</summary>
 public sealed class RzdiyGhostlyArmorCard : HextechOwnerPoolTokenCard
 {
-	public override string PortraitPath => PackAssets.CardImages + "sts1_deusExMachina_art.png";
+	public override string PortraitPath => PackAssets.CardImages + "sts1_ghostlyArmor_art.png";
 
 	public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal];
 
@@ -61,7 +61,7 @@ public sealed class RzdiyGhostlyArmorCard : HextechOwnerPoolTokenCard
 /// <summary>「递归」：获得集中，抽一张牌。消耗。</summary>
 public sealed class RzdiyRecursionCard : HextechOwnerPoolTokenCard
 {
-	public override string PortraitPath => PackAssets.CardImages + "sts1_heatsinks_art.png";
+	public override string PortraitPath => PackAssets.CardImages + "sts1_recursion_art.png";
 
 	public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
@@ -91,7 +91,7 @@ public sealed class RzdiyRecursionCard : HextechOwnerPoolTokenCard
 /// <summary>「裂变」：激发并存掉你所有充能球，每颗珠抽一张牌并获得一点能量。</summary>
 public sealed class RzdiyFissionCard : HextechOwnerPoolTokenCard
 {
-	public override string PortraitPath => PackAssets.CardImages + "sts1_consume_art.png";
+	public override string PortraitPath => PackAssets.CardImages + "sts1_fission_art.png";
 
 	public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
@@ -129,7 +129,7 @@ public sealed class RzdiyFissionCard : HextechOwnerPoolTokenCard
 /// <summary>「璠祭」：对所有敌人造成伤害，并将一张灼伤放入弃牌堆。</summary>
 public sealed class RzdiyImmolateCard : HextechOwnerPoolTokenCard
 {
-	public override string PortraitPath => PackAssets.CardImages + "deathReaperCard.png";
+	public override string PortraitPath => PackAssets.CardImages + "sts1_immolate_art.png";
 
 	protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(21m, ValueProp.Move)];
 
@@ -165,7 +165,7 @@ public sealed class RzdiyImmolateCard : HextechOwnerPoolTokenCard
 /// <summary>「幻影杀手」：这个回合你造成的攻击伤害翻倍。</summary>
 public sealed class RzdiyPhantomKillerCard : HextechOwnerPoolTokenCard
 {
-	public override string PortraitPath => PackAssets.CardImages + "sts1_exhume_art.png";
+	public override string PortraitPath => PackAssets.CardImages + "sts1_phantasmalKiller_art.png";
 
 	public RzdiyPhantomKillerCard()
 		: base(1, CardType.Skill, CardRarity.Token, TargetType.Self, shouldShowInCardLibrary: true)
@@ -188,7 +188,7 @@ public sealed class RzdiySeekCard : HextechOwnerPoolTokenCard
 {
 	private static readonly LocString SelectSeekPrompt = new("card_selection", "RZDIY_HEX184_PICK_SEEK");
 
-	public override string PortraitPath => PackAssets.CardImages + "sts1_exhume_art.png";
+	public override string PortraitPath => PackAssets.CardImages + "sts1_seek_art.png";
 
 	public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
@@ -231,7 +231,7 @@ public sealed class RzdiySeekCard : HextechOwnerPoolTokenCard
 /// <summary>「洞察」（StS1 Insight）：保留、消耗，抽 2 张牌。</summary>
 public sealed class RzdiyInsightCard : HextechOwnerPoolTokenCard
 {
-	public override string PortraitPath => PackAssets.CardImages + "sts1_miracle_art.png";
+	public override string PortraitPath => PackAssets.CardImages + "sts1_insight_art.png";
 
 	public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain, CardKeyword.Exhaust];
 

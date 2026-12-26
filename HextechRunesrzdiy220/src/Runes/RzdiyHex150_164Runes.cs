@@ -69,6 +69,11 @@ public sealed class RzdiyHex152Rune : PackHexRune
 {
 	public override bool HasUponPickupEffect => true;
 
+	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+	[
+		HoverTipFactory.FromCard<RzdiyAcupointCard>()
+	];
+
 	public override async Task AfterObtained()
 	{
 		List<CardModel> candidates = Owner.Deck.Cards
@@ -158,6 +163,11 @@ public sealed class RzdiyHex155Rune : PackHexRune
 public sealed class RzdiyHex156Rune : PackHexRune
 {
 	public override bool HasUponPickupEffect => true;
+
+	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+	[
+		HoverTipFactory.FromCard<RzdiyGhostlyArmorCard>()
+	];
 
 	public override async Task AfterObtained()
 	{
