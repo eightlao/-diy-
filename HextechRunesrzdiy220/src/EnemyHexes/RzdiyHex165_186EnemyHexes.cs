@@ -310,7 +310,7 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 		{
 			FollowUpStateId = resumeStateId,
 		};
-		MoveState waitState = new(LifeLinkWaitStateId, static _ => Task.CompletedTask, new HealIntent())
+		MoveState waitState = new(LifeLinkWaitStateId, static _ => Task.CompletedTask)
 		{
 			FollowUpStateId = LifeLinkReviveStateId,
 		};
@@ -331,13 +331,24 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 		// 关键：复活期间必须保持 IsReviving=true。
 		// 否则此刻所有敌人都是死的、ShouldStopCombatFromEnding 变 false → CombatManager.IsEnding 变 true，
 		// CreatureCmd.Heal 开头的「IsEnding 时敌人不能回血」守卫会直接 return —— 复活失败并把回合流卡死。
+		// 2 回合后以 25 点生命复活（与千足虫的接续一致）。
+		// 大多数怪物没有原版「Revive」动画触发（只有千足虫之类有）：临时补一个 → 走原版 StartReviveAnim 的 Revive 分支，
+		// 让复活后的待机动画回来（否则一直停在死亡动画）。
+		HextechInternals.EnsureCreatureReviveAnimation(Owner);
 		try
 		{
-			await CreatureCmd.Heal(Owner, Math.Max(1m, Math.Ceiling(Owner.MaxHp * 0.5m)));
+			await CreatureCmd.Heal(Owner, 25m);
 		}
 		finally
 		{
 			Link.IsReviving = false;
+		}
+
+		// 接续（Single）的规范 Amount 是 1；复活后若被外部改动（出现负数/层数异常），钉回 1。
+		if (Amount != 1)
+		{
+			PackLog.Warn("RzdiyHex186", $"life link amount was {Amount} after revive; normalizing to 1.");
+			SetAmount(1, silent: true);
 		}
 	}
 
@@ -356,10 +367,7 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 		return false;
 	}
 
-	public override bool ShouldStopCombatFromEnding()
-	{
-		return Link.IsReviving;
-	}
+	// 对齐千足虫的接续：不覆盖 ShouldStopCombatFromEnding —— 敌人全死光时战斗照常结算（不会无限复活）。
 
 	public override bool ShouldAllowHitting(Creature creature)
 	{
@@ -549,7 +557,7 @@ internal static class RzdiyHex166ImageCorruption
 
 	private static Texture2D? MosaicFromOriginal(Texture2D original, string key, int size)
 	{
-		const int blocks = 6;
+		const int blocks = 16;
 		Image? source;
 		Rect2 area;
 		if (original is AtlasTexture atlas && atlas.Atlas != null && atlas.Region.Size.X > 0f && atlas.Region.Size.Y > 0f)

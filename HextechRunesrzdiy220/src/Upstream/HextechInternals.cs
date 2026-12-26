@@ -347,4 +347,33 @@ internal static class HextechInternals
 			.ToArray();
 		return FindMethod(type, name, parameterTypes)?.CreateDelegate<TDelegate>();
 	}
+	/// <summary>
+	/// 让被「接续/复活」拉起来的普通怪物从死亡动画回到待机：多数怪物没有原版 Revive 触发，
+	/// 给它的 CreatureAnimator 临时挂一个 Revive → idle_loop 的任意状态，再由 CreatureCmd.Heal→StartReviveAnim 播放。
+	/// </summary>
+	internal static void EnsureCreatureReviveAnimation(Creature creature)
+	{
+		try
+		{
+			if (creature.GetCreatureNode() is not MegaCrit.Sts2.Core.Nodes.Combat.NCreature node)
+			{
+				return;
+			}
+
+			if (AccessTools.Field(typeof(MegaCrit.Sts2.Core.Nodes.Combat.NCreature), "_spineAnimator")?.GetValue(node)
+				is not MegaCrit.Sts2.Core.Animation.CreatureAnimator animator)
+			{
+				return;
+			}
+
+			if (!animator.HasTrigger("Revive"))
+			{
+				animator.AddAnyState("Revive", new MegaCrit.Sts2.Core.Animation.AnimState("idle_loop", isLooping: true));
+			}
+		}
+		catch (Exception ex)
+		{
+			PackLog.Warn("HextechInternals", $"EnsureCreatureReviveAnimation failed: {ex.GetType().Name}: {ex.Message}");
+		}
+	}
 }
