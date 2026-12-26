@@ -358,7 +358,7 @@ public sealed class RzdiyHex181Rune : PackHexRune
 	}
 }
 
-/// <summary>「璠祭」（铁甲战士，银）：拾起时获得一张璠祭。</summary>
+/// <summary>「燔祭」（铁甲战士，银）：拾起时获得一张燔祭。</summary>
 public sealed class RzdiyHex182Rune : PackHexRune
 {
 	public override bool HasUponPickupEffect => true;

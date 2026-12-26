@@ -145,7 +145,7 @@ public sealed class RzdiyFissionCard : HextechOwnerPoolTokenCard
 	}
 }
 
-/// <summary>「璠祭」：对所有敌人造成伤害，并将一张灼伤放入弃牌堆。</summary>
+/// <summary>「燔祭」：对所有敌人造成伤害，并将一张灼伤放入弃牌堆。</summary>
 public sealed class RzdiyImmolateCard : HextechOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_immolate_art.png";

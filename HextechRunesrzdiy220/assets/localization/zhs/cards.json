@@ -65,7 +65,7 @@
   "RZDIY_RECURSION_CARD.description": "激发你的下一个充能球。生成刚刚被激发的充能球。",
   "RZDIY_FISSION_CARD.title": "裂变",
   "RZDIY_FISSION_CARD.description": "激发你的所有充能球。每激发[blue]1[/blue]个，获得[blue]1[/blue]点能量并抽[blue]1[/blue]张牌。",
-  "RZDIY_IMMOLATE_CARD.title": "璠祭",
+  "RZDIY_IMMOLATE_CARD.title": "燔祭",
   "RZDIY_IMMOLATE_CARD.description": "对所有敌人造成{Damage:diff()}点伤害。将一张[gold]灼伤[/gold]放入你的[gold]弃牌堆[/gold]。",
   "RZDIY_PHANTOM_KILLER_CARD.title": "幻影杀手",
   "RZDIY_PHANTOM_KILLER_CARD.description": "下个回合，你的攻击伤害翻倍。",

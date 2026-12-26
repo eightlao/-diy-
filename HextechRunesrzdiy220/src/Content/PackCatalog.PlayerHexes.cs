@@ -201,7 +201,7 @@ internal static partial class PackCatalog
 		Hex<RzdiyHex179Rune>(Silver, pool: Fool), // 伸展运动
 		Hex<RzdiyHex180Rune>(Gold, pool: Defect), // 递归
 		Hex<RzdiyHex181Rune>(Silver, pool: Defect), // 裂变
-		Hex<RzdiyHex182Rune>(Silver, pool: Ironclad), // 璠祭
+		Hex<RzdiyHex182Rune>(Silver, pool: Ironclad), // 燔祭
 		Hex<RzdiyHex183Rune>(Silver), // 幻影杀手
 		Hex<RzdiyHex184Rune>(Silver), // 搜寻
 		Hex<RzdiyHex187Rune>(Prismatic), // 同生共死（联机）
