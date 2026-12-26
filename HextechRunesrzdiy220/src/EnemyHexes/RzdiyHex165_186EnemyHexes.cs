@@ -81,7 +81,7 @@ public sealed class RzdiyHex168EnemyPower : EnemyHexPower
 	}
 }
 
-/// <summary>敌方「诅咒项链」：前方 5/4/3 层以外的房间类型不可见。当前版本仅登记，效果待实现。</summary>
+/// <summary>敌方「诅咒项链」：前方 3/2/1 层以外的房间类型不可见。当前版本仅登记，效果待实现。</summary>
 public sealed class RzdiyHex169EnemyRune : EnemyHexDisplayRelic
 {
 	protected override string IconFileName => "vakuuMockeryRune.png";
@@ -103,7 +103,7 @@ public sealed class RzdiyHex169EnemyPower : EnemyHexPower
 				return;
 			}
 
-			int limit = runState.CurrentActIndex switch { 0 => 5, 1 => 4, _ => 3 };
+			int limit = runState.CurrentActIndex switch { 0 => 3, 1 => 2, _ => 1 };
 			int currentRow = runState.CurrentMapCoord?.row ?? 0;
 			if (__instance.Point.coord.row - currentRow <= limit)
 			{

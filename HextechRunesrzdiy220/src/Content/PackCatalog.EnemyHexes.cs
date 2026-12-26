@@ -42,7 +42,7 @@ internal static partial class PackCatalog
 		new(typeof(RzdiyHex166EnemyRune), typeof(RzdiyHex166EnemyPower), Prismatic, 1, 1, 1), // 图像损坏
 		new(typeof(RzdiyHex167EnemyRune), typeof(RzdiyHex167EnemyPower), Gold, 1, 1, 1), // 符文圆顶
 		new(typeof(RzdiyHex168EnemyRune), typeof(RzdiyHex168EnemyPower), Gold, 1, 1, 1), // 贪婪戒指
-		new(typeof(RzdiyHex169EnemyRune), typeof(RzdiyHex169EnemyPower), Gold, 5, 4, 3), // 诅咒项链
+		new(typeof(RzdiyHex169EnemyRune), typeof(RzdiyHex169EnemyPower), Gold, 3, 2, 1), // 诅咒项链
 		new(typeof(RzdiyHex170EnemyRune), typeof(RzdiyHex170EnemyPower), Silver, 5, 5, 5), // 小房子
 		new(typeof(RzdiyHex171EnemyRune), typeof(RzdiyHex171EnemyPower), Gold, 1, 1, 1), // 次品淘汰
 		new(typeof(RzdiyHex172EnemyRune), typeof(RzdiyHex172EnemyPower), Gold, 1, 1, 1), // 极速追杀
