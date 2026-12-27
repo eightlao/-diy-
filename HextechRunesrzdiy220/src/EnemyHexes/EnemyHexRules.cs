@@ -34,13 +34,13 @@ internal static class EnemyHexRules
 		return value * Math.Max(1, combatState.Players.Count);
 	}
 
-	/// <summary>按当前幕取强度；第三幕之后沿用第三幕。</summary>
+	/// <summary>按当前阶段/幕取强度；阶段索引与幕不一致时与本体同口径补足（第三幕之后沿用第三幕）。</summary>
 	internal static int TierValue(IRunState runState, int act1, int act2, int act3)
 	{
-		return runState.CurrentActIndex switch
+		return EnemyHexStageTier.ResolveCurrentTier(runState) switch
 		{
-			<= 0 => act1,
-			1 => act2,
+			<= 1 => act1,
+			2 => act2,
 			_ => act3
 		};
 	}

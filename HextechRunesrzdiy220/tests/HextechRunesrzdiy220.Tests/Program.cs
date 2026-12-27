@@ -4,6 +4,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
+using HextechRunesrzdiy220;
 
 namespace HextechRunesrzdiy220.Tests;
 
@@ -35,6 +36,7 @@ internal static class Program
 
 		bool update = args.Contains("--update");
 		List<string> problems = [.. StartupProblems];
+		problems.AddRange(CheckPureHelpers());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -166,6 +168,45 @@ internal static class Program
 	private static string Describe(MethodBase method)
 	{
 		return $"{method.DeclaringType?.FullName}.{method.Name}({string.Join(", ", method.GetParameters().Select(static parameter => parameter.ParameterType.Name))})";
+	}
+
+	/// <summary>纯函数回归：阶段档位合并与升级吊杀全伤害倍率（不依赖战斗进程）。</summary>
+	private static IEnumerable<string> CheckPureHelpers()
+	{
+		(string Label, int Actual, int Expected)[] tierChecks =
+		[
+			("act1", EnemyHexStageTier.ResolveTier(1, 0), 1),
+			("act2", EnemyHexStageTier.ResolveTier(2, 1), 2),
+			("act3", EnemyHexStageTier.ResolveTier(3, 2), 3),
+			("extra stage after act1", EnemyHexStageTier.ResolveTier(1, 3), 3),
+			("stale act index with act model index 2", EnemyHexStageTier.ResolveTier(1, 2), 3),
+			("endless floor keeps tier 3", EnemyHexStageTier.ResolveTier(3, 0), 3),
+			("unknown stage keeps baseline", EnemyHexStageTier.ResolveTier(2, -1), 2)
+		];
+		foreach ((string label, int actual, int expected) in tierChecks)
+		{
+			if (actual != expected)
+			{
+				yield return $"stage tier {label}: expected {expected}, got {actual}";
+			}
+		}
+
+		(string Label, decimal Actual, decimal Expected)[] hangChecks =
+		[
+			("no vanilla stacks", HangAllDamageCompat.ResolveMultiplier(2m, 0, false), 2m),
+			("vanilla 2 on non-Hang damage", HangAllDamageCompat.ResolveMultiplier(2m, 2, false), 4m),
+			("vanilla 8 on non-Hang damage", HangAllDamageCompat.ResolveMultiplier(2m, 8, false), 16m),
+			("Hang card is not double counted", HangAllDamageCompat.ResolveMultiplier(2m, 8, true), 2m),
+			("power not applying stays 1", HangAllDamageCompat.ResolveMultiplier(1m, 8, false), 1m),
+			("vanilla 1 is not a multiplier", HangAllDamageCompat.ResolveMultiplier(4m, 1, false), 4m)
+		];
+		foreach ((string label, decimal actual, decimal expected) in hangChecks)
+		{
+			if (actual != expected)
+			{
+				yield return $"hang all-damage {label}: expected {expected}, got {actual}";
+			}
+		}
 	}
 
 	private static IEnumerable<string> Compare(string file, IEnumerable<string> lines, string meaning, bool update)

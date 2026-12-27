@@ -98,6 +98,12 @@ internal static class HextechInternals
 	private static readonly MethodInfo? GetMonsterHexesForAct = FindMethod(MayhemModifier, "GetMonsterHexesForAct", typeof(int));
 	private static readonly MethodInfo? GetActiveMonsterHexesBeforeAct = FindMethod(MayhemModifier, "GetActiveMonsterHexesBeforeAct", typeof(int));
 
+	/// <summary>当前局的 HextechMayhemModifier；未启用或尚未挂上时为 null。</summary>
+	internal static object? GetMayhemModifier(IRunState? runState)
+	{
+		return FindModifier?.Invoke(runState);
+	}
+
 	internal static MethodInfo? GetEnemyHexHoverTips { get; } = FindMethodByArity(MonsterHexCatalog, "GetEnemyHexHoverTips", 1);
 
 	/// <summary>敌方海克斯的展示遗物（标题/图标）；悬浮提示只取主描述时用。</summary>
