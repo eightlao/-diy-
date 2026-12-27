@@ -624,7 +624,16 @@ internal static class RzdiyHex166ImageCorruption
 			return null;
 		}
 
-		int[] order = new int[blocks * blocks];
+		// 卡面画框不是正方形（约 4:3，原卡图 244×182 那种）：之前生成 size×size 的正方形马赛克，
+		// 在画框里只占中间一块、四周留白。这里按原图 area 的宽高比算出高度（块仍为 16 列的正方形块），
+		// 让马赛克刚好铺满画框。
+		int blockSize = size / blocks;
+		float aspect = area.Size.X > 0f && area.Size.Y > 0f ? area.Size.Y / area.Size.X : 1f;
+		int rows = Math.Clamp((int)Math.Round(size * aspect / blockSize), 1, 64);
+		int mosaicWidth = blocks * blockSize;
+		int mosaicHeight = rows * blockSize;
+
+		int[] order = new int[blocks * rows];
 		for (int i = 0; i < order.Length; i++)
 		{
 			order[i] = i;
@@ -636,9 +645,8 @@ internal static class RzdiyHex166ImageCorruption
 			(order[i], order[j]) = (order[j], order[i]);
 		}
 
-		int blockSize = size / blocks;
-		Image image = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
-		for (int by = 0; by < blocks; by++)
+		Image image = Image.CreateEmpty(mosaicWidth, mosaicHeight, false, Image.Format.Rgba8);
+		for (int by = 0; by < rows; by++)
 		{
 			for (int bx = 0; bx < blocks; bx++)
 			{
@@ -646,7 +654,7 @@ internal static class RzdiyHex166ImageCorruption
 				int sbx = srcBlock % blocks;
 				int sby = srcBlock / blocks;
 				int px = Math.Clamp((int)(area.Position.X + (sbx + 0.5f) * area.Size.X / blocks), 0, sw - 1);
-				int py = Math.Clamp((int)(area.Position.Y + (sby + 0.5f) * area.Size.Y / blocks), 0, sh - 1);
+				int py = Math.Clamp((int)(area.Position.Y + (sby + 0.5f) * area.Size.Y / rows), 0, sh - 1);
 				Color color = source.GetPixel(px, py);
 				color.A = 1f;
 				for (int y = 0; y < blockSize; y++)
