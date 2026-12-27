@@ -1,7 +1,7 @@
 {
   "title": "海克斯大乱斗：弱智diy拓展包",
   "visibility": "public",
-  "changeNote": "0.1.26 更新日志：\n- 敌我「蛇吞象」同步：中毒 5%→10%；敌方改按当前生命值计算。",
+  "changeNote": "0.1.27 更新日志：\n- 敌方「蛇吞象」改回 5% 最大生命值（玩家仍是 10% 当前生命值）。",
   "tags": [
     "Gameplay",
     "Modifiers",
