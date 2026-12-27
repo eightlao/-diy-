@@ -1,13 +1,13 @@
 namespace HextechRunesrzdiy220;
 
-/// <summary>「蛇吞象」（猎人）：每回合第一次对敌人造成伤害时，给予其等同于当前生命值 5% 的中毒（含被格挡的伤害）。</summary>
+/// <summary>「蛇吞象」（猎人）：每回合第一次对敌人造成伤害时，给予其等同于当前生命值 10% 的中毒（含被格挡的伤害）。</summary>
 public sealed class RzdiyHex065Rune : PackHexRune
 {
 	private bool _triggeredThisTurn;
 
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
-		new DynamicVar("PoisonPercent", 5m)
+		new DynamicVar("PoisonPercent", 10m)
 	];
 
 	// round183：E97「对敌人造成伤害」包含被格挡的伤害（旧 H 多写了「未被格挡」）→ 改按 TotalDamage（格挡+未格挡）判断。
