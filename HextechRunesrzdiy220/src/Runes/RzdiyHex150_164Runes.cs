@@ -149,7 +149,7 @@ public sealed class RzdiyHex155Rune : CardUpgradeRuneBase<Bombardment>
 	}
 }
 
-/// <summary>「亡者行军」（通用，银）：将你的所有防御变化为亡者行军（原 幽灵铠甲）。</summary>
+/// <summary>「亡者行军」（通用，银）：将你的所有防御变化为「幽灵铠甲」。</summary>
 public sealed class RzdiyHex156Rune : PackHexRune
 {
 	public override bool HasUponPickupEffect => true;
