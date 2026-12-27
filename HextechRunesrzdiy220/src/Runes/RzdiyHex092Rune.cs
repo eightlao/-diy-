@@ -229,11 +229,19 @@ public sealed class RzdiyHex092Rune : PackHexRune
 	/// <summary>该牌能否被「登神长阶」的升级降成负费（排除不能打出的牌与 X 费牌）。</summary>
 	private static bool CanUpgradeToNegativeCost(CardModel card)
 	{
-		return IsUnlimitedUpgradeOwner(card)
+		return (IsUnlimitedUpgradeOwner(card) || IsReplayingWithoutOwner(card))
 			&& !IsCurseOrStatus(card)
 			&& !card.EnergyCost.CostsX
 			&& card.EnergyCost.Canonical >= 0
 			&& !card.Keywords.Contains(CardKeyword.Unplayable);
+	}
+
+	// 读档（CardModel.FromSerializable）逐级重放升级时 Owner 还没指定（Player.PopulateDeck 才挂 Owner），
+	// 原版会把 base 夹回 0，负费就丢了（读档、联机 SerializableCard 往返都会把 energyCost 从 -N 变 0 → checksum 不一致）。
+	// 降级重放同理：失去 092 后 DowngradingOrphan 期间也要按原等级把负费升回来。
+	private static bool IsReplayingWithoutOwner(CardModel card)
+	{
+		return !card.IsCanonical && card.Owner is null && (LoadingCard.IsActive || DowngradingOrphan.IsActive);
 	}
 
 	private static void AppendNegativeCostDescription(CardModel card, ref string description)
