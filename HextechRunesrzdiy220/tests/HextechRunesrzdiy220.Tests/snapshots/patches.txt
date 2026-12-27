@@ -177,7 +177,6 @@ shared.cross-character-guards | transpiler 400 | HextechRunes.WizardlyThinkingRu
 shared.empty-rest-site.completion | postfix 400 | MegaCrit.Sts2.Core.Multiplayer.Game.RestSiteSynchronizer.BeginRestSite()
 shared.empty-rest-site.proceed | postfix 400 | MegaCrit.Sts2.Core.Nodes.Rooms.NRestSiteRoom._Ready()
 shared.enemy-hex-stage-tier | postfix 400 | HextechRunes.HextechMayhemModifier.GetMonsterHexStrengthTier(MonsterHexKind)
-shared.hang-all-damage-vanilla-stacks | postfix 400 | HextechRunes.HextechHangPower.ModifyDamageMultiplicativeCompat(Creature, Decimal, ValueProp, Creature, CardModel)
 shared.stage-completion | postfix 400 | HextechRunes.HextechRuneSelectionCoordinator.CompleteStageAsync(StageSelectionSession, HextechMayhemModifier, Int32, IReadOnlyList`1)
 ui.bottled-storm.card-title | postfix 400 | HextechRunes.HextechRuneSelectionScreen.CreateCardButton(RelicModel, Int32)
 ui.bottled-storm.config-title | postfix 400 | HextechRunes.HextechRuneConfigMenuHooks.CreateRuneNameLabel(String)

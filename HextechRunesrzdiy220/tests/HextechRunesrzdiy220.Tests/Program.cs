@@ -170,7 +170,7 @@ internal static class Program
 		return $"{method.DeclaringType?.FullName}.{method.Name}({string.Join(", ", method.GetParameters().Select(static parameter => parameter.ParameterType.Name))})";
 	}
 
-	/// <summary>纯函数回归：阶段档位合并与升级吊杀全伤害倍率（不依赖战斗进程）。</summary>
+	/// <summary>纯函数回归：阶段档位合并（不依赖战斗进程）。</summary>
 	private static IEnumerable<string> CheckPureHelpers()
 	{
 		(string Label, int Actual, int Expected)[] tierChecks =
@@ -188,23 +188,6 @@ internal static class Program
 			if (actual != expected)
 			{
 				yield return $"stage tier {label}: expected {expected}, got {actual}";
-			}
-		}
-
-		(string Label, decimal Actual, decimal Expected)[] hangChecks =
-		[
-			("no vanilla stacks", HangAllDamageCompat.ResolveMultiplier(2m, 0, false), 2m),
-			("vanilla 2 on non-Hang damage", HangAllDamageCompat.ResolveMultiplier(2m, 2, false), 4m),
-			("vanilla 8 on non-Hang damage", HangAllDamageCompat.ResolveMultiplier(2m, 8, false), 16m),
-			("Hang card is not double counted", HangAllDamageCompat.ResolveMultiplier(2m, 8, true), 2m),
-			("power not applying stays 1", HangAllDamageCompat.ResolveMultiplier(1m, 8, false), 1m),
-			("vanilla 1 is not a multiplier", HangAllDamageCompat.ResolveMultiplier(4m, 1, false), 4m)
-		];
-		foreach ((string label, decimal actual, decimal expected) in hangChecks)
-		{
-			if (actual != expected)
-			{
-				yield return $"hang all-damage {label}: expected {expected}, got {actual}";
 			}
 		}
 	}

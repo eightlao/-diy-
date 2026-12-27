@@ -87,13 +87,26 @@ internal static class EnemyHexStageTier
 	internal static int ResolveCurrentTier(IRunState runState)
 	{
 		int baseline = Math.Clamp(runState.CurrentActIndex + 1, 1, 3);
-		int stageIndex = -1;
-		if (HextechInternals.GetMayhemModifier(runState) is { } modifier)
+		try
 		{
-			stageIndex = _stageIndexGetter?.Invoke(modifier, null) is int value ? value : -1;
-		}
+			int stageIndex = -1;
+			if (HextechInternals.GetMayhemModifier(runState) is { } modifier)
+			{
+				stageIndex = _stageIndexGetter?.Invoke(modifier, null) is int value ? value : -1;
+			}
 
-		return ResolveTier(baseline, ResolveEffectiveIndex(runState, stageIndex));
+			return ResolveTier(baseline, ResolveEffectiveIndex(runState, stageIndex));
+		}
+		catch (Exception ex)
+		{
+			if (!Warned)
+			{
+				Warned = true;
+				PackLog.Warn("EnemyHexTier", $"stage tier fallback to current act: {ex.GetType().Name}: {ex.Message}");
+			}
+
+			return baseline;
+		}
 	}
 
 	private static int ResolveEffectiveIndex(IRunState? runState, int stageIndex)
