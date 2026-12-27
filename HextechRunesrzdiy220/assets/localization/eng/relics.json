@@ -500,7 +500,7 @@
   "rzdiyHex047Rune.enemyDescription": "At the start of the players' turn, ALL allies gain [blue]2[/blue] [gold]Strength[/gold]. For each ally that gains [gold]Strength[/gold] this way, ALL enemies gain [blue]0[/blue]/[blue]1[/blue]/[blue]1[/blue] [gold]Strength[/gold].",
   "rzdiyHex096Rune.enemyDescription": "Whenever a player removes a card from their [gold]Deck[/gold], they lose [blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue] HP.",
   "rzdiyHex119Rune.enemyDescription": "At the start of the enemies' turn, ALL enemies gain [blue]25[/blue]/[blue]45[/blue]/[blue]120[/blue] [gold]Block[/gold] and [gold]The Gambit[/gold].",
-  "rzdiyHex110Rune.enemyDescription": "At the end of the enemies' turn, enemies without [gold]Block[/gold] gain [blue]5[/blue]/[blue]10[/blue]/[blue]15[/blue] [gold]Block[/gold].",
+  "rzdiyHex110Rune.enemyDescription": "At the end of the enemies' turn, enemies without [gold]Block[/gold] gain [blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue] [gold]Block[/gold].",
   "rzdiyHex124EnemyRune.enemyDescription": "Whenever a player creates, gains, or draws a Status card, add [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] random Status cards into their [gold]Discard Pile[/gold].",
   "rzdiyHex125EnemyRune.enemyDescription": "Players' Curse and Status cards return to their [gold]Hand[/gold] after being [gold]Exhausted[/gold]. Players' Curse cards gain [gold]Eternal[/gold].",
   "rzdiyHex126EnemyRune.enemyDescription": "Players' Curse cards gain [gold]Eternal[/gold].",

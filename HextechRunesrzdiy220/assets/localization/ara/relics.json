@@ -500,7 +500,7 @@
   "rzdiyHex047Rune.enemyDescription": "في بداية دور اللاعبين، يكسب جميع الحلفاء، وأنت منهم، [blue]2[/blue] [gold]قوة[/gold]. لكل حليف يكسب [gold]قوة[/gold] بهذه الطريقة، يكسب جميع الأعداء [blue]0[/blue]/[blue]1[/blue]/[blue]1[/blue] [gold]قوة[/gold].",
   "rzdiyHex096Rune.enemyDescription": "كلما أزال لاعب بطاقة من [gold]مجموعته[/gold]، يخسر [blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue] صحة.",
   "rzdiyHex119Rune.enemyDescription": "في بداية دور الأعداء، يكسب جميع الأعداء [blue]25[/blue]/[blue]45[/blue]/[blue]120[/blue] [gold]صد[/gold] و[gold]المقامرة[/gold].",
-  "rzdiyHex110Rune.enemyDescription": "في نهاية دور الأعداء، يكسب الأعداء الذين ليس لديهم [gold]صد[/gold] [blue]5[/blue]/[blue]10[/blue]/[blue]15[/blue] [gold]صد[/gold].",
+  "rzdiyHex110Rune.enemyDescription": "في نهاية دور الأعداء، يكسب الأعداء الذين ليس لديهم [gold]صد[/gold] [blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue] [gold]صد[/gold].",
   "rzdiyHex124EnemyRune.enemyDescription": "كلما أنشأ لاعب بطاقة حالة أو حصل عليها أو سحبها، أضف [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] بطاقات حالة عشوائية إلى [gold]كومة الرمي[/gold] الخاصة به.",
   "rzdiyHex125EnemyRune.enemyDescription": "تعود بطاقات العبء والحالة الخاصة باللاعبين إلى [gold]أيديهم[/gold] بعد أن [gold]تُستهلك[/gold]. تكتسب بطاقات العبء الخاصة باللاعبين [gold]أبدية[/gold].",
   "rzdiyHex126EnemyRune.enemyDescription": "تكتسب بطاقات العبء الخاصة باللاعبين [gold]أبدية[/gold].",

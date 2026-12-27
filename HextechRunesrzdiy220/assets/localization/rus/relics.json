@@ -500,7 +500,7 @@
   "rzdiyHex047Rune.enemyDescription": "В начале хода игроков ВСЕ союзники, включая вас, получают [blue]2[/blue] [gold]силы[/gold]. За каждого союзника, получившего так [gold]силу[/gold], ВСЕ враги получают [blue]0[/blue]/[blue]1[/blue]/[blue]1[/blue] [gold]силы[/gold].",
   "rzdiyHex096Rune.enemyDescription": "Когда игрок удаляет карту из своей [gold]колоды[/gold], он теряет [blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue] ОЗ.",
   "rzdiyHex119Rune.enemyDescription": "В начале хода врагов ВСЕ враги получают [blue]25[/blue]/[blue]45[/blue]/[blue]120[/blue] [gold]защиты[/gold] и эффект [gold]«Игра стоит свеч»[/gold].",
-  "rzdiyHex110Rune.enemyDescription": "В конце хода врагов враги без [gold]защиты[/gold] получают [blue]5[/blue]/[blue]10[/blue]/[blue]15[/blue] [gold]защиты[/gold].",
+  "rzdiyHex110Rune.enemyDescription": "В конце хода врагов враги без [gold]защиты[/gold] получают [blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue] [gold]защиты[/gold].",
   "rzdiyHex124EnemyRune.enemyDescription": "Когда игрок создает, получает или добирает Статус, добавляет в его [gold]стопку сброса[/gold] [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] случайных Статуса.",
   "rzdiyHex125EnemyRune.enemyDescription": "[gold]Сожженные[/gold] Проклятия и Статусы игроков возвращаются к ним в [gold]руку[/gold]. Проклятия игроков становятся [gold]вечными[/gold].",
   "rzdiyHex126EnemyRune.enemyDescription": "Проклятия игроков становятся [gold]вечными[/gold].",

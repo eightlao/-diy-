@@ -500,7 +500,7 @@
   "rzdiyHex047Rune.enemyDescription": "プレイヤーのターン開始時、すべての味方は[gold]筋力[/gold][blue]2[/blue]を得る。これによって[gold]筋力[/gold]を得た味方一体につき、すべての敵は[gold]筋力[/gold][blue]0[/blue]/[blue]1[/blue]/[blue]1[/blue]を得る。",
   "rzdiyHex096Rune.enemyDescription": "プレイヤーが[gold]デッキ[/gold]からカードを一枚削除するたび、そのプレイヤーはHPを[blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue]失う。",
   "rzdiyHex119Rune.enemyDescription": "敵のターン開始時、すべての敵は[blue]25[/blue]/[blue]45[/blue]/[blue]120[/blue][gold]ブロック[/gold]と[gold]背水の陣[/gold]を得る。",
-  "rzdiyHex110Rune.enemyDescription": "敵のターン終了時、[gold]ブロック[/gold]がない敵は[blue]5[/blue]/[blue]10[/blue]/[blue]15[/blue][gold]ブロック[/gold]を得る。",
+  "rzdiyHex110Rune.enemyDescription": "敵のターン終了時、[gold]ブロック[/gold]がない敵は[blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue][gold]ブロック[/gold]を得る。",
   "rzdiyHex124EnemyRune.enemyDescription": "プレイヤーが状態異常を作成するか、得るか、引くたび、ランダムな状態異常を[blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue]枚そのプレイヤーの[gold]捨て札[/gold]に加える。",
   "rzdiyHex125EnemyRune.enemyDescription": "プレイヤーの呪いと状態異常は、[gold]廃棄[/gold]された後に[gold]手札[/gold]に戻る。プレイヤーの呪いが[gold]永劫[/gold]を得る。",
   "rzdiyHex126EnemyRune.enemyDescription": "プレイヤーの呪いが[gold]永劫[/gold]を得る。",

@@ -30,7 +30,7 @@ internal static partial class PackCatalog
 		new(typeof(RzdiyHex096Rune), typeof(RzdiyHex095EnemyPower), Gold, 4, 8, 12), // 安东尼的怨恨
 		// 默认禁用（EnemyHexFlags.Disabled）：数值大且带「孤注一掷」处决，需玩家在配置里手动开启。
 		new(typeof(RzdiyHex119Rune), typeof(RzdiyHex120EnemyPower), Gold, 25, 45, 120, Flags: EnemyHexFlags.Disabled), // 孤注一掷
-		new(typeof(RzdiyHex110Rune), typeof(RzdiyHex121EnemyPower), Silver, 5, 10, 15), // 自动防御
+		new(typeof(RzdiyHex110Rune), typeof(RzdiyHex121EnemyPower), Silver, 4, 8, 12), // 自动防御
 		new(typeof(RzdiyHex124EnemyRune), typeof(RzdiyHex124EnemyPower), Prismatic, 1, 1, 2), // 祸不单行
 		new(typeof(RzdiyHex125EnemyRune), typeof(RzdiyHex125EnemyPower), Prismatic, 1, 1, 1), // 痛苦永存
 		new(typeof(RzdiyHex126EnemyRune), typeof(RzdiyHex126EnemyPower), Silver, 1, 1, 1), // 黑蜡烛

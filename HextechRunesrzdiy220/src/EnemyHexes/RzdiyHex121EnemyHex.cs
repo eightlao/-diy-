@@ -1,6 +1,6 @@
 namespace HextechRunesrzdiy220;
 
-/// <summary>敌方「自动防御」：敌人回合结束时，没有格挡的敌人获得 5/10/15 点格挡；多人时数值按玩家数放大。</summary>
+/// <summary>敌方「自动防御」：敌人回合结束时，没有格挡的敌人获得 4/8/12 点格挡；多人时数值按玩家数放大。</summary>
 public sealed class RzdiyHex121EnemyPower : EnemyHexPower
 {
 	public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)

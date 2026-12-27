@@ -500,7 +500,7 @@
   "rzdiyHex047Rune.enemyDescription": "ตอนเริ่มต้นเทิร์นของผู้เล่น พันธมิตรทั้งหมดได้รับ [blue]2[/blue] [gold]ความแข็งแรง[/gold] ต่อพันธมิตรแต่ละคนที่ได้รับ[gold]ความแข็งแรง[/gold]ด้วยวิธีนี้ ศัตรูทั้งหมดได้รับ [blue]0[/blue]/[blue]1[/blue]/[blue]1[/blue] [gold]ความแข็งแรง[/gold]",
   "rzdiyHex096Rune.enemyDescription": "ทุกครั้งที่ผู้เล่นกำจัดการ์ดออกจาก[gold]กองการ์ด[/gold] ผู้เล่นคนนั้นเสีย [blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue] HP",
   "rzdiyHex119Rune.enemyDescription": "ตอนเริ่มต้นเทิร์นของศัตรู ศัตรูทั้งหมดได้รับ [blue]25[/blue]/[blue]45[/blue]/[blue]120[/blue] [gold]บล็อก[/gold]และ[gold]เดิมพันชะตา[/gold]",
-  "rzdiyHex110Rune.enemyDescription": "ตอนจบเทิร์นของศัตรู ศัตรูที่ไม่มี[gold]บล็อก[/gold]ได้รับ [blue]5[/blue]/[blue]10[/blue]/[blue]15[/blue] [gold]บล็อก[/gold]",
+  "rzdiyHex110Rune.enemyDescription": "ตอนจบเทิร์นของศัตรู ศัตรูที่ไม่มี[gold]บล็อก[/gold]ได้รับ [blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue] [gold]บล็อก[/gold]",
   "rzdiyHex124EnemyRune.enemyDescription": "ทุกครั้งที่ผู้เล่นสร้าง ได้รับ หรือจั่วการ์ดสถานะ เพิ่มการ์ดสถานะแบบสุ่ม [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] ใบเข้า[gold]กองทิ้ง[/gold]ของผู้เล่นคนนั้น",
   "rzdiyHex125EnemyRune.enemyDescription": "การ์ดคำสาปและการ์ดสถานะของผู้เล่นจะกลับเข้า[gold]มือ[/gold]หลังจากถูก[gold]สลาย[/gold] การ์ดคำสาปของผู้เล่นได้รับ[gold]นิรันดร์[/gold]",
   "rzdiyHex126EnemyRune.enemyDescription": "การ์ดคำสาปของผู้เล่นได้รับ[gold]นิรันดร์[/gold]",

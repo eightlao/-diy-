@@ -500,7 +500,7 @@
   "rzdiyHex047Rune.enemyDescription": "No início do turno dos jogadores, TODOS os aliados, incluindo você, recebem [blue]2[/blue] de [gold]Força[/gold]. Para cada aliado que receber [gold]Força[/gold] desta forma, TODOS os inimigos recebem [blue]0[/blue]/[blue]1[/blue]/[blue]1[/blue] de [gold]Força[/gold].",
   "rzdiyHex096Rune.enemyDescription": "Sempre que um jogador remover uma carta do próprio [gold]Baralho[/gold], ele perde [blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue] PV.",
   "rzdiyHex119Rune.enemyDescription": "No início do turno dos inimigos, TODOS os inimigos recebem [blue]25[/blue]/[blue]45[/blue]/[blue]120[/blue] de [gold]Proteção[/gold] e [gold]Jogada Arriscada[/gold].",
-  "rzdiyHex110Rune.enemyDescription": "No final do turno dos inimigos, os inimigos sem [gold]Proteção[/gold] recebem [blue]5[/blue]/[blue]10[/blue]/[blue]15[/blue] de [gold]Proteção[/gold].",
+  "rzdiyHex110Rune.enemyDescription": "No final do turno dos inimigos, os inimigos sem [gold]Proteção[/gold] recebem [blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue] de [gold]Proteção[/gold].",
   "rzdiyHex124EnemyRune.enemyDescription": "Sempre que um jogador criar, receber ou comprar uma carta de Condição, adicione [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] cartas de Condição aleatórias na [gold]Pilha de Descarte[/gold] dele.",
   "rzdiyHex125EnemyRune.enemyDescription": "As cartas de Maldição e Condição dos jogadores voltam para a [gold]Mão[/gold] deles após serem [gold]Exauridas[/gold]. As cartas de Maldição dos jogadores recebem [gold]Perpétua[/gold].",
   "rzdiyHex126EnemyRune.enemyDescription": "As cartas de Maldição dos jogadores recebem [gold]Perpétua[/gold].",

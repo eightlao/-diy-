@@ -500,7 +500,7 @@
   "rzdiyHex047Rune.enemyDescription": "Au début du tour des joueurs, TOUS les alliés gagnent [blue]2[/blue] de [gold]Force[/gold]. Pour chaque allié qui gagne ainsi de la [gold]Force[/gold], TOUS les ennemis gagnent [blue]0[/blue]/[blue]1[/blue]/[blue]1[/blue] de [gold]Force[/gold].",
   "rzdiyHex096Rune.enemyDescription": "Chaque fois qu'un joueur retire une carte de son [gold]Deck[/gold], il perd [blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue] PV.",
   "rzdiyHex119Rune.enemyDescription": "Au début du tour des ennemis, TOUS les ennemis gagnent [blue]25[/blue]/[blue]45[/blue]/[blue]120[/blue] d'[gold]Armure[/gold] et [gold]La manœuvre[/gold].",
-  "rzdiyHex110Rune.enemyDescription": "À la fin du tour des ennemis, les ennemis sans [gold]Armure[/gold] gagnent [blue]5[/blue]/[blue]10[/blue]/[blue]15[/blue] d'[gold]Armure[/gold].",
+  "rzdiyHex110Rune.enemyDescription": "À la fin du tour des ennemis, les ennemis sans [gold]Armure[/gold] gagnent [blue]4[/blue]/[blue]8[/blue]/[blue]12[/blue] d'[gold]Armure[/gold].",
   "rzdiyHex124EnemyRune.enemyDescription": "Chaque fois qu'un joueur crée, obtient ou pioche une carte Statut, ajoutez [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] cartes Statut aléatoires à sa [gold]Défausse[/gold].",
   "rzdiyHex125EnemyRune.enemyDescription": "Les cartes Malédiction et Statut des joueurs reviennent dans leur [gold]Main[/gold] après avoir été [gold]Épuisées[/gold]. Les cartes Malédiction des joueurs gagnent [gold]Éternel[/gold].",
   "rzdiyHex126EnemyRune.enemyDescription": "Les cartes Malédiction des joueurs gagnent [gold]Éternel[/gold].",
