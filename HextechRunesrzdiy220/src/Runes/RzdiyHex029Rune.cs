@@ -5,19 +5,14 @@ using MegaCrit.Sts2.Core.Saves;
 namespace HextechRunesrzdiy220;
 
 /// <summary>「升级：新生之喜」（储君）：新生之喜还可以随机生成先古牌；拾起时将一张新生之喜加入牌组。</summary>
-public sealed class RzdiyHex029Rune : PackHexRune
+public sealed class RzdiyHex029Rune : CardUpgradeRuneBase<BundleOfJoy>
 {
-	protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<BundleOfJoy>()];
-
-	public override bool HasUponPickupEffect => true;
+	protected override bool IsAvailableForCharacter(Player player) => PackHexRune.IsCharacterAllowed(GetType(), player);
 
 	public override async Task AfterObtained()
 	{
+		await base.AfterObtained();
 		Flash();
-		CardModel card = Owner.RunState.CreateCard<BundleOfJoy>(Owner);
-		CardPileAddResult result = await CardPileCmd.Add(card, PileType.Deck);
-		SaveManager.Instance.MarkCardAsSeen(card);
-		CardCmd.PreviewCardPileAdd(result, 2f);
 	}
 
 	/// <summary>新生之喜从无色牌加先古牌里生成。</summary>

@@ -125,37 +125,27 @@ public sealed class RzdiyHex153Rune : PackHexRune
 	}
 }
 
-/// <summary>「升级：彼岸咆哮」（通用，金）：拾起时获得一张彼岸咆哮；你的彼岸咆哮获得消耗。</summary>
-public sealed class RzdiyHex154Rune : PackHexRune
+/// <summary>「升级：彼岸咆哮」（铁甲战士，金）：获得时补 1 张彼岸咆哮（原版 CardUpgradeRuneBase 的 footer 小字）；你的彼岸咆哮获得消耗。</summary>
+public sealed class RzdiyHex154Rune : CardUpgradeRuneBase<HowlFromBeyond>
 {
-	public override bool HasUponPickupEffect => true;
-
-	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-	[
-		HoverTipFactory.FromCard<HowlFromBeyond>()
-	];
+	protected override bool IsAvailableForCharacter(Player player) => PackHexRune.IsCharacterAllowed(GetType(), player);
 
 	public override async Task AfterObtained()
 	{
+		await base.AfterObtained();
 		Flash();
-		await AddCardCopiesToDeckOrHand<HowlFromBeyond>(1);
 	}
 }
 
-/// <summary>「升级：轰击」（通用，金）：拾起时获得一张轰击；你的轰击获得虚无。</summary>
-public sealed class RzdiyHex155Rune : PackHexRune
+/// <summary>「升级：轰击」（储君，金）：获得时补 1 张轰击（原版 CardUpgradeRuneBase 的 footer 小字）；你的轰击获得虚无。</summary>
+public sealed class RzdiyHex155Rune : CardUpgradeRuneBase<Bombardment>
 {
-	public override bool HasUponPickupEffect => true;
-
-	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-	[
-		HoverTipFactory.FromCard<Bombardment>()
-	];
+	protected override bool IsAvailableForCharacter(Player player) => PackHexRune.IsCharacterAllowed(GetType(), player);
 
 	public override async Task AfterObtained()
 	{
+		await base.AfterObtained();
 		Flash();
-		await AddCardCopiesToDeckOrHand<Bombardment>(1);
 	}
 }
 
@@ -285,37 +275,27 @@ public sealed class RzdiyHex160Rune : PackHexRune
 	}
 }
 
-/// <summary>「升级：完美打击」（铁甲战士，彩）：拾起时获得一张完美打击；你的所有牌都视为打击。</summary>
-public sealed class RzdiyHex161Rune : PackHexRune
+/// <summary>「升级：完美打击」（铁甲战士，彩）：获得时补 1 张完美打击（原版 CardUpgradeRuneBase 的 footer 小字）；你的所有牌都视为打击。</summary>
+public sealed class RzdiyHex161Rune : CardUpgradeRuneBase<PerfectedStrike>
 {
-	public override bool HasUponPickupEffect => true;
-
-	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-	[
-		HoverTipFactory.FromCard<PerfectedStrike>()
-	];
+	protected override bool IsAvailableForCharacter(Player player) => PackHexRune.IsCharacterAllowed(GetType(), player);
 
 	public override async Task AfterObtained()
 	{
+		await base.AfterObtained();
 		Flash();
-		await AddCardCopiesToDeckOrHand<PerfectedStrike>(1);
 	}
 }
 
-/// <summary>「鞭尸（升级：肉盾）」（铁甲战士，银，联机）：拾起时获得一张肉盾；你的肉盾在死后依然生效。</summary>
-public sealed class RzdiyHex162Rune : PackHexRune, IMultiplayerOnlyHex
+/// <summary>「鞭尸（升级：肉盾）」（铁甲战士，银，联机）：获得时补 1 张肉盾（原版 CardUpgradeRuneBase 的 footer 小字）；你的肉盾在死后依然生效。</summary>
+public sealed class RzdiyHex162Rune : CardUpgradeRuneBase<Tank>, IMultiplayerOnlyHex
 {
-	public override bool HasUponPickupEffect => true;
-
-	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-	[
-		HoverTipFactory.FromCard<Tank>()
-	];
+	protected override bool IsAvailableForCharacter(Player player) => PackHexRune.IsCharacterAllowed(GetType(), player);
 
 	public override async Task AfterObtained()
 	{
+		await base.AfterObtained();
 		Flash();
-		await AddCardCopiesToDeckOrHand<Tank>(1);
 	}
 }
 
@@ -360,20 +340,15 @@ public sealed class RzdiyHex163Rune : PackHexRune, IMultiplayerOnlyHex
 	}
 }
 
-/// <summary>「升级：幽魂形态」（静默猎手，彩）：拾起时获得一张幽魂形态；战斗开始时自动打出牌组里所有幽魂形态。</summary>
-public sealed class RzdiyHex164Rune : PackHexRune
+/// <summary>「升级：幽魂形态」（静默猎手，彩）：获得时补 1 张幽魂形态（原版 CardUpgradeRuneBase 的 footer 小字）；战斗开始时自动打出牌组里所有幽魂形态。</summary>
+public sealed class RzdiyHex164Rune : CardUpgradeRuneBase<WraithForm>
 {
-	public override bool HasUponPickupEffect => true;
-
-	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-	[
-		HoverTipFactory.FromCard<WraithForm>()
-	];
+	protected override bool IsAvailableForCharacter(Player player) => PackHexRune.IsCharacterAllowed(GetType(), player);
 
 	public override async Task AfterObtained()
 	{
+		await base.AfterObtained();
 		Flash();
-		await AddCardCopiesToDeckOrHand<WraithForm>(1);
 	}
 
 	public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)

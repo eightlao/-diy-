@@ -9,9 +9,14 @@ public abstract class PackHexRune : HextechRelicBase
 
 	public sealed override bool IsAvailableForPlayer(Player player)
 	{
-		return (PackCatalog.GetCharacterPool(GetType()) is not { } pool || pool == PackCatalog.GetCharacterPool(player))
-			&& (this is not IMultiplayerOnlyHex || IsNetworkMultiplayer())
-			&& IsSelectable(player);
+		return IsCharacterAllowed(GetType(), player) && IsSelectable(player);
+	}
+
+	/// <summary>角色池 + 联机专属的通用可用性判断；<see cref="CardUpgradeRuneBase{TCard}"/> 子类复用它。</summary>
+	internal static bool IsCharacterAllowed(Type hexType, Player player)
+	{
+		return (PackCatalog.GetCharacterPool(hexType) is not { } pool || pool == PackCatalog.GetCharacterPool(player))
+			&& (!typeof(IMultiplayerOnlyHex).IsAssignableFrom(hexType) || IsNetworkMultiplayer());
 	}
 }
 

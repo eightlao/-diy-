@@ -1,13 +1,13 @@
 namespace HextechRunesrzdiy220;
 
 /// <summary>「升级：刀刃陷阱」（猎人）：拾起时获得一张刀刃陷阱。你的刀刃陷阱耗能减少 1；你每打出三张小刀，将一张新的刀刃陷阱加入手牌。</summary>
-public sealed class RzdiyHex143Rune : PackHexRune
+public sealed class RzdiyHex143Rune : CardUpgradeRuneBase<KnifeTrap>
 {
 	private const int ShivsPerTrap = 3;
 
 	private int _trapsThisCombat;
 
-	public override bool HasUponPickupEffect => true;
+	protected override bool IsAvailableForCharacter(Player player) => PackHexRune.IsCharacterAllowed(GetType(), player);
 
 	protected override IEnumerable<IHoverTip> ExtraHoverTips =>
 	[
@@ -17,8 +17,8 @@ public sealed class RzdiyHex143Rune : PackHexRune
 
 	public override async Task AfterObtained()
 	{
+		await base.AfterObtained();
 		Flash();
-		await AddCardCopiesToDeckOrHand<KnifeTrap>(1);
 	}
 
 	public override Task BeforeCombatStart()

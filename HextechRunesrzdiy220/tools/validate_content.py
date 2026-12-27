@@ -50,7 +50,7 @@ def model_types(source: str) -> dict[str, set[str]]:
     declared = re.findall(r"public (abstract |sealed )(?:partial )?class (\w+) : (\w+)", source)
     parents = {name: base for _, name, base in declared}
     roots = {
-        "relics": {"RelicModel", "HextechRelicBase", "HextechSharedCombatVictoryRuneBase"},
+        "relics": {"RelicModel", "HextechRelicBase", "HextechSharedCombatVictoryRuneBase", "CardUpgradeRuneBase"},
         "cards": {"CardModel", "HextechOwnerPoolTokenCard"},
         "powers": {"PowerModel"},
     }
