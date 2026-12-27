@@ -190,12 +190,19 @@ public static class CrossCharacterGuard
 
 	public static bool IsDefectOwnerOrUnlocked(HextechRelicBase relic) => !relic.IsCanonical && IsOrUnlocked<Defect>(relic.Owner);
 
-	private static bool IsOrUnlocked<TCharacter>(Player? player) where TCharacter : CharacterModel
+	/// <summary>持有任一跨角色解锁来源（棱镜碎片/棱光残块/多彩结晶/创造与匕首/弑神者）。</summary>
+	public static bool IsCrossCharacterUnlocked(Player? player)
 	{
 		return player != null
-			&& (player.Character is TCharacter
-				|| CrossCharacterHexes.HasUnlock(player)
+			&& (CrossCharacterHexes.HasUnlock(player)
 				|| player.GetRelic<RzdiyHex068Rune>() != null
 				|| player.GetRelic<RzdiyHex093Rune>() != null);
 	}
+
+	private static bool IsOrUnlocked<TCharacter>(Player? player) where TCharacter : CharacterModel
+	{
+		return player != null
+			&& (player.Character is TCharacter || IsCrossCharacterUnlocked(player));
+	}
+
 }
