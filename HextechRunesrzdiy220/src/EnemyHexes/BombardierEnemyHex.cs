@@ -33,15 +33,17 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 			return;
 		}
 
-		// 仆从大师的幻像会让死掉的气态炸弹留在场上（等它自己复活）。此时不能再召新炸弹——
-		// 那会与死亡中的幻像炸弹同时存在，站位也会重叠。改为给死亡中的幻像炸弹加“一只气态炸弹的生命上限”：
-		// 只加上限、不动当前生命、不复活；之后它照 Illusion 的 ReviveMove 按新上限回满。
-		List<Creature> dyingIllusionBombs = combatState.Enemies
-			.Where(static enemy => !enemy.IsAlive && enemy.Monster is GasBomb && enemy.HasPower<IllusionPower>())
+		// 仆从大师的幻像、同生共死的生命链接都会让死掉的气态炸弹留在场上（等它自己复活）。此时不能再召新炸弹——
+		// 那会与死亡中的炸弹同时存在，站位也会重叠。改为给死亡中的炸弹加“一只气态炸弹的生命上限”：
+		// 只加上限、不动当前生命、不复活；之后它照 Illusion 的 ReviveMove / 生命链接的 50% 复活按新上限回血。
+		// 同生共死与炸弹人共存就用同款逻辑（和仆从大师+炸弹人一致）。
+		List<Creature> dyingRevivingBombs = combatState.Enemies
+			.Where(static enemy => !enemy.IsAlive && enemy.Monster is GasBomb
+				&& (enemy.HasPower<IllusionPower>() || enemy.HasPower<RzdiyHex186EnemyPower>()))
 			.ToList();
-		if (dyingIllusionBombs.Count > 0)
+		if (dyingRevivingBombs.Count > 0)
 		{
-			foreach (Creature dyingBomb in dyingIllusionBombs)
+			foreach (Creature dyingBomb in dyingRevivingBombs)
 			{
 				int baseMaxHp = Math.Max(1, BombBaseMaxHp.TryGetValue(dyingBomb, out StrongBox<int>? baseHp) ? baseHp.Value : dyingBomb.MaxHp);
 				await CreatureCmd.SetMaxHp(dyingBomb, dyingBomb.MaxHp + baseMaxHp);

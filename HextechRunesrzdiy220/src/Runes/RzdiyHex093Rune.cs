@@ -65,10 +65,14 @@ public sealed class RzdiyHex093Rune : PackHexRune
 			return Task.CompletedTask;
 		}
 
+		// 「致命」放在处决完成之后判（与原版 BookRepairKnife / DoomPower 的 AfterDiedToDoom 同一时机）：
+		// 同生共死的生命链接 / 千足虫的接续这类复活 power 的 ShouldOwnerDeathTriggerFatal 要看「其他敌人是否也死了」——
+		// 处决前（Prefix）它们都还活着 → 会漏掉同一批被灾厄处决的致命击杀。
 		List<Creature> killed = creatures
 			.Where(creature => creature is { IsAlive: false, CombatId: { } combatId }
 				&& ExactDoomTargets.Contains(combatId)
 				&& !_rewardedDoomTargets.Contains(combatId)
+				&& CountsAsKill(creature)
 				&& HasAppliedByOwner<DoomPower>(creature))
 			.ToList();
 		if (killed.Count > 0)
@@ -161,7 +165,7 @@ public sealed class RzdiyHex093Rune : PackHexRune
 		}
 	}
 
-	/// <summary>在灾厄处决之前记录哪些敌人没有溢出。</summary>
+	/// <summary>在灾厄处决之前记录哪些敌人没有溢出（致命的判定挪到 AfterDiedToDoom 里做）。</summary>
 	[HarmonyPatch(typeof(DoomPower), nameof(DoomPower.DoomKill))]
 	[PackPatch("rune.rzdiy-093.doom-exact-kill", "弑神者", Hexes = [typeof(RzdiyHex093Rune)])]
 	private static class DoomKillPatch
@@ -176,7 +180,8 @@ public sealed class RzdiyHex093Rune : PackHexRune
 					continue;
 				}
 
-				if (!creature.IsDead && CountsAsKill(creature) && creature.GetPower<DoomPower>()?.Amount == creature.CurrentHp)
+				// 只看「灾厄层数恰好等于当前生命」的未溢出；CountsAsKill 交到 AfterDiedToDoom（所有目标都已死后）再判。
+				if (!creature.IsDead && creature.GetPower<DoomPower>()?.Amount == creature.CurrentHp)
 				{
 					ExactDoomTargets.Add(combatId);
 				}

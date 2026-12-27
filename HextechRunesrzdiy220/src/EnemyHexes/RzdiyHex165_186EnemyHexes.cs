@@ -250,11 +250,20 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 			&& combatState.Enemies.Any(enemy => enemy != Owner && enemy.IsAlive);
 	}
 
+	// 其他「死而不移出战斗」的复活机制（仆从大师的 IllusionPower、千足虫的 ReattachPower、TestSubject 的 AdaptablePower、
+	// WaterfallGiant 的 SteamEruptionPower 等）已经在用自己的 MoveState 安排复活。
+	// 再让生命链接排一套会互相覆盖 MoveState：后设置的生效，另一套的 isReviving 永远清不掉 → ShouldAllowHitting 永久 false
+	// → 敌人打不到、战斗卡死。这种敌人把死亡交给那套机制（同 仆从大师+炸弹人：幻像复活优先）。
+	private bool HasOtherDeathKeeper(Creature creature)
+	{
+		return creature.Powers.Any(power => power is not RzdiyHex186EnemyPower && !power.ShouldCreatureBeRemovedFromCombatAfterDeath(creature));
+	}
+
 	// 生命链接（同生共死）：与其他敌人同生共死——只要还有别的敌人活着，死亡后 2 回合以 50% 生命复活。
 	// 敌人每次死亡只处理一次：只有 Owner 自己的这个能力实例会处理（AfterDeath 的 creature == Owner 判断）。
 	public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature, CardModel? source, bool wasRemovalPrevented, float deathAnimLength)
 	{
-		if (wasRemovalPrevented || creature != Owner || !HasOtherAliveEnemy())
+		if (wasRemovalPrevented || creature != Owner || Link.IsReviving || !HasOtherAliveEnemy() || HasOtherDeathKeeper(creature))
 		{
 			return;
 		}
@@ -378,7 +387,8 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 
 	public override bool ShouldOwnerDeathTriggerFatal()
 	{
-		return !HasOtherAliveEnemy();
+		// 已交给别的复活机制（幻像等）时，致命判定也跟着那套走，和没有生命链接时一致。
+		return HasOtherDeathKeeper(Owner) || !HasOtherAliveEnemy();
 	}
 
 	// 复活后兜底：把不允許负数的负层数能力清掉（正常不会发生；防止旧存档/外部兼容层留下负数 buff）。
