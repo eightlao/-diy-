@@ -589,7 +589,7 @@
   "RZDIY_HEX169_ENEMY_RUNE.title": "Cursed Necklace",
   "RZDIY_HEX169_ENEMY_RUNE.description": "[gold]Room types[/gold] beyond [blue]3[/blue]/[blue]2[/blue]/[blue]1[/blue] floors are hidden.",
   "RZDIY_HEX169_ENEMY_RUNE.flavor": "The fewer beads left, the closer the fog.",
-  "rzdiyHex169EnemyRune.enemyDescription": "[gold]Room types[/gold] beyond [blue]5[/blue]/[blue]4[/blue]/[blue]3[/blue] floors are hidden.",
+  "rzdiyHex169EnemyRune.enemyDescription": "[gold]Room types[/gold] beyond [blue]3[/blue]/[blue]2[/blue]/[blue]1[/blue] floors are hidden.",
   "RZDIY_HEX170_ENEMY_RUNE.title": "Little House",
   "RZDIY_HEX170_ENEMY_RUNE.description": "Enemies gain [blue]5[/blue] base Max HP. At the start of combat, enemies gain [blue]5[/blue] [gold]Block[/gold] and [blue]1[/blue] [gold]Strength[/gold].",
   "RZDIY_HEX170_ENEMY_RUNE.flavor": "A small house, big enough for a whole grudge.",

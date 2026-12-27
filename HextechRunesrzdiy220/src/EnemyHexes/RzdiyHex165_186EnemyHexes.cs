@@ -89,7 +89,7 @@ public sealed class RzdiyHex169EnemyRune : EnemyHexDisplayRelic
 
 public sealed class RzdiyHex169EnemyPower : EnemyHexPower
 {
-	/// <summary>前方 5/4/3 层以外的房间类型一律显示为未知房间。只影响本机画面。</summary>
+	/// <summary>前方 3/2/1 层以外的房间类型一律显示为未知房间。只影响本机画面。</summary>
 	[HarmonyPatch(typeof(NNormalMapPoint), "UpdateIcon")]
 	[PackPatch("enemy-hex.rzdiy-169.room-type-icon", "敌方海克斯：诅咒项链")]
 	private static class RoomTypeIconPatch
