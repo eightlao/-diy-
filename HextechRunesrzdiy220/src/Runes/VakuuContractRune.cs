@@ -20,9 +20,10 @@ public sealed class VakuuContractRune : PackHexRune
 	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
 	public bool SavedAllowInjectedVakuu { get; set; }
 
+	// 限一层（第一幕）出现：非一层不再作为候选出现；已持有过也不再出现。
 	protected override bool IsSelectable(Player player)
 	{
-		return player.GetRelic<VakuuContractRune>() == null;
+		return player.RunState.CurrentActIndex == 0 && player.GetRelic<VakuuContractRune>() == null;
 	}
 
 	// 选择海克斯时已经过了本幕的先古之民，所以拿到后立即挂起，本幕也有额外的瓦库。
