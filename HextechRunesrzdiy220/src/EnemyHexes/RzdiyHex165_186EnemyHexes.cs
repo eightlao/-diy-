@@ -2,6 +2,7 @@
 using System.Text.RegularExpressions;
 using Godot;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Entities.CardRewardAlternatives;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
@@ -81,7 +82,7 @@ public sealed class RzdiyHex168EnemyPower : EnemyHexPower
 	}
 }
 
-/// <summary>敌方「诅咒项链」：前方 3/2/1 层以外的房间类型不可见。当前版本仅登记，效果待实现。</summary>
+/// <summary>敌方「诅咒项链」：默认前方 3/2/1 层以外的房间类型不可见；火堆诅咒开启时改为只保留休息处（火堆）可见。</summary>
 public sealed class RzdiyHex169EnemyRune : EnemyHexDisplayRelic
 {
 	protected override string IconFileName => "vakuuMockeryRune.png";
@@ -103,9 +104,15 @@ public sealed class RzdiyHex169EnemyPower : EnemyHexPower
 				return;
 			}
 
+			// 火堆诅咒开启时无视 3/2/1 层距离，只保留休息处；关闭时沿用旧的距离规则。
 			int limit = runState.CurrentActIndex switch { 0 => 3, 1 => 2, _ => 1 };
 			int currentRow = runState.CurrentMapCoord?.row ?? 0;
-			if (__instance.Point.coord.row - currentRow <= limit)
+			if (!FireCurseRules.ShouldHideNormalMapPointByEnemyCurse(
+				__instance.Point.PointType,
+				FireCurseSettings.Enabled,
+				__instance.Point.coord.row,
+				currentRow,
+				limit))
 			{
 				return;
 			}

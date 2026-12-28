@@ -48,6 +48,16 @@ public sealed class RzdiyLessonLearnedCard : HextechOwnerPoolTokenCard
 
 	private void UpgradeRandomDeckCard()
 	{
+		// 斩杀最后一个敌人时战斗正在收尾（IsEnding），此时 CardCmd.Upgrade 会直接返回，
+		// 升级动画也会和战斗结束挤在一起。持有可用的对应海克斯时先把次数记在符文上，
+		// 等奖励界面即将展示（或没有奖励的战后结算）时再按磨刀石的形式升级。
+		// 融化/失效的符文不会收到战后 Hook，这种情况仍走下面的旧路径。
+		if (CombatManager.Instance.IsEnding && Owner.GetRelic<RzdiyHex023Rune>() is { IsMelted: false } rune)
+		{
+			rune.QueuePendingUpgrade();
+			return;
+		}
+
 		List<CardModel> upgradable = Owner.Deck.Cards.Where(static card => card.IsUpgradable).ToList();
 		if (upgradable.Count == 0)
 		{
@@ -64,8 +74,8 @@ public sealed class RzdiyLessonLearnedCard : HextechOwnerPoolTokenCard
 	}
 
 	/// <summary>
-	/// 斩杀最后一个敌人后战斗进入结束阶段，此时 <see cref="CardCmd"/> 的升级命令会直接返回，
-	/// 所以这种情况要自己走一遍它的步骤：记入本层历史、升级、播放升级动画。
+	/// 非结束阶段的常规升级直接交给 <see cref="CardCmd"/>；没有持有「勤学精进」海克斯却通过其他途径
+	/// 拿到这张牌时，战末仍走旧的手动路径：记入本层历史、升级、播放升级动画。
 	/// </summary>
 	private static void UpgradeDeckCard(CardModel card)
 	{

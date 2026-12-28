@@ -153,4 +153,5 @@ MegaCrit.Sts2.Core.Models.Relics.Wuppy+<AfterObtained>d__28.MoveNext() 291d3ea49
 MegaCrit.Sts2.Core.Models.Relics.Wuppy.AfterObtained() 48ceef884be68b3fc96dd7666311a573a3fd69c7
 MegaCrit.Sts2.Core.Nodes.Combat.NIntent.OnHovered() c638539fb318cf2e60e6be37321907a8192ab533
 MegaCrit.Sts2.Core.Nodes.Potions.NPotionPopup.OnDiscardButtonPressed(NButton) dddacb093183e96b97bdc35435605fd9fc2a056e
+MegaCrit.Sts2.Core.Nodes.Screens.Map.NMapScreen.HighlightPointType(MapPointType) 31bc1587660a0171be68d4572505f3391f1623fb
 MegaCrit.Sts2.Core.Runs.RunState.AddVisitedMapCoord(MapCoord) 15b2d1ec6dbff3cf38a4ba648e3b903fb8441d2f

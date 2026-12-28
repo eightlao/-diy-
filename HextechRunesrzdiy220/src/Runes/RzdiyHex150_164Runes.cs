@@ -7,13 +7,17 @@ using MegaCrit.Sts2.Core.Saves;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>「涅奥的遗产」（通用，银）：失去你的初始遗物，从涅奥事件可能给出的全部遗物里等概率随机获得 4 个未持有的。</summary>
+/// <summary>「涅奥的遗产」（通用，银）：失去你的初始遗物，从涅奥事件可能给出的全部遗物里等概率随机获得 4 个未持有的；已持有欧洛巴斯之触时不作为候选，直接取得则免费获得 4 个。</summary>
 /// <remarks>
 /// 不能只发四个名字带 Neows 的遗物：玩家在涅奥开局可能已持有其中之一（如涅奥的骨头），跳过已持有后只会新增 3 个。
 /// 池子与「巨型产业」同一口径：涅奥事件可能给出的全部遗物，按 IsAllowedAtNeow 过滤并排除已持有。
 /// 每次都在当前全部可获得的遗物里等概率抽取，没有任何“骨头优先”的排序或兜底；
 /// 若前一件遗物的效果（如涅奥的骨头、胶囊）提前发放了池中其他遗物，下一次抽取会先剔除它，再从剩余池中均匀补位，
 /// 因此直接发放的 4 个遗物互不重复，也不会因为已持有而被固定顺延到某一件特定遗物。
+/// 已持有欧洛巴斯之触时，角色初始遗物早已被替换成进阶版（含本体补充的“+”版），本符文不再进入候选、锻造或随机发放池；
+/// 若经直接发放/事件等路径取得，AfterObtained 明确跳过移除步骤，不碰任何遗物（包括进阶版初始遗物），仍免费发放 4 个。
+/// 先取得本符文、后取得欧洛巴斯之触时，角色初始遗物已被本符文移除；上游欧洛巴斯之触会跳过本包海克斯，
+/// 找不到真正的角色初始遗物时不会替换（详见上游 TouchOfOrobasStarterHooks）。
 /// </remarks>
 public sealed class RzdiyHex150Rune : PackHexRune
 {
@@ -21,14 +25,29 @@ public sealed class RzdiyHex150Rune : PackHexRune
 
 	public override bool HasUponPickupEffect => true;
 
+	// 已持有欧洛巴斯之触时初始遗物已变成进阶版：不刷新、不进候选池/锻造/随机发放，避免抽到后无事可做或误删进阶版初始遗物。
+	protected override bool IsSelectable(Player player)
+	{
+		return player.GetRelic<TouchOfOrobas>() == null;
+	}
+
 	public override async Task AfterObtained()
 	{
-		foreach (RelicModel starter in Owner.Character.StartingRelics.ToList())
+		// 欧洛巴斯之触把角色初始遗物替换成进阶版后，原初始遗物已不在遗物栏；直接发放/事件取得时改为免费发 4 个，不移除任何遗物。
+		if (Owner.GetRelic<TouchOfOrobas>() != null)
 		{
-			RelicModel? owned = Owner.Relics.FirstOrDefault(relic => relic.Id == starter.Id);
-			if (owned != null)
+			PackLog.Info(nameof(RzdiyHex150Rune), $"player {Owner.NetId} 已持有欧洛巴斯之触：跳过移除初始遗物，直接免费发放 {NeowRelicCount} 个涅奥遗物。");
+		}
+		else
+		{
+			// 未持有欧洛巴斯之触时保持旧逻辑；找不到角色初始遗物（已失去或该角色本就没有）时跳过，不误删其它遗物。
+			foreach (RelicModel starter in Owner.Character.StartingRelics.ToList())
 			{
-				await RelicCmd.Remove(owned);
+				RelicModel? owned = Owner.Relics.FirstOrDefault(relic => relic.Id == starter.Id);
+				if (owned != null)
+				{
+					await RelicCmd.Remove(owned);
+				}
 			}
 		}
 

@@ -1,10 +1,11 @@
 using Godot;
 using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>「诅咒项链」（通用）：能量上限增加 1 点；你在地图上看不到房间类型。</summary>
+/// <summary>「诅咒项链」（通用）：能量上限增加 1 点；你在地图上看不到房间类型（火堆诅咒开启时只保留休息处/火堆可见）。</summary>
 public sealed class RzdiyHex117Rune : PackHexRune
 {
 	private const string UnknownRoomIcon = "map_unknown";
@@ -19,6 +20,13 @@ public sealed class RzdiyHex117Rune : PackHexRune
 		return player == Owner ? amount + DynamicVars.Energy.BaseValue : amount;
 	}
 
+	public override Task AfterObtained()
+	{
+		// 火堆诅咒开启时：选择我方诅咒项链后，清掉本机玩家在地图上画的字迹。
+		FireCurseMap.ClearLocalDrawingsIfEnabled("player-hex-117-selected");
+		return Task.CompletedTask;
+	}
+
 	/// <summary>把普通地图节点的图标都换成未知房间。只影响本机画面，因此按本机玩家判断。</summary>
 	[HarmonyPatch(typeof(NNormalMapPoint), "UpdateIcon")]
 	[PackPatch("rune.rzdiy-117.room-type-icon", "诅咒项链：隐藏房间类型", Hexes = [typeof(RzdiyHex117Rune)], Optional = true)]
@@ -29,6 +37,12 @@ public sealed class RzdiyHex117Rune : PackHexRune
 		{
 			if (RunManager.Instance.DebugOnlyGetState() is not { } runState
 				|| LocalContext.GetMe(runState.Players)?.GetRelic<RzdiyHex117Rune>() == null)
+			{
+				return;
+			}
+
+			// 火堆诅咒开启时休息处保持原图标（可以被看清）；其余房间类型仍显示为未知。
+			if (!FireCurseRules.ShouldHideNormalMapPointByPlayerCurse(__instance.Point.PointType, FireCurseSettings.Enabled))
 			{
 				return;
 			}

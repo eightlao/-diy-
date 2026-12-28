@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models.Relics;
 using HextechRunes;
 using HextechRunesrzdiy220;
@@ -39,6 +40,7 @@ internal static class Program
 		List<string> problems = [.. StartupProblems];
 		problems.AddRange(CheckPureHelpers());
 		problems.AddRange(CheckUniformDraw());
+		problems.AddRange(CheckFireCurseRules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -190,6 +192,74 @@ internal static class Program
 			if (actual != expected)
 			{
 				yield return $"stage tier {label}: expected {expected}, got {actual}";
+			}
+		}
+	}
+
+	/// <summary>火堆诅咒规则纯函数回归：图标隐藏、图例高亮白名单、首次选择清字迹。</summary>
+	private static IEnumerable<string> CheckFireCurseRules()
+	{
+		foreach (MapPointType type in Enum.GetValues<MapPointType>())
+		{
+			bool hideWithCampfire = FireCurseRules.ShouldHideNormalMapPointByPlayerCurse(type, campfireCurseEnabled: true);
+			bool expectedHide = type != MapPointType.RestSite;
+			if (hideWithCampfire != expectedHide)
+			{
+				yield return $"fire curse player icon {type}: expected hide={expectedHide}, got {hideWithCampfire}";
+			}
+			if (!FireCurseRules.ShouldHideNormalMapPointByPlayerCurse(type, campfireCurseEnabled: false))
+			{
+				yield return $"fire curse player icon {type}: old rule should hide every point type";
+			}
+		}
+
+		(MapPointType Type, bool Campfire, int Row, int CurrentRow, int Limit, bool Expected)[] enemyCases =
+		[
+			(MapPointType.RestSite, false, 10, 0, 3, true),
+			(MapPointType.Monster, false, 10, 0, 3, true),
+			(MapPointType.Monster, false, 3, 0, 3, false),
+			(MapPointType.Elite, false, 4, 0, 3, true),
+			(MapPointType.RestSite, true, 99, 0, 3, false),
+			(MapPointType.Monster, true, 1, 0, 3, true),
+			(MapPointType.Monster, true, 99, 0, 3, true),
+			(MapPointType.Shop, true, 0, 0, 1, true)
+		];
+		foreach ((MapPointType type, bool campfire, int row, int currentRow, int limit, bool expected) in enemyCases)
+		{
+			bool actual = FireCurseRules.ShouldHideNormalMapPointByEnemyCurse(type, campfire, row, currentRow, limit);
+			if (actual != expected)
+			{
+				yield return $"fire curse enemy icon {type} campfire={campfire} row={row}/{currentRow} limit={limit}: expected hide={expected}, got {actual}";
+			}
+		}
+
+		foreach (MapPointType type in Enum.GetValues<MapPointType>())
+		{
+			if (!FireCurseRules.IsLegendHighlightAllowed(type, campfireCurseActive: false))
+			{
+				yield return $"fire curse legend {type}: should be allowed while no campfire curse is active";
+			}
+			bool expectedAllowed = type is MapPointType.RestSite or MapPointType.Unassigned;
+			bool actualAllowed = FireCurseRules.IsLegendHighlightAllowed(type, campfireCurseActive: true);
+			if (actualAllowed != expectedAllowed)
+			{
+				yield return $"fire curse legend {type}: expected allowed={expectedAllowed}, got {actualAllowed}";
+			}
+		}
+
+		(bool Enabled, bool WasActive, bool IsActive, bool Expected)[] drawingCases =
+		[
+			(false, false, true, false),
+			(true, false, true, true),
+			(true, true, true, false),
+			(true, false, false, false)
+		];
+		foreach ((bool enabled, bool wasActive, bool isActive, bool expected) in drawingCases)
+		{
+			bool actual = FireCurseRules.ShouldClearDrawingsForEnemySelection(enabled, wasActive, isActive);
+			if (actual != expected)
+			{
+				yield return $"fire curse drawings enabled={enabled} wasActive={wasActive} isActive={isActive}: expected {expected}, got {actual}";
 			}
 		}
 	}

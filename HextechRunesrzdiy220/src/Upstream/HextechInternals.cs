@@ -112,6 +112,14 @@ internal static class HextechInternals
 	/// <summary>敌方海克斯的 enemyDescription 成品文本（已做玩家数缩放与变量替换）。</summary>
 	internal static MethodInfo? GetEnemyHexDescriptionFormatted { get; } = FindMethodByArity(MonsterHexCatalog, "GetEnemyHexDescriptionFormatted", 1);
 
+	/// <summary>本幕敌方海克斯落定（含玩家调整后的最终集合）；火堆诅咒清字迹用。</summary>
+	internal static MethodInfo? SetMonsterHexesForAct { get; } = FindMethodByArity(MayhemModifier, "SetMonsterHexesForAct", 2);
+
+	// 欧洛巴斯之触对“真正初始遗物”的判断（上游 TouchOfOrobasStarterHooks）；手摇鼓兼容补丁用。
+	private static readonly Type? OrobasStarterHooks = FindType("TouchOfOrobasStarterHooks");
+	internal static MethodInfo? IsHextechCustomStarterRelic { get; } = FindMethod(OrobasStarterHooks, "IsHextechCustomStarterRelic", typeof(RelicModel));
+	internal static MethodInfo? FindCharacterStarterRelic { get; } = FindMethod(OrobasStarterHooks, "FindCharacterStarterRelic", typeof(Player));
+
 	internal static MethodInfo? GetMonsterHexRarity { get; } = FindMethodByArity(MonsterHexCatalog, "GetMonsterHexRarity", 1);
 
 	/// <summary>敌方海克斯编号到展示遗物类型的对应，含内置与外部登记。</summary>

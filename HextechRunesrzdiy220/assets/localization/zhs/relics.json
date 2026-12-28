@@ -651,5 +651,8 @@
   "RZDIY_HEX187_RUNE.flavor": "有人还站着，就没人真正倒下。",
   "RZDIY_HEX188_RUNE.title": "五重战神",
   "RZDIY_HEX188_RUNE.description": "战斗开始时，从[gold]残暴[/gold]、[gold]好勇斗狠[/gold]、[gold]研习[/gold]、[gold]必备工具[/gold]、[gold]机器学习[/gold]、[gold]虚空之唤[/gold]、[gold]倦怠[/gold]中随机获得一种效果；再重复[blue]5[/blue]次。",
-  "RZDIY_HEX188_RUNE.flavor": "五个战神排队上场，嗓门一个比一个大。"
+  "RZDIY_HEX188_RUNE.flavor": "五个战神排队上场，嗓门一个比一个大。",
+  "RZDIY_HEX117_RUNE.description_fire_curse": "在每回合开始时，额外获得[blue]1[/blue]点能量。你无法看清火堆以外的房间类型。",
+  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "你无法看清火堆以外的房间类型。",
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "你无法看清火堆以外的房间类型。"
 }

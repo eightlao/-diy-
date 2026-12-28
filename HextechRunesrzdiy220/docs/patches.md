@@ -16,8 +16,9 @@
 | `rune.rzdiy-029.ancient-generation` | `BundleOfJoy.OnPlay` | 持有「升级：新生之喜」 | 候选牌池写死在方法里 |
 | `rune.rzdiy-043.purchase-limit` | `MerchantEntry.OnTryPurchaseUnsynchronized` | 持有「超前消费」且本店已买 4 个属性锻造器 | 没有“能否购买”的 Hook，改成缺货会让货位消失 |
 | `rune.rzdiy-062.dig-all-relics` | `DigRestSiteOption.OnSelect` | 持有「宝藏发掘」 | 候选遗物池写死在方法里 |
-| `rune.rzdiy-063.stock` | `MerchantInventory.GetDefaultRelicEntries` | 持有「巨型产业」，且不在「会员卡」的特殊商店 | 用后缀替换货位会先从遗物池抽走一件再丢掉 |
-| `rune.rzdiy-063.restock` | `MerchantRelicEntry.RestockAfterPurchase` | 持有「巨型产业」，买走的是先古遗物 | 没有 Hook 能指定补什么 |
+| `rune.rzdiy-063.stock` | `MerchantInventory.GetDefaultRelicEntries` | 持有「巨型产业」，不在「会员卡」的特殊商店，且至少一格抽中先古并有可用先古池 | 用后缀替换货位会先从遗物池抽走一件再丢掉 |
+| `rune.rzdiy-063.restock` | `MerchantRelicEntry.RestockAfterPurchase` | 持有「巨型产业」，不在「会员卡」的特殊商店，买走的是非 hextech 条目，且该格抽中先古并有可用先古池 | 没有 Hook 能指定补什么 |
+| `shared.fire-curse.legend-highlight` | `NMapScreen.HighlightPointType` | 火堆诅咒开关开启且当前有我方或敌方诅咒项链；只放行休息处与 `Unassigned` | 图例悬停直接调用该方法，没有“是否允许高亮”的 Hook |
 | `rune.rzdiy-118.intent-hover` | `NIntent.OnHovered` | 本地玩家的「符文圆顶」正在隐藏意图 | 方法唯一的作用就是弹出说明 |
 | `rune.rzdiy-149.arrow-supply` | `ArrowCmd.TryShootArrow` | 持有「无限」且没有可用箭矢 | 原版没有箭矢时也触发一次 `AfterArrowShot`，用后缀补箭会触发两次 |
 | `ui.power-icon`、`ui.power-big-icon` | `PowerModel.Icon`、`PowerModel.BigIcon` | 本包的能力且图标已找到 | 原版按固定目录加载，找不到时每次都报错 |
@@ -32,7 +33,7 @@
 
 标有 `CopiesVanillaLogic = true`。目标方法的 IL 指纹记在 [`snapshots/vanilla_methods.txt`](../tests/HextechRunesrzdiy220.Tests/snapshots/vanilla_methods.txt)，游戏更新后指纹变化时测试会失败，需要对照新版原方法重新核对，再用 `--update` 更新。
 
-除上表中的 `map.revisit`、`rune.rzdiy-029.ancient-generation`、`rune.rzdiy-062.dig-all-relics`、`rune.rzdiy-063.stock` 和 `rune.rzdiy-149.arrow-supply` 外，还有：
+除上表中的 `map.revisit`、`rune.rzdiy-029.ancient-generation`、`rune.rzdiy-062.dig-all-relics`、`rune.rzdiy-063.stock`、`rune.rzdiy-063.restock` 和 `rune.rzdiy-149.arrow-supply` 外，还有：
 
 | 编号 | 目标 | 照抄的内容 |
 | --- | --- | --- |
