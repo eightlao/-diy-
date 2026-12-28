@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Map;
@@ -41,6 +42,7 @@ internal static class Program
 		problems.AddRange(CheckPureHelpers());
 		problems.AddRange(CheckUniformDraw());
 		problems.AddRange(CheckFireCurseRules());
+		problems.AddRange(CheckViperKissAndSharedLifeRules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -264,6 +266,99 @@ internal static class Program
 		}
 	}
 
+	/// <summary>毒蛇之吻与玩家同生共死规则回归：3 点中毒、只触发一次、25% 复活血量、玩家方回合与持有者兜底。</summary>
+	private static IEnumerable<string> CheckViperKissAndSharedLifeRules()
+	{
+		(bool AlreadyTriggered, int UnblockedDamage, bool HasSource, bool Expected)[] triggerCases =
+		[
+			(false, 1, true, true),
+			(false, 7, true, true),
+			(true, 7, true, false),
+			(false, 0, true, false),
+			(false, -3, true, false),
+			(false, 7, false, false),
+			(true, 7, false, false)
+		];
+		foreach ((bool alreadyTriggered, int unblockedDamage, bool hasSource, bool expected) in triggerCases)
+		{
+			bool actual = ViperKissRules.ShouldTrigger(alreadyTriggered, unblockedDamage, hasSource);
+			if (actual != expected)
+			{
+				yield return $"viper kiss trigger already={alreadyTriggered} damage={unblockedDamage} source={hasSource}: expected {expected}, got {actual}";
+			}
+		}
+		if (ViperKissRules.PoisonAmount != 3m)
+		{
+			yield return $"viper kiss poison amount: expected 3, got {ViperKissRules.PoisonAmount}";
+		}
+
+		(int MaxHp, decimal ExpectedHp)[] reviveCases =
+		[
+			(0, 1m), (1, 1m), (2, 1m), (3, 1m), (4, 1m), (5, 2m),
+			(10, 3m), (40, 10m), (80, 20m), (100, 25m), (101, 26m), (1000, 250m)
+		];
+		foreach ((int maxHp, decimal expectedHp) in reviveCases)
+		{
+			decimal actual = SharedLifeReviveRules.ReviveHp(maxHp);
+			if (actual != expectedHp)
+			{
+				yield return $"shared life revive hp maxHp={maxHp}: expected {expectedHp}, got {actual}";
+			}
+		}
+		if (SharedLifeReviveRules.ReviveHpFraction != 0.25m)
+		{
+			yield return $"shared life hp fraction: expected 0.25, got {SharedLifeReviveRules.ReviveHpFraction}";
+		}
+		(int BaseSlots, int Current, int ExpectedMissing)[] orbCases =
+		[
+			(3, 0, 3), (3, 1, 2), (3, 3, 0), (3, 5, 0), (0, 0, 0), (0, 2, 0), (12, 0, 10), (3, -1, 3)
+		];
+		foreach ((int baseSlots, int current, int expectedMissing) in orbCases)
+		{
+			int actual = SharedLifeReviveRules.MissingBaseOrbCapacity(baseSlots, current);
+			if (actual != expectedMissing)
+			{
+				yield return $"shared life orb capacity base={baseSlots} current={current}: expected {expectedMissing}, got {actual}";
+			}
+		}
+		if (SharedLifeReviveRules.ShouldReviveAtSideEnd(CombatSide.Player) || !SharedLifeReviveRules.ShouldReviveAtSideEnd(CombatSide.Enemy))
+		{
+			yield return "shared life revive timing: must trigger at enemy side end (before next player turn)";
+		}
+
+		(bool HasHolder, bool AnyAlive, bool AnyDead, bool Expected)[] attemptCases =
+		[
+			(true, true, true, true),
+			(false, true, true, false),
+			(true, false, true, false),
+			(true, true, false, false),
+			(true, false, false, false)
+		];
+		foreach ((bool hasHolder, bool anyAlive, bool anyDead, bool expected) in attemptCases)
+		{
+			bool actual = SharedLifeReviveRules.ShouldAttemptRevive(hasHolder, anyAlive, anyDead);
+			if (actual != expected)
+			{
+				yield return $"shared life attempt holder={hasHolder} alive={anyAlive} dead={anyDead}: expected {expected}, got {actual}";
+			}
+		}
+
+		// 时机回归：玩家 187 必须走二参 AfterTurnEnd 虚方法（sealed 三参 AfterSideTurnEnd 会转调），
+		// 不能再挂在 AfterPlayerTurnStart 或 BeforeSideTurnStart（否则复活者会漏掉回合开始 Hook）。
+		MethodInfo[] rune187Methods = typeof(RzdiyHex187Rune)
+			.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly);
+		bool hasAfterTurnEnd = rune187Methods.Any(static method => method.Name == "AfterTurnEnd" && method.GetParameters().Length == 2);
+		bool hasAfterPlayerTurnStart = rune187Methods.Any(static method => method.Name == "AfterPlayerTurnStart");
+		bool hasBeforeSideTurnStart = rune187Methods.Any(static method => method.Name == "BeforeSideTurnStart");
+		if (!hasAfterTurnEnd)
+		{
+			yield return "shared life timing: RzdiyHex187Rune must override 2-arg AfterTurnEnd";
+		}
+		if (hasAfterPlayerTurnStart || hasBeforeSideTurnStart)
+		{
+			yield return "shared life timing: RzdiyHex187Rune must not keep AfterPlayerTurnStart/BeforeSideTurnStart";
+		}
+	}
 	/// <summary>均匀抽取回归：没有固定首位/骨头优先；动态剔除已持有后仍补满且不重复；池空与越界有明确行为。</summary>
 	private static IEnumerable<string> CheckUniformDraw()
 	{

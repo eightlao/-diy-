@@ -1,10 +1,16 @@
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>「毒蛇之吻」（静默猎手，银）：每场战斗首次受到未被格挡的伤害时，将其一半转化为对来源的中毒；你的回合开始时额外获得 1 点能量。</summary>
+/// <summary>「毒蛇之吻」（静默猎手，银）：每场战斗首次受到有来源的未被格挡伤害时，获得 3 点中毒；你的回合开始时额外获得 1 点能量。</summary>
+/// <remarks>
+/// 原版毒伤结算也会走 AfterDamageReceived（dealer/cardSource 均为空）；若把它算作首次受伤，
+/// 在毒结算中途 +3 毒会提高同一次毒伤后续层的伤害。这里只把有来源（攻击/卡牌自伤/反伤等）的未格挡伤害计为触发，
+/// 纯毒伤、无来源扣血与致死一击不触发；目标必须是实际承伤者（Osty/Wuppy 代挡不会误触发）。
+/// </remarks>
 public sealed class RzdiyHex173Rune : PackHexRune
 {
 	private bool _triggeredThisCombat;
@@ -17,18 +23,14 @@ public sealed class RzdiyHex173Rune : PackHexRune
 
 	public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result, ValueProp props, Creature? dealer, CardModel? cardSource)
 	{
-		if (target != Owner.Creature || _triggeredThisCombat || result.UnblockedDamage <= 0)
+		if (target != Owner.Creature || Owner.Creature.IsDead || !ViperKissRules.ShouldTrigger(_triggeredThisCombat, result.UnblockedDamage, dealer != null || cardSource != null))
 		{
 			return;
 		}
 
 		_triggeredThisCombat = true;
-		if (dealer is { Side: CombatSide.Enemy })
-		{
-			int poison = Math.Max(1, result.UnblockedDamage / 2);
-			Flash([dealer]);
-			await PowerCmd.Apply<PoisonPower>(choiceContext, dealer, poison, Owner.Creature, null);
-		}
+		Flash();
+		await PowerCmd.Apply<PoisonPower>(choiceContext, Owner.Creature, ViperKissRules.PoisonAmount, Owner.Creature, null);
 	}
 
 	public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
@@ -409,99 +411,202 @@ public sealed class RzdiyHex184Rune : PackHexRune
 	}
 }
 
-/// <summary>「同生共死」（联机，彩）：回合开始时，若仍有玩家存活，将所有死亡的玩家以生命上限 50% 的生命复活。</summary>
+/// <summary>「同生共死」（联机，彩）：回合开始时，若仍有玩家存活，将所有死亡的玩家以生命上限 25% 的生命复活。</summary>
 public sealed class RzdiyHex187Rune : PackHexRune, IMultiplayerOnlyHex
 {
-	public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
+	// 在敌方回合结束、切回玩家方之前复活（HextechRelicBase.AfterTurnEnd 虚方法）。
+	// 这样所有复活者会在下一次玩家方 StartTurn 之前就位：正常重置能量、抽 5 张牌，并完整吃到
+	// BeforeSideTurnStart/AfterPlayerTurnStart 等回合开始 Hook；也修复了旧实现挂在 AfterPlayerTurnStart
+	// 时，死亡玩家已被 SetupPlayerTurn 跳过、是否补抽牌/补能量取决于玩家顺序的问题。
+	// 战斗已结束（敌人全灭）时不触发；持有者全死时由下方兜底补丁处理。
+	public override async Task AfterTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
 	{
-		List<Player> players = Owner.RunState.Players.ToList();
-		if (!players.Any(static p => p.Creature.IsAlive))
+		if (!SharedLifeReviveRules.ShouldReviveAtSideEnd(side))
 		{
 			return;
 		}
 
-		foreach (Player dead in players.Where(static p => p.Creature.IsDead).ToList())
-		{
-			try
-			{
-				Flash([dead.Creature]);
-				await CreatureCmd.Heal(dead.Creature, Math.Max(1m, Math.Ceiling(dead.Creature.MaxHp * 0.5m)));
-				RestoreCombatCardsIfEmpty(dead);
-			}
-			catch (Exception ex)
-			{
-				PackLog.Warn("RzdiyHex187", $"同生共死 revive failed: {ex.GetType().Name}: {ex.Message}");
-			}
-		}
+		await ReviveDeadPlayersAsync(Owner.RunState, this);
 	}
 
 	// 玩家死亡时原版 HandlePlayerDeath → RemoveDeadPlayerCardsFromCombat 会把其战斗牌全移除；
 	// 复活后如果没有牌就什么也做不了 → 按原版战斗开始的方式把牌组重新克隆进抽牌堆。
-	private static void RestoreCombatCardsIfEmpty(Player player)
+	// AddInternal 只发 CardAdded/ContentsChanged，不发 CardAddFinished；NCombatCardPile 的抽牌堆计数
+	// 依赖 CardAddFinished，不补发会一直停在 0（直到首张抽牌才被修正）。每张补发一次，计数与牌数一致。
+	private static int RestoreCombatCardsIfEmpty(Player player)
 	{
 		if (!player.Creature.IsAlive || player.PlayerCombatState is not { } combatCards || player.Creature.CombatState is not { } combatState)
 		{
-			return;
+			return 0;
 		}
 
 		int remaining = combatCards.Hand.Cards.Count + combatCards.DrawPile.Cards.Count + combatCards.DiscardPile.Cards.Count
 			+ combatCards.ExhaustPile.Cards.Count + combatCards.PlayPile.Cards.Count;
 		if (remaining > 0)
 		{
-			return;
+			PackLog.Warn("RzdiyHex187", $"revive found {remaining} residual combat card(s) for player {player.NetId}; deck restore skipped.");
+			return 0;
+		}
+
+		if (player.Deck.Cards.Count == 0)
+		{
+			return 0;
 		}
 
 		player.PopulateCombatState(player.RunState.Rng.Shuffle, combatState);
+		int restored = combatCards.DrawPile.Cards.Count;
+		for (int i = 0; i < restored; i++)
+		{
+			combatCards.DrawPile.InvokeCardAddFinished();
+		}
+
+		return restored;
 	}
 
-	internal static async Task ReviveDeadPlayersAsync(IRunState runState)
+	// 原版 CreatureCmd.Kill 对死亡玩家调用 OrbQueue.Clear()，会把充能球栏位上限也归零；
+	// 玩家复活后若不管，故障机器人等球位角色会永久 0 栏位。死亡时球本身已被清空，这里按战斗初始的基础
+	// 栏位数恢复（不含死前临时/卡牌/药水增加的额外栏位），并清掉死亡时残留在 UI 上的旧球位节点。
+	private static async Task<int> RestoreOrbCapacityAsync(Player player)
 	{
+		if (!player.Creature.IsAlive || player.PlayerCombatState is not { } combatCards)
+		{
+			return 0;
+		}
+
+		int currentCapacity = combatCards.OrbQueue.Capacity;
+		if (currentCapacity == 0)
+		{
+			NCombatRoom.Instance?.GetCreatureNode(player.Creature)?.OrbManager?.ClearOrbs();
+		}
+
+		int missing = SharedLifeReviveRules.MissingBaseOrbCapacity(player.BaseOrbSlotCount, currentCapacity);
+		if (missing <= 0)
+		{
+			return 0;
+		}
+
+		await OrbCmd.AddSlots(player, missing);
+		return missing;
+	}
+	internal static async Task ReviveDeadPlayersAsync(IRunState runState, RzdiyHex187Rune? notifier = null)
+	{
+		// 敌方全灭 / 战斗已在收尾时，交由原版 ReviveBeforeCombatEnd 以 1 点生命处理，不抢在战斗结束前按 25% 复活。
+		if (CombatManager.Instance.IsOverOrEnding)
+		{
+			return;
+		}
+
 		List<Player> players = runState.Players.ToList();
-		if (!players.Any(static p => p.Creature.IsAlive))
+		if (!SharedLifeReviveRules.ShouldAttemptRevive(
+			hasHolder: true,
+			anyPlayerAlive: players.Any(static p => p.Creature.IsAlive),
+			anyDeadPlayer: players.Any(static p => p.Creature.IsDead)))
 		{
 			return;
 		}
 
 		foreach (Player dead in players.Where(static p => p.Creature.IsDead).ToList())
 		{
-			try
-			{
-				await CreatureCmd.Heal(dead.Creature, Math.Max(1m, Math.Ceiling(dead.Creature.MaxHp * 0.5m)));
-				RestoreCombatCardsIfEmpty(dead);
-			}
-			catch (Exception ex)
-			{
-				PackLog.Warn("RzdiyHex187", $"同生共死 revive failed: {ex.GetType().Name}: {ex.Message}");
-			}
+			await ReviveOneAsync(dead, notifier);
 		}
 	}
 
-	// 持有者自己死了 → 其遗物随玩家被 DeactivateHooks 不再进 Hook 监听，原 AfterPlayerTurnStart 不会触发。
-	// 只要仍有存活玩家持有这枚海克斯（别的玩家也拿到过），就在任意玩家回合开始时照常触发。
-	[HarmonyPatch(typeof(Hook), nameof(Hook.AfterPlayerTurnStart))]
+	private static async Task ReviveOneAsync(Player dead, RzdiyHex187Rune? notifier)
+	{
+		if (!dead.Creature.IsDead)
+		{
+			return;
+		}
+
+		if (notifier != null)
+		{
+			try
+			{
+				notifier.Flash([dead.Creature]);
+			}
+			catch (Exception ex)
+			{
+				PackLog.Warn("RzdiyHex187", $"同生共死 flash failed for player {dead.NetId}: {ex.GetType().Name}: {ex.Message}");
+			}
+		}
+
+		try
+		{
+			// 死亡本身不清格挡；下一次玩家回合虽然通常会清格挡，但可能被保留格挡效果阻止或跳过。
+			// 复活者不应带着生前的格挡回来，这里统一清空。
+			dead.Creature.LoseBlockInternal(dead.Creature.Block);
+			await CreatureCmd.Heal(dead.Creature, SharedLifeReviveRules.ReviveHp(dead.Creature.MaxHp));
+		}
+		catch (Exception ex)
+		{
+			PackLog.Warn("RzdiyHex187", $"同生共死 revive failed for player {dead.NetId}: {ex.GetType().Name}: {ex.Message}");
+		}
+
+		if (!dead.Creature.IsAlive)
+		{
+			return;
+		}
+
+		int restored = 0;
+		try
+		{
+			restored = RestoreCombatCardsIfEmpty(dead);
+		}
+		catch (Exception ex)
+		{
+			PackLog.Warn("RzdiyHex187", $"同生共死 card restore failed for player {dead.NetId}: {ex.GetType().Name}: {ex.Message}");
+		}
+
+		int orbSlotsRestored = 0;
+		try
+		{
+			orbSlotsRestored = await RestoreOrbCapacityAsync(dead);
+		}
+		catch (Exception ex)
+		{
+			PackLog.Warn("RzdiyHex187", $"同生共死 orb slot restore failed for player {dead.NetId}: {ex.GetType().Name}: {ex.Message}");
+		}
+
+		PackLog.Info("RzdiyHex187", $"revived player {dead.NetId} at {dead.Creature.CurrentHp}/{dead.Creature.MaxHp} HP; restored {restored} combat card(s), {orbSlotsRestored} base orb slot(s).");
+	}
+
+	// 持有者自己死了 → 其遗物随玩家被 DeactivateHooks 不再进 Hook 监听，自己的 AfterTurnEnd 不会触发。
+	// 只要仍有人持有这枚海克斯，就在敌方回合结束的 Hook 全部跑完后兜底：持有者全死时由这里复活；
+	// 存活持有者的 Hook 因异常/其它模组干扰未完成时也由这里补一次（已复活者不会重复治疗）。
+	[HarmonyPatch(typeof(Hook), nameof(Hook.AfterSideTurnEnd), typeof(ICombatState), typeof(CombatSide), typeof(IEnumerable<Creature>))]
 	[PackPatch("rune.rzdiy-187.revive-owner-dead", "同生共死：持有者已死时仍触发")]
 	private static class OwnerDeadRevivePatch
 	{
 		[HarmonyPostfix]
-		private static void Postfix(ICombatState combatState, ref Task __result)
+		private static void Postfix(ICombatState combatState, CombatSide side, ref Task __result)
 		{
-			__result = AfterAsync(__result, combatState);
+			if (SharedLifeReviveRules.ShouldReviveAtSideEnd(side))
+			{
+				__result = AfterAsync(__result, combatState);
+			}
 		}
 
 		private static async Task AfterAsync(Task original, ICombatState combatState)
 		{
 			await original;
-			IRunState runState = combatState.RunState;
-			if (runState.Players.All(static p => p.Creature.IsDead))
+			try
 			{
-				return;
-			}
+				IRunState runState = combatState.RunState;
+				List<Player> players = runState.Players.ToList();
+				bool anyOwner = players.Any(static p => p.Relics.Any(static r => r is RzdiyHex187Rune));
+				if (!SharedLifeReviveRules.ShouldAttemptRevive(
+					hasHolder: anyOwner,
+					anyPlayerAlive: players.Any(static p => p.Creature.IsAlive),
+					anyDeadPlayer: players.Any(static p => p.Creature.IsDead)))
+				{
+					return;
+				}
 
-			bool anyOwner = runState.Players.Any(static p => p.Relics.Any(static r => r is RzdiyHex187Rune));
-			bool aliveOwner = runState.Players.Any(static p => p.Creature.IsAlive && p.Relics.Any(static r => r is RzdiyHex187Rune));
-			if (anyOwner && !aliveOwner)
-			{
 				await ReviveDeadPlayersAsync(runState);
+			}
+			catch (Exception ex)
+			{
+				PackLog.Warn("RzdiyHex187", $"同生共死 fallback revive failed: {ex.GetType().Name}: {ex.Message}");
 			}
 		}
 	}
