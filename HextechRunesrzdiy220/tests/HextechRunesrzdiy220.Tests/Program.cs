@@ -47,6 +47,7 @@ internal static class Program
 		problems.AddRange(CheckViperKissAndSharedLifeRules());
 		problems.AddRange(CheckWargodRules());
 		problems.AddRange(CheckRound227Rules());
+		problems.AddRange(CheckRound228Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -410,6 +411,33 @@ internal static class Program
 		if (!CrossCharacterHexes.UpgradeRuneMeetsDeckRequirement(bashUpgrade, [new Bash()]))
 		{
 			yield return "cross-character availability: BashUpgradeRune should be offered when Bash is in the deck";
+		}
+	}
+
+	/// <summary>round228 归类回归：紧急降落（016）第一幕不出现、第二幕起恢复；登记仍为银 / 储君。</summary>
+	private static IEnumerable<string> CheckRound228Rules()
+	{
+		if (RzdiyHex016Rune.IsOfferedInAct(0))
+		{
+			yield return "round228: 016 must not be offered in act 1";
+		}
+
+		if (!RzdiyHex016Rune.IsOfferedInAct(1) || !RzdiyHex016Rune.IsOfferedInAct(2))
+		{
+			yield return "round228: 016 should be offered from act 2 onward";
+		}
+
+		PlayerRuneRegistration? found = HextechInternals.GetPlayerRuneRegistrations()
+			.Where(registration => registration.Type == typeof(RzdiyHex016Rune))
+			.Cast<PlayerRuneRegistration?>()
+			.FirstOrDefault();
+		if (found is not { } registration)
+		{
+			yield return "round228: RzdiyHex016Rune is not registered";
+		}
+		else if (registration.Rarity != HextechRarityTier.Silver || registration.CharacterPool != PlayerRuneCharacterPool.Regent)
+		{
+			yield return $"round228: 016 expected Silver/Regent, got {registration.Rarity}/{registration.CharacterPool?.ToString() ?? "universal"}";
 		}
 	}
 
