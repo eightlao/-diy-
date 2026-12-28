@@ -47,7 +47,7 @@ internal static class Program
 		problems.AddRange(CheckViperKissAndSharedLifeRules());
 		problems.AddRange(CheckWargodRules());
 		problems.AddRange(CheckRound227Rules());
-		problems.AddRange(CheckRound228Rules());
+		problems.AddRange(CheckRound229Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -414,17 +414,20 @@ internal static class Program
 		}
 	}
 
-	/// <summary>round228 归类回归：紧急降落（016）第一幕不出现、第二幕起恢复；登记仍为银 / 储君。</summary>
-	private static IEnumerable<string> CheckRound228Rules()
+	/// <summary>round229 回归：紧急降落（016）仅第三幕出现；登记仍为银 / 储君；炸弹人在固定站位场景（千足虫）同排可点击摆放。</summary>
+	private static IEnumerable<string> CheckRound229Rules()
 	{
-		if (RzdiyHex016Rune.IsOfferedInAct(0))
+		foreach (int actIndex in new[] { 0, 1, 3 })
 		{
-			yield return "round228: 016 must not be offered in act 1";
+			if (RzdiyHex016Rune.IsOfferedInAct(actIndex))
+			{
+				yield return $"round229: 016 must not be offered in act index {actIndex}";
+			}
 		}
 
-		if (!RzdiyHex016Rune.IsOfferedInAct(1) || !RzdiyHex016Rune.IsOfferedInAct(2))
+		if (!RzdiyHex016Rune.IsOfferedInAct(2))
 		{
-			yield return "round228: 016 should be offered from act 2 onward";
+			yield return "round229: 016 should be offered only in act 3 (index 2)";
 		}
 
 		PlayerRuneRegistration? found = HextechInternals.GetPlayerRuneRegistrations()
@@ -433,11 +436,43 @@ internal static class Program
 			.FirstOrDefault();
 		if (found is not { } registration)
 		{
-			yield return "round228: RzdiyHex016Rune is not registered";
+			yield return "round229: RzdiyHex016Rune is not registered";
 		}
 		else if (registration.Rarity != HextechRarityTier.Silver || registration.CharacterPool != PlayerRuneCharacterPool.Regent)
 		{
-			yield return $"round228: 016 expected Silver/Regent, got {registration.Rarity}/{registration.CharacterPool?.ToString() ?? "universal"}";
+			yield return $"round229: 016 expected Silver/Regent, got {registration.Rarity}/{registration.CharacterPool?.ToString() ?? "universal"}";
+		}
+
+		// 千足虫精英：3 段占满 3 个固定槽位（镜头缩放 0.87 后大致在 x=960/1262/1563、y=694），旧逻辑右侧越界后掉到 y≈946 的手牌区。
+		(float X, float Y) millipede = BombLayoutRules.ChooseBesideFormation(
+			1920f,
+			164f,
+			new BombLayoutRules.EnemyFootprint(960f, 694f, 357f),
+			new BombLayoutRules.EnemyFootprint(1563.4f, 694f, 357f));
+		if (Math.Abs(millipede.Y - 694f) > 0.01f || millipede.X < 90f || millipede.X >= 960f || millipede.X + 82f > 1920f - 8f + 0.01f)
+		{
+			yield return $"round229: millipede bomb placement should be on-screen and left of the formation on the same row, got ({millipede.X}, {millipede.Y})";
+		}
+
+		(float X, float Y) roomy = BombLayoutRules.ChooseBesideFormation(
+			1920f,
+			164f,
+			new BombLayoutRules.EnemyFootprint(500f, 694f, 200f),
+			new BombLayoutRules.EnemyFootprint(1200f, 694f, 200f));
+		if (Math.Abs(roomy.X - 1400f) > 0.01f || Math.Abs(roomy.Y - 694f) > 0.01f)
+		{
+			yield return $"round229: bomb placement with room on the right expected (1400, 694), got ({roomy.X}, {roomy.Y})";
+		}
+
+		// 两侧都放不下：仍留在阵型同一行并夹进屏幕，不允许掉到下一行（旧逻辑会到 y≈946）。
+		(float X, float Y) tight = BombLayoutRules.ChooseBesideFormation(
+			1920f,
+			164f,
+			new BombLayoutRules.EnemyFootprint(300f, 694f, 700f),
+			new BombLayoutRules.EnemyFootprint(1550f, 694f, 700f));
+		if (Math.Abs(tight.Y - 694f) > 0.01f || tight.X < 90f || tight.X > 1830f)
+		{
+			yield return $"round229: tight-formation bomb placement should stay on the enemy row inside the screen, got ({tight.X}, {tight.Y})";
 		}
 	}
 

@@ -84,8 +84,6 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 	/// </summary>
 	private static class BombLayout
 	{
-		private const float NeighborGap = 18f;
-		private const float ScreenEdgeGap = 8f;
 		private const float SecondRowGap = 14f;
 
 		// 重排会把整排敌人左移。记下移动量，炸弹消失时移回去，多次召唤不会越移越远。
@@ -100,7 +98,11 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 					return;
 				}
 
-				if (combatState.Encounter is not { Slots.Count: > 0 } && VanillaMembers.PositionEnemies != null)
+				if (combatState.Encounter is { HasScene: true, Slots.Count: > 0 })
+				{
+					PlaceForSceneEncounter(room, bombNode);
+				}
+				else if (combatState.Encounter is not { Slots.Count: > 0 } && VanillaMembers.PositionEnemies != null)
 				{
 					RearrangeAll(combatState, room, bomb, bombNode);
 				}
@@ -147,6 +149,32 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 			}
 		}
 
+		// 千足虫等「自定义场景 + 固定槽位」遭遇专用兼容：槽位全占满时，旧逻辑把炸弹放到最右敌人右侧，
+		// 越界后掉到锚点下方（按千足虫场景标记与包围盒推算落点约 y=946，会落到手牌区/屏幕下缘，打不到）。这里只使用阵型同一行：
+		// 右侧放得下优先右侧；否则放最左敌人左侧；两侧都放不下也夹在屏幕边缘的同一行，不再掉第二行。
+		private static void PlaceForSceneEncounter(NCombatRoom room, NCreature bombNode)
+		{
+			List<NCreature> enemies = GetAliveEnemyNodes(room).Where(node => node != bombNode).ToList();
+			if (enemies.Count == 0)
+			{
+				return;
+			}
+
+			NCreature leftmost = enemies.MinBy(static node => node.GlobalPosition.X)!;
+			NCreature rightmost = enemies.MaxBy(static node => node.GlobalPosition.X)!;
+			(float x, float y) = BombLayoutRules.ChooseBesideFormation(
+				room.Size.X,
+				bombNode.Visuals.Bounds.Size.X,
+				ToFootprint(leftmost),
+				ToFootprint(rightmost));
+			bombNode.GlobalPosition = new Vector2(x, y);
+		}
+
+		private static BombLayoutRules.EnemyFootprint ToFootprint(NCreature node)
+		{
+			return new BombLayoutRules.EnemyFootprint(node.GlobalPosition.X, node.GlobalPosition.Y, node.Visuals.Bounds.Size.X);
+		}
+
 		// 遭遇有固定站位但已用完：放到最右侧敌人旁边，放不下就放到它的下方。
 		private static void PlaceBesideLastEnemy(NCombatRoom room, NCreature bombNode)
 		{
@@ -158,8 +186,8 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 
 			Vector2 anchorSize = anchor.Visuals.Bounds.Size;
 			Vector2 bombSize = bombNode.Visuals.Bounds.Size;
-			Vector2 position = anchor.GlobalPosition + new Vector2((anchorSize.X + bombSize.X) * 0.5f + NeighborGap, 0f);
-			float maxX = room.Size.X - bombSize.X * 0.5f - ScreenEdgeGap;
+			Vector2 position = anchor.GlobalPosition + new Vector2((anchorSize.X + bombSize.X) * 0.5f + BombLayoutRules.NeighborGap, 0f);
+			float maxX = room.Size.X - bombSize.X * 0.5f - BombLayoutRules.ScreenEdgeGap;
 			if (position.X > maxX)
 			{
 				position = new Vector2(
