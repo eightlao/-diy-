@@ -14,7 +14,7 @@
 | `rune.rzdiy-026.discard-button` | `NPotionPopup.OnDiscardButtonPressed` | 持有「异蛇精华」，目标是异蛇之油 | 没有“能否丢弃”的 Hook，按下后栏位会先置灰 |
 | `rune.rzdiy-026.discard-command` | `PotionCmd.Discard` | 同上 | 事件等入口不经过丢弃按钮 |
 | `rune.rzdiy-029.ancient-generation` | `BundleOfJoy.OnPlay` | 持有「升级：新生之喜」 | 候选牌池写死在方法里 |
-| `rune.rzdiy-043.purchase-limit` | `MerchantEntry.OnTryPurchaseUnsynchronized` | 持有「超前消费」且本店已买 4 个属性锻造器 | 没有“能否购买”的 Hook，改成缺货会让货位消失 |
+| `rune.rzdiy-043.purchase-limit` | `MerchantEntry.OnTryPurchaseUnsynchronized` | 持有「超前消费」且本店已买 5 个属性锻造器 | 没有“能否购买”的 Hook，改成缺货会让货位消失 |
 | `rune.rzdiy-062.dig-all-relics` | `DigRestSiteOption.OnSelect` | 持有「宝藏发掘」 | 候选遗物池写死在方法里 |
 | `rune.rzdiy-063.stock` | `MerchantInventory.GetDefaultRelicEntries` | 持有「巨型产业」，不在「会员卡」的特殊商店，且至少一格抽中先古并有可用先古池 | 用后缀替换货位会先从遗物池抽走一件再丢掉 |
 | `rune.rzdiy-063.restock` | `MerchantRelicEntry.RestockAfterPurchase` | 持有「巨型产业」，不在「会员卡」的特殊商店，买走的是非 hextech 条目，且该格抽中先古并有可用先古池 | 没有 Hook 能指定补什么 |

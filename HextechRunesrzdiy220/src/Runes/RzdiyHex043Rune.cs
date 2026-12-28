@@ -3,11 +3,12 @@ using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>「超前消费」（通用）：商店的随机属性锻造器不花金币，每个商店最多购买 4 个。</summary>
+/// <summary>「超前消费」（通用）：商店的随机属性锻造器不花金币，每个商店最多购买 5 个。</summary>
 public sealed class RzdiyHex043Rune : PackHexRune
 {
 	private const int ForgePrice = 0;
-	private const int MaxForgePurchasesPerShop = 4;
+	internal const int MaxForgePurchasesPerShop = 5;
+	internal static int PurchaseLimit => MaxForgePurchasesPerShop;
 
 	public override decimal ModifyMerchantPrice(Player player, MerchantEntry entry, decimal cost)
 	{
@@ -22,7 +23,7 @@ public sealed class RzdiyHex043Rune : PackHexRune
 			: null;
 	}
 
-	/// <summary>买满 4 个后按售罄处理。购买次数由本体记在货架的锻造器上，每个商店重新计。</summary>
+	/// <summary>买满 5 个后按售罄处理。购买次数由本体记在货架的锻造器上，每个商店重新计。</summary>
 	/// <remarks>原版没有“能否购买”的 Hook，把货位改成缺货又会让它从货架上消失，因此只在买满后跳过购买。</remarks>
 	[HarmonyPatch(typeof(MerchantEntry), nameof(MerchantEntry.OnTryPurchaseUnsynchronized), typeof(MerchantInventory), typeof(bool))]
 	[PackPatch("rune.rzdiy-043.purchase-limit", "超前消费", Hexes = [typeof(RzdiyHex043Rune)])]

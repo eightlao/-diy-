@@ -46,6 +46,7 @@ internal static class Program
 		problems.AddRange(CheckFireCurseRules());
 		problems.AddRange(CheckViperKissAndSharedLifeRules());
 		problems.AddRange(CheckWargodRules());
+		problems.AddRange(CheckRound227Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -409,6 +410,63 @@ internal static class Program
 		if (!CrossCharacterHexes.UpgradeRuneMeetsDeckRequirement(bashUpgrade, [new Bash()]))
 		{
 			yield return "cross-character availability: BashUpgradeRune should be offered when Bash is in the deck";
+		}
+	}
+
+	/// <summary>round227 数值回归：超前消费 5 次、机械动力金/故障机器人、压片战争 2 点、农夫乐事随机一半与奖励至多 2 张。</summary>
+	private static IEnumerable<string> CheckRound227Rules()
+	{
+		if (RzdiyHex043Rune.PurchaseLimit != 5)
+		{
+			yield return $"round227: 043 purchase limit expected 5, got {RzdiyHex043Rune.PurchaseLimit}";
+		}
+
+		if (RzdiyHex051Rune.MaxHpPerRemovedCard != 2m)
+		{
+			yield return $"round227: 051 max HP per removed card expected 2, got {RzdiyHex051Rune.MaxHpPerRemovedCard}";
+		}
+
+		PlayerRuneRegistration[] registrations = HextechInternals.GetPlayerRuneRegistrations().ToArray();
+		(Type Type, HextechRarityTier Rarity, PlayerRuneCharacterPool? Pool)[] expectedRegistrations =
+		[
+			(typeof(RzdiyHex043Rune), HextechRarityTier.Prismatic, null),
+			(typeof(RzdiyHex049Rune), HextechRarityTier.Gold, PlayerRuneCharacterPool.Defect),
+			(typeof(RzdiyHex051Rune), HextechRarityTier.Gold, null),
+			(typeof(RzdiyHex052Rune), HextechRarityTier.Gold, null)
+		];
+		foreach ((Type type, HextechRarityTier rarity, PlayerRuneCharacterPool? pool) in expectedRegistrations)
+		{
+			PlayerRuneRegistration? found = registrations.Where(registration => registration.Type == type).Cast<PlayerRuneRegistration?>().FirstOrDefault();
+			if (found is not { } registration)
+			{
+				yield return $"round227: {type.Name} is not registered";
+				continue;
+			}
+
+			if (registration.Rarity != rarity || registration.CharacterPool != pool)
+			{
+				yield return $"round227: {type.Name} expected {rarity}/{pool?.ToString() ?? "universal"}, got {registration.Rarity}/{registration.CharacterPool?.ToString() ?? "universal"}";
+			}
+		}
+
+		(int Eligible, int Expected)[] pickupCases = [(0, 0), (1, 0), (2, 1), (3, 1), (4, 2), (5, 2), (10, 5)];
+		foreach ((int eligible, int expected) in pickupCases)
+		{
+			int actual = RzdiyHex052Rune.PickupEnchantCount(eligible);
+			if (actual != expected)
+			{
+				yield return $"round227: 052 pickup enchant count eligible={eligible}: expected {expected}, got {actual}";
+			}
+		}
+
+		(int Eligible, int Expected)[] rewardCases = [(0, 0), (1, 1), (2, 2), (3, 2), (4, 2)];
+		foreach ((int eligible, int expected) in rewardCases)
+		{
+			int actual = RzdiyHex052Rune.RewardEnchantCount(eligible);
+			if (actual != expected)
+			{
+				yield return $"round227: 052 reward enchant count eligible={eligible}: expected {expected}, got {actual}";
+			}
 		}
 	}
 	/// <summary>均匀抽取回归：没有固定首位/骨头优先；动态剔除已持有后仍补满且不重复；池空与越界有明确行为。</summary>

@@ -82,7 +82,7 @@ internal static partial class PackCatalog
 		Hex<RzdiyHex045Rune>(Silver), // 蛇咬是对的
 		Hex<RzdiyHex046Rune>(Silver), // 蛇咬是错的
 		Hex<RzdiyHex047Rune>(Gold), // 谁选的硫磺！
-		Hex<RzdiyHex049Rune>(Silver, pool: Defect), // 机械动力
+		Hex<RzdiyHex049Rune>(Gold, pool: Defect), // 机械动力
 		Hex<RzdiyHex050Rune>(Gold, pool: Defect), // 全神贯注
 		Hex<RzdiyHex051Rune>(Gold), // 压片战争
 		Hex<RzdiyHex052Rune>(Gold), // 农夫乐事
