@@ -650,7 +650,7 @@
   "RZDIY_HEX187_RUNE.description": "At the start of each turn, if any player is still alive, revive all dead players with [blue]25%[/blue] of their max HP.",
   "RZDIY_HEX187_RUNE.flavor": "As long as someone stands, no one is truly down.",
   "RZDIY_HEX188_RUNE.title": "Five War Gods",
-  "RZDIY_HEX188_RUNE.description": "At the start of combat, gain one random effect from [gold]Brutality[/gold], [gold]Aggression[/gold], [gold]Study[/gold], [gold]Tools of the Trade[/gold], [gold]Machine Learning[/gold], [gold]Call of the Void[/gold], and [gold]Ennui[/gold]; repeat [blue]5[/blue] more times.",
+  "RZDIY_HEX188_RUNE.description": "At the start of combat, gain one random effect from [gold]Brutality[/gold], [gold]Aggression[/gold], [gold]Study[/gold], [gold]Tools of the Trade[/gold], [gold]Machine Learning[/gold], [gold]Call of the Void[/gold], and [gold]Ennui[/gold]; repeat [blue]5[/blue] more times. Repeated effects stack.",
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
   "RZDIY_HEX117_RUNE.description_fire_curse": "매 턴 시작 시, 에너지를 추가로 [blue]1[/blue] 얻습니다. 휴식 장소 외의 방 종류는 볼 수 없습니다.",
   "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "You cannot see room types other than Rest Sites.",

@@ -623,7 +623,15 @@ public sealed class RzdiyHex188Rune : PackHexRune
 			{
 				int pick = HextechStableRandom.Index(
 					(RunState)Owner.RunState, 7, "rzdiy-188-wargod", HextechStableRandom.PlayerKey(Owner), i.ToString());
-				await ApplyPick(pick);
+				try
+				{
+					await ApplyPick(pick);
+				}
+				catch (Exception ex)
+				{
+					// 单个效果施加失败不阻断其余五次随机（选择序列仍由同一稳定随机决定）。
+					PackLog.Warn("RzdiyHex188", $"五重战神 pick {i} (effect {pick}) apply failed: {ex.GetType().Name}: {ex.Message}");
+				}
 			}
 		}
 		catch (Exception ex)
@@ -632,18 +640,35 @@ public sealed class RzdiyHex188Rune : PackHexRune
 		}
 	}
 
-	private Task ApplyPick(int pick)
+	private async Task ApplyPick(int pick)
 	{
 		PlayerChoiceContext context = new ThrowingPlayerChoiceContext();
-		return pick switch
+		switch (pick)
 		{
-			0 => PowerCmd.Apply<RzdiyBrutalityPower>(context, Owner.Creature, 1m, Owner.Creature, null),
-			1 => PowerCmd.Apply<AggressionPower>(context, Owner.Creature, 1m, Owner.Creature, null),
-			2 => PowerCmd.Apply<RzdiyStudyPower>(context, Owner.Creature, 1m, Owner.Creature, null),
-			3 => PowerCmd.Apply<ToolsOfTheTradePower>(context, Owner.Creature, 1m, Owner.Creature, null),
-			4 => PowerCmd.Apply<MachineLearningPower>(context, Owner.Creature, 1m, Owner.Creature, null),
-			5 => PowerCmd.Apply<CallOfTheVoidPower>(context, Owner.Creature, 1m, Owner.Creature, null),
-			_ => PowerCmd.Apply<EnnuiPower>(context, Owner.Creature, 1m, Owner.Creature, null)
-		};
+			case 0:
+				await PowerCmd.Apply<RzdiyBrutalityPower>(context, Owner.Creature, 1m, Owner.Creature, null);
+				break;
+			case 1:
+				await PowerCmd.Apply<AggressionPower>(context, Owner.Creature, 1m, Owner.Creature, null);
+				break;
+			case 2:
+				await PowerCmd.Apply<RzdiyStudyPower>(context, Owner.Creature, 1m, Owner.Creature, null);
+				break;
+			case 3:
+				await PowerCmd.Apply<ToolsOfTheTradePower>(context, Owner.Creature, 1m, Owner.Creature, null);
+				break;
+			case 4:
+				await PowerCmd.Apply<MachineLearningPower>(context, Owner.Creature, 1m, Owner.Creature, null);
+				break;
+			case 5:
+				await PowerCmd.Apply<CallOfTheVoidPower>(context, Owner.Creature, 1m, Owner.Creature, null);
+				break;
+			default:
+				// 原版 EnnuiPower 的「塞悲伤」数量存在 DynamicVars.Cards 里；直接施加能力不会像原版 Ennui 卡那样
+				// 自动调用 IncrementSadnessAmount()，漏掉就会每回合只多抽牌、不塞悲伤。重复抽到倦怠时每层都加 1 张。
+				EnnuiPower? ennui = await PowerCmd.Apply<EnnuiPower>(context, Owner.Creature, 1m, Owner.Creature, null);
+				ennui?.IncrementSadnessAmount();
+				break;
+		}
 	}
 }

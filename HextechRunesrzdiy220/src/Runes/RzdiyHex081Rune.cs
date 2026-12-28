@@ -35,7 +35,14 @@ internal static class CrossCharacterAvailabilityPatch
 	[HarmonyPostfix]
 	private static void Postfix(RelicModel relic, Player player, ref bool __result)
 	{
-		__result = __result
-			|| (CrossCharacterHexes.HasUnlock(player) && CrossCharacterHexes.IsOtherCharacterExclusive(relic.GetType(), player));
+		if (__result
+			|| !CrossCharacterHexes.HasUnlock(player)
+			|| !CrossCharacterHexes.IsOtherCharacterExclusive(relic.GetType(), player))
+		{
+			return;
+		}
+
+		// 跨角色解锁只放行「角色不符」；本包符文的牌组/幕次/联机条件、本体升级符文的牌组条件仍要满足。
+		__result = CrossCharacterHexes.MeetsNonCharacterRequirements(relic, player);
 	}
 }

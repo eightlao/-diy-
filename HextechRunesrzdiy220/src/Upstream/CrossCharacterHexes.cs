@@ -41,16 +41,85 @@ internal static class CrossCharacterHexes
 		return HextechInternals.GetPlayerRuneRegistrations().Any(hex => hex.Type == hexType && IsOtherCharacterExclusive(hex, player));
 	}
 
-	/// <summary>某稀有度里属于其他角色、且尚未持有的海克斯。</summary>
+	private static readonly Type? UpgradeRuneBase = typeof(HextechRelicBase).Assembly.GetType("HextechRunes.CardUpgradeRuneBase`1");
+
+	internal static bool UpgradeRuneRequirementBindingAvailable => UpgradeRuneBase != null;
+
+	/// <summary>
+	/// 跨角色解锁只应绕过“角色不符”。本包符文走 IsSelectable；本体「升级：XX」符文还要检查牌组里是否有目标牌
+	/// （否则会出现没有可升级牌却可选的海克斯）；其余上游符文没有额外的非角色可用性条件。
+	/// </summary>
+	internal static bool MeetsNonCharacterRequirements(RelicModel relic, Player player)
+	{
+		if (relic is PackHexRune packRune)
+		{
+			return packRune.IsSelectableForCrossCharacter(player);
+		}
+
+		return UpgradeRuneMeetsDeckRequirement(relic, player.Deck.Cards);
+	}
+
+	/// <summary>本体「升级：XX」类符文：检查牌组是否满足目标牌条件；非升级符文/绑定缺失时按可用处理。</summary>
+	internal static bool UpgradeRuneMeetsDeckRequirement(RelicModel relic, IEnumerable<CardModel> deckCards)
+	{
+		MethodInfo? requirement = FindCardRequirementMethod(relic.GetType());
+		if (requirement == null)
+		{
+			return true;
+		}
+
+		try
+		{
+			return requirement.Invoke(relic, [deckCards]) is true;
+		}
+		catch (Exception ex)
+		{
+			PackLog.Warn(LogTag, $"Upgrade-rune deck requirement check failed for {relic.GetType().Name}: {ex.GetType().Name}: {ex.Message}; keeping the original availability.");
+			return true;
+		}
+	}
+
+	internal static bool IsCardUpgradeRune(Type type)
+	{
+		return FindCardRequirementMethod(type) != null;
+	}
+
+	// 从具体符文的已闭合泛型基类取方法：直接对开放泛型上的 MethodInfo 调 Invoke 会因 ContainsGenericParameters 失败。
+	private static MethodInfo? FindCardRequirementMethod(Type type)
+	{
+		if (UpgradeRuneBase == null)
+		{
+			return null;
+		}
+
+		for (Type? current = type; current != null; current = current.BaseType)
+		{
+			if (current.IsGenericType && current.GetGenericTypeDefinition() == UpgradeRuneBase)
+			{
+				return current.GetMethod("MeetsCardAvailabilityRequirement", BindingFlags.Instance | BindingFlags.NonPublic);
+			}
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// 某稀有度里属于其他角色、当前能选到且尚未持有的海克斯。
+	/// 直接复用本体候选池：禁用配置、互斥、幕次、可用性与持有情况都按正常选海克斯的同一套口径过滤，
+	/// 避免「棱光残块」这类自选绕过 disabled_player_rune_ids（把玩家 ban 掉的海克斯重新放出来）。
+	/// </summary>
 	internal static List<Type> GetOtherCharacterExclusive(Player player, HextechRarityTier rarity)
 	{
-		HashSet<ModelId> owned = player.Relics.Select(static relic => relic.Id).ToHashSet();
-		return HextechInternals.GetPlayerRuneRegistrations()
-			.Where(hex => hex.Rarity == rarity
-				&& IsConfigurable(hex)
-				&& !owned.Contains(ModelDb.GetId(hex.Type))
-				&& IsOtherCharacterExclusive(hex, player))
-			.Select(static hex => hex.Type)
+		if (HextechInternals.BuildSelectableRunePool is not { } buildPool)
+		{
+			PackLog.Warn(LogTag, "Other-character candidates are unavailable with this HextechRunes build; none offered.");
+			return [];
+		}
+
+		return buildPool(player, rarity, (RunState)player.RunState, null)
+			.Select(static relic => relic.GetType())
+			.Distinct()
+			.Where(type => IsOtherCharacterExclusive(type, player))
 			.ToList();
 	}
 

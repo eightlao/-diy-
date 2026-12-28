@@ -2,9 +2,11 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Map;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Relics;
 using HextechRunes;
 using HextechRunesrzdiy220;
@@ -43,6 +45,7 @@ internal static class Program
 		problems.AddRange(CheckUniformDraw());
 		problems.AddRange(CheckFireCurseRules());
 		problems.AddRange(CheckViperKissAndSharedLifeRules());
+		problems.AddRange(CheckWargodRules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -357,6 +360,55 @@ internal static class Program
 		if (hasAfterPlayerTurnStart || hasBeforeSideTurnStart)
 		{
 			yield return "shared life timing: RzdiyHex187Rune must not keep AfterPlayerTurnStart/BeforeSideTurnStart";
+		}
+	}
+	/// <summary>五重战神规则回归：残暴/研习按层数结算（Counter），层数至少 1；跨角色候选池入口已绑定。</summary>
+	private static IEnumerable<string> CheckWargodRules()
+	{
+		(int Amount, int Expected)[] stackCases = [(0, 1), (1, 1), (2, 2), (6, 6), (-2, 1)];
+		foreach ((int amount, int expected) in stackCases)
+		{
+			int actual = RzdiyWargodRules.Stacks(amount);
+			if (actual != expected)
+			{
+				yield return $"wargod stacks amount={amount}: expected {expected}, got {actual}";
+			}
+		}
+
+		PowerModel[] powers = [new RzdiyBrutalityPower(), new RzdiyStudyPower()];
+		foreach (PowerModel power in powers)
+		{
+			if (power.StackType != PowerStackType.Counter)
+			{
+				yield return $"wargod power {power.GetType().Name}: expected Counter, got {power.StackType}";
+			}
+		}
+
+		if (HextechInternals.BuildSelectableRunePool == null)
+		{
+			yield return "cross-character candidates: HextechRunes BuildSelectableRunePool entry is unavailable";
+		}
+
+		if (!CrossCharacterHexes.UpgradeRuneRequirementBindingAvailable)
+		{
+			yield return "cross-character availability: CardUpgradeRuneBase deck-condition binding is unavailable";
+		}
+		if (!CrossCharacterHexes.IsCardUpgradeRune(typeof(BashUpgradeRune)))
+		{
+			yield return "cross-character availability: upstream BashUpgradeRune should be recognized as a CardUpgradeRuneBase";
+		}
+		if (CrossCharacterHexes.IsCardUpgradeRune(typeof(RzdiyHex188Rune)))
+		{
+			yield return "cross-character availability: RzdiyHex188Rune must not be treated as an upstream CardUpgradeRuneBase";
+		}
+		RelicModel bashUpgrade = new BashUpgradeRune();
+		if (CrossCharacterHexes.UpgradeRuneMeetsDeckRequirement(bashUpgrade, []))
+		{
+			yield return "cross-character availability: BashUpgradeRune should not be offered with an empty deck";
+		}
+		if (!CrossCharacterHexes.UpgradeRuneMeetsDeckRequirement(bashUpgrade, [new Bash()]))
+		{
+			yield return "cross-character availability: BashUpgradeRune should be offered when Bash is in the deck";
 		}
 	}
 	/// <summary>均匀抽取回归：没有固定首位/骨头优先；动态剔除已持有后仍补满且不重复；池空与越界有明确行为。</summary>
