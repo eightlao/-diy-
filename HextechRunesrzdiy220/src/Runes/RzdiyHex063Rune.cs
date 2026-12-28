@@ -34,13 +34,15 @@ public sealed class RzdiyHex063Rune : PackHexRune
 	}
 
 	/// <summary>这名玩家现在能买的先古遗物，都已初始化完毕，可以直接上架。</summary>
+	/// <remarks>用 IsAllowedAtNeow 而不是只看 IsAllowed：涅奥的「万花筒」「卷轴盒」把角色卡池/卡牌解锁条件写在 IsAllowedAtNeow 里，
+	/// 未满足时买下会在发放阶段出错；涅奥的骨头不覆写该条件，未持有时照常进入货池，已持有时按所有遗物通用的“不重复上架”规则排除。</remarks>
 	private static List<RelicModel> GetAncientRelicsForSale(Player player, IReadOnlySet<ModelId> onShelf)
 	{
 		RunState runState = (RunState)player.RunState;
 		return ModelDb.AllRelics
 			.Where(relic => relic.Rarity == RelicRarity.Ancient
 				&& relic.IsAllowedInShops
-				&& relic.IsAllowed(runState)
+				&& relic.IsAllowedAtNeow(player)
 				&& !onShelf.Contains(relic.Id)
 				&& player.Relics.All(owned => owned.Id != relic.Id))
 			.OrderBy(static relic => relic.Id.Entry, StringComparer.Ordinal)

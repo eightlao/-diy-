@@ -51,6 +51,8 @@ public sealed class RzdiyHex025Rune : PackHexRune, IHextechSharedCombatVictoryRu
 	}
 
 	/// <summary>从各位先古之民可能给出的遗物里抽一件，已按玩家初始化，可以直接发放。</summary>
+	/// <remarks>用 IsAllowedAtNeow 而不是只看 IsAllowed：涅奥的「万花筒」「卷轴盒」把角色卡池/卡牌解锁条件写在 IsAllowedAtNeow 里，
+	/// 未满足时发放会在结算阶段出错；涅奥的骨头不覆写该条件（仍等价于基础 IsAllowed），未持有时照常进入抽取池。本海克斯可以重复获得先古遗物。</remarks>
 	private RelicModel? PickAncientRelic()
 	{
 		RunState runState = (RunState)Owner.RunState;
@@ -58,7 +60,7 @@ public sealed class RzdiyHex025Rune : PackHexRune, IHextechSharedCombatVictoryRu
 			.SelectMany(static ancient => ancient.AllPossibleOptions)
 			.Select(static option => option.Relic?.CanonicalInstance)
 			.OfType<RelicModel>()
-			.Where(relic => relic.Rarity == RelicRarity.Ancient && relic.IsAllowed(runState))
+			.Where(relic => relic.Rarity == RelicRarity.Ancient && relic.IsAllowedAtNeow(Owner))
 			.DistinctBy(static relic => relic.Id)
 			.ToList();
 		while (candidates.Count > 0)

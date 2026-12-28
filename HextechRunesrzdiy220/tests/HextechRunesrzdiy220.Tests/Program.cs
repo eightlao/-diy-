@@ -4,6 +4,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
+using HextechRunes;
 using HextechRunesrzdiy220;
 
 namespace HextechRunesrzdiy220.Tests;
@@ -37,6 +38,7 @@ internal static class Program
 		bool update = args.Contains("--update");
 		List<string> problems = [.. StartupProblems];
 		problems.AddRange(CheckPureHelpers());
+		problems.AddRange(CheckUniformDraw());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -188,6 +190,174 @@ internal static class Program
 			if (actual != expected)
 			{
 				yield return $"stage tier {label}: expected {expected}, got {actual}";
+			}
+		}
+	}
+
+	/// <summary>均匀抽取回归：没有固定首位/骨头优先；动态剔除已持有后仍补满且不重复；池空与越界有明确行为。</summary>
+	private static IEnumerable<string> CheckUniformDraw()
+	{
+		string[] bonesFirst = ["bones", "b", "c", "d", "e", "f", "g", "h"];
+		string[] bonesLast = ["a", "b", "c", "d", "e", "f", "g", "bones"];
+		(string Label, string[] Pool, string Salt)[] layouts = [("bones-first", bonesFirst, "a"), ("bones-last", bonesLast, "b")];
+		foreach ((string label, string[] pool, string salt) in layouts)
+		{
+			const int samples = 6000;
+			const int drawCount = 4;
+			Dictionary<string, int> picks = pool.ToDictionary(static item => item, static _ => 0, StringComparer.Ordinal);
+			Dictionary<string, int> firsts = pool.ToDictionary(static item => item, static _ => 0, StringComparer.Ordinal);
+			for (int seed = 0; seed < samples; seed++)
+			{
+				UniformDraw<string> draw = new(pool, (count, pick) => HextechStableRandom.IndexFromRawParts(count, "uniform-draw-8", salt, seed.ToString(), pick.ToString()));
+				List<string> picked = [];
+				while (picked.Count < drawCount && draw.TryPick(static _ => false, out string item))
+				{
+					picked.Add(item);
+				}
+
+				if (picked.Count != drawCount || picked.Distinct(StringComparer.Ordinal).Count() != drawCount)
+				{
+					yield return $"uniform draw {label} seed {seed}: expected {drawCount} distinct, got [{string.Join(", ", picked)}]";
+					yield break;
+				}
+
+				foreach (string item in picked)
+				{
+					picks[item]++;
+				}
+				firsts[picked[0]]++;
+			}
+
+			double expectedPickRate = drawCount / (double)pool.Length;
+			double expectedFirstRate = 1.0 / pool.Length;
+			foreach (string item in pool)
+			{
+				double pickRate = picks[item] / (double)samples;
+				double firstRate = firsts[item] / (double)samples;
+				if (Math.Abs(pickRate - expectedPickRate) > 0.03)
+				{
+					yield return $"uniform draw {label} item {item}: pick rate {pickRate:P2} differs from {expectedPickRate:P2}";
+				}
+				if (Math.Abs(firstRate - expectedFirstRate) > 0.02)
+				{
+					yield return $"uniform draw {label} item {item}: first rate {firstRate:P2} differs from {expectedFirstRate:P2}";
+				}
+			}
+		}
+
+		{
+			const int samples = 6000;
+			const int drawCount = 4;
+			string[] pool = [.. Enumerable.Range(0, 28).Select(static i => $"relic-{i:D2}"), "bones"];
+			Dictionary<string, int> picks = pool.ToDictionary(static item => item, static _ => 0, StringComparer.Ordinal);
+			Dictionary<string, int> firsts = pool.ToDictionary(static item => item, static _ => 0, StringComparer.Ordinal);
+			for (int seed = 0; seed < samples; seed++)
+			{
+				UniformDraw<string> draw = new(pool, (count, pick) => HextechStableRandom.IndexFromRawParts(count, "uniform-draw-29", seed.ToString(), pick.ToString()));
+				List<string> picked = [];
+				while (picked.Count < drawCount && draw.TryPick(static _ => false, out string item))
+				{
+					picked.Add(item);
+				}
+
+				if (picked.Count != drawCount || picked.Distinct(StringComparer.Ordinal).Count() != drawCount)
+				{
+					yield return $"uniform draw 29 seed {seed}: expected {drawCount} distinct, got [{string.Join(", ", picked)}]";
+					yield break;
+				}
+
+				foreach (string item in picked)
+				{
+					picks[item]++;
+				}
+				firsts[picked[0]]++;
+			}
+
+			double expectedPickRate = drawCount / (double)pool.Length;
+			double expectedFirstRate = 1.0 / pool.Length;
+			foreach (string item in pool)
+			{
+				double pickRate = picks[item] / (double)samples;
+				double firstRate = firsts[item] / (double)samples;
+				if (Math.Abs(pickRate - expectedPickRate) > 0.015)
+				{
+					yield return $"uniform draw 29 item {item}: pick rate {pickRate:P2} differs from {expectedPickRate:P2}";
+				}
+				if (Math.Abs(firstRate - expectedFirstRate) > 0.008)
+				{
+					yield return $"uniform draw 29 item {item}: first rate {firstRate:P2} differs from {expectedFirstRate:P2}";
+				}
+			}
+		}
+
+		{
+			string[] pool = ["bones", "capsule", "a", "b", "c", "d"];
+			HashSet<string> owned = new(StringComparer.Ordinal);
+			List<string> direct = [];
+			List<(int Remaining, int Pick)> calls = [];
+			UniformDraw<string> draw = new(pool, (count, pick) =>
+			{
+				calls.Add((count, pick));
+				return 0;
+			});
+			while (direct.Count < 4 && draw.TryPick(owned.Contains, out string item))
+			{
+				direct.Add(item);
+				owned.Add(item);
+				if (item == "bones")
+				{
+					// 模拟「涅奥的骨头」在两次直接发放之间又发了一件池中遗物。
+					owned.Add("a");
+				}
+			}
+
+			string expectedDirect = "bones,capsule,b,c";
+			if (string.Join(",", direct) != expectedDirect)
+			{
+				yield return $"uniform draw skip scenario: expected {expectedDirect}, got {string.Join(",", direct)}";
+			}
+			string actualCalls = string.Join(",", calls.Select(static call => $"{call.Remaining}:{call.Pick}"));
+			if (actualCalls != "6:0,4:1,3:2,2:3")
+			{
+				yield return $"uniform draw skip scenario: picker did not see the shrunk pool: {actualCalls}";
+			}
+			if (draw.PickCount != 4 || draw.RemainingCount != 1)
+			{
+				yield return $"uniform draw skip scenario: pickCount={draw.PickCount}, remaining={draw.RemainingCount}";
+			}
+		}
+
+		{
+			UniformDraw<string> small = new(["x", "y"], (count, pick) => 0);
+			List<string> picked = [];
+			while (picked.Count < 4 && small.TryPick(static _ => false, out string item))
+			{
+				picked.Add(item);
+			}
+			if (string.Join(",", picked) != "x,y" || small.PickCount != 2 || small.RemainingCount != 0 || small.TryPick(static _ => false, out _))
+			{
+				yield return $"uniform draw exhaustion: got [{string.Join(",", picked)}], picks={small.PickCount}, remaining={small.RemainingCount}";
+			}
+
+			UniformDraw<string> empty = new([], (count, pick) => 0);
+			if (empty.TryPick(static _ => false, out _))
+			{
+				yield return "uniform draw empty pool should not pick";
+			}
+
+			UniformDraw<string> bad = new(["x"], (count, pick) => 7);
+			bool threw = false;
+			try
+			{
+				bad.TryPick(static _ => false, out _);
+			}
+			catch (InvalidOperationException)
+			{
+				threw = true;
+			}
+			if (!threw)
+			{
+				yield return "uniform draw out-of-range picker should throw";
 			}
 		}
 	}

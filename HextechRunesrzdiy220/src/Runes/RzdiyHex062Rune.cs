@@ -68,13 +68,15 @@ public sealed class RzdiyHex062Rune : PackHexRune
 	}
 
 	/// <summary>所有稀有度的遗物，含先古、事件、商店和起始遗物；不含海克斯内容、已持有的和本局不允许的。</summary>
+	/// <remarks>用 IsAllowedAtNeow 而不是只看 IsAllowed：涅奥的「万花筒」「卷轴盒」把角色卡池/卡牌解锁条件写在 IsAllowedAtNeow 里，
+	/// 未满足时挖出会在发放阶段出错；涅奥的骨头不覆写该条件，未持有时照常可挖出。</remarks>
 	private static List<RelicModel> BuildDigPool(Player player, RunState runState)
 	{
 		HashSet<ModelId> owned = player.Relics.Select(static relic => relic.Id).ToHashSet();
 		return ModelDb.AllRelics
 			.Where(relic => relic.Rarity != RelicRarity.None
 				&& !IsHextechContent(relic)
-				&& relic.IsAllowed(runState)
+				&& relic.IsAllowedAtNeow(player)
 				&& !owned.Contains(relic.Id))
 			.DistinctBy(static relic => relic.Id)
 			.OrderBy(static relic => relic.Id.Entry, StringComparer.Ordinal)

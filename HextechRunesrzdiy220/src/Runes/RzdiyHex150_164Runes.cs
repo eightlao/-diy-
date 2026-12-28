@@ -7,11 +7,13 @@ using MegaCrit.Sts2.Core.Saves;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>「涅奥的遗产」（通用，银）：失去你的初始遗物，从涅奥事件可能给出的全部遗物里随机获得 4 个未持有的。</summary>
+/// <summary>「涅奥的遗产」（通用，银）：失去你的初始遗物，从涅奥事件可能给出的全部遗物里等概率随机获得 4 个未持有的。</summary>
 /// <remarks>
 /// 不能只发四个名字带 Neows 的遗物：玩家在涅奥开局可能已持有其中之一（如涅奥的骨头），跳过已持有后只会新增 3 个。
-/// 这里用与「巨型产业」同一口径的涅奥遗物池，排除已持有后随机 4 个；会再发遗物的涅奥遗物（如涅奥的骨头）排前面，若其奖励提前给了队列里的其他遗物，后续按已持有检查顺延补位；
-/// 若前一个遗物的效果提前给了队列里的另一个，则跳过已持有项并顺延补齐，保证尽量给满 4 个。
+/// 池子与「巨型产业」同一口径：涅奥事件可能给出的全部遗物，按 IsAllowedAtNeow 过滤并排除已持有。
+/// 每次都在当前全部可获得的遗物里等概率抽取，没有任何“骨头优先”的排序或兜底；
+/// 若前一件遗物的效果（如涅奥的骨头、胶囊）提前发放了池中其他遗物，下一次抽取会先剔除它，再从剩余池中均匀补位，
+/// 因此直接发放的 4 个遗物互不重复，也不会因为已持有而被固定顺延到某一件特定遗物。
 /// </remarks>
 public sealed class RzdiyHex150Rune : PackHexRune
 {
@@ -31,23 +33,24 @@ public sealed class RzdiyHex150Rune : PackHexRune
 		}
 
 		Flash();
-		List<RelicModel> queue = BuildNeowRelicQueue(Owner, GetNeowRelicPool(Owner));
+		RunState runState = (RunState)Owner.RunState;
+		string playerKey = HextechStableRandom.PlayerKey(Owner);
+		List<RelicModel> pool = GetNeowRelicPool(Owner);
+		UniformDraw<RelicModel> draw = new(
+			pool,
+			(count, pick) => HextechStableRandom.Index(runState, count, "rdiy-hex150-neow-relics", playerKey, pick.ToString()));
 		int granted = 0;
-		foreach (RelicModel canonical in queue)
+		// 每次抽完都会等待遗物效果结算；若其效果已经发了池中别的遗物，下一轮 TryPick 会先把它剔除。
+		while (granted < NeowRelicCount
+			&& draw.TryPick(relic => Owner.Relics.Any(owned => owned.Id == relic.Id), out RelicModel canonical))
 		{
-			if (granted >= NeowRelicCount)
-			{
-				break;
-			}
-
-			// 前一个遗物（如涅奥的骨头、胶囊）可能已经发出队列里的遗物；已持有就顺延，避免重复。
-			if (Owner.Relics.Any(owned => owned.Id == canonical.Id))
-			{
-				continue;
-			}
-
 			await GrantNeowRelicAsync(canonical);
 			granted++;
+		}
+
+		if (granted < NeowRelicCount)
+		{
+			PackLog.Warn(nameof(RzdiyHex150Rune), $"未直接发满 {NeowRelicCount} 个：初始可选 {pool.Count} 个，实际直接发放 {granted} 个。");
 		}
 	}
 
@@ -63,29 +66,6 @@ public sealed class RzdiyHex150Rune : PackHexRune
 			.Select(static group => group.First())
 			.OrderBy(static relic => relic.Id.Entry, StringComparer.Ordinal)
 			.ToList();
-	}
-
-	/// <summary>先随机选 4 个，再把其余池子按固定顺序接在后面作为顺延；会再发遗物的涅奥的骨头排最前，其奖励若提前给了队列里的其他遗物，后续按已持有检查顺延补位。</summary>
-	internal static List<RelicModel> BuildNeowRelicQueue(Player player, List<RelicModel> pool)
-	{
-		if (pool.Count == 0)
-		{
-			return [];
-		}
-
-		List<RelicModel> picked = HextechStableRandom.PickDistinct(
-			pool,
-			NeowRelicCount,
-			(RunState)player.RunState,
-			static relic => relic.Id.Entry,
-			"rdiy-hex150-neow-relics",
-			HextechStableRandom.PlayerKey(player));
-		HashSet<ModelId> pickedIds = picked.Select(static relic => relic.Id).ToHashSet();
-		return
-		[
-			.. picked.OrderBy(static relic => relic is NeowsBones ? 0 : 1),
-			.. pool.Where(relic => !pickedIds.Contains(relic.Id)).OrderBy(static relic => relic is NeowsBones ? 0 : 1)
-		];
 	}
 
 	private async Task GrantNeowRelicAsync(RelicModel canonical)
