@@ -1,6 +1,6 @@
 namespace HextechRunesrzdiy220;
 
-/// <summary>「你强化不过我」（通用，联机）：自己的回合开始时，所有玩家获得 2 点敏捷，所有敌人获得 1 点力量。</summary>
+/// <summary>「你强化不过我」（联机）：自己的回合开始时，所有玩家获得 2 点敏捷，所有敌人获得 1 点力量。</summary>
 public sealed class RzdiyHex055Rune : PackHexRune, IMultiplayerOnlyHex
 {
 	private const decimal PlayerDexterity = 2m;

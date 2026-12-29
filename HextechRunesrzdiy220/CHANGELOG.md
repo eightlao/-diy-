@@ -1,5 +1,29 @@
 # 更新日志
 
+## 0.1.43
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【敌方蛇吞象：界面数值修正为 4%】
+- 0.1.28 已把实际结算与 `description` 改为 4%，但敌方海克斯悬浮提示实际读取的 11 语 `rzdiyHex165EnemyRune.enemyDescription` 仍保留 5%，导致玩家看到“数值未改”。本轮 11 语统一为 4%，与代码、工作簿 E198/H198/块 200 对齐。
+- 逻辑抽出 `PoisonMaxHpPercent = 4m` 与 `PoisonStacksFor(maxHp)`（`floor(最大生命 × 4%)`，至少 1 层）；触发条件（每场战斗敌方首次造成伤害）、中毒施加对象/来源与豁免不变。
+- 新增 `CheckRound231Rules` 覆盖 10 组生命上限数值与 11 语文案。
+
+【升级：新生之喜：修复先古牌候选池】
+- 原实现从 `owner.Character.CardPool` 找先古牌；储君职业池里排除 `ArchaicTooth` 转化牌后仅余 `TheSealedThrone` 1 张，`EventCardPool` 的 9 张先古（其中 7 张可战斗生成）与全部角色池合计 6 张可生成先古牌都未完整进入候选池。
+- 改为 `ModelDb.AllCardPools` 收集先古牌：排除 `ArchaicTooth.TranscendenceCards` 转化牌与 `CanBeGeneratedInCombat=false` 的 `Abundance`/`NeowsFury`；通过 `GetUnlockedCards` 遵守解锁与联机约束，并检查 `IsAllowedInRun`；与无色战斗池合并、按 ID 去重后继续用 `HextechStableRandom.PickDistinct` 稳定抽取。
+- 全解锁典型池由 63 无色 + 1 先古 = 64 扩为 63 无色 + 13 先古 = 76；抽 3/4 张时至少 1 张先古的概率约由 4.7%/6.3% 提升到 43.5%/53.6%（随解锁/联机约束浮动）。生成张数（`DynamicVars.Cards`：3/4）、牌入手处理与文本不变，仍只对持有者本人生效。
+- 新增真实卡池回归：13 张可生成先古牌清单、EventCardPool=7/RegentCardPool=1、合并池 76 张且无重复。
+
+【086「你强化不过我」工作簿同步】
+- 保留用户本轮对 `新增海克斯` C87「联机」、D87「金」、E87 去括号的改动；`图标与描述` 块 89 头同步为「86. 你强化不过我 ｜ 联机 ｜ 金（Gold）」。
+- 代码登记本已为 `Gold` + `IMultiplayerOnlyHex`（仅联机、跨角色），效果/H/11 语不变；单人白银版 181（`RzdiyHex055SoloRune`）不变。
+
+【验证与发布】
+- build 0 警告 0 错误；离线测试通过（新增 `CheckRound231Rules`）；validator 通过；PCK verify 290 plain / 242 image；`models.txt` / `patches.txt` / `vanilla_methods.txt` 三个快照无变化；zip 内 json/dll/pck 与源产物逐字节一致。
+- 本轮未实机验证；联机请所有玩家使用相同 0.1.43 版本。
+
+
 ## 0.1.42
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。

@@ -1,11 +1,15 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Map;
+using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Relics;
 using HextechRunes;
@@ -49,6 +53,7 @@ internal static class Program
 		problems.AddRange(CheckRound227Rules());
 		problems.AddRange(CheckRound229Rules());
 		problems.AddRange(CheckRound230Rules());
+		problems.AddRange(CheckRound231Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -558,6 +563,104 @@ internal static class Program
 		}
 	}
 
+	/// <summary>round231 回归：敌方蛇吞象实际/文案 4%；升级：新生之喜先古池覆盖共享与全部角色池（排除转化牌与不可战斗生成牌）。</summary>
+	private static IEnumerable<string> CheckRound231Rules()
+	{
+		EnsureTestModelDb();
+		decimal poisonMaxHpPercent = RzdiyHex165EnemyPower.PoisonMaxHpPercent;
+		if (poisonMaxHpPercent != 4m)
+		{
+			yield return $"round231: 165 PoisonMaxHpPercent expected 4, got {poisonMaxHpPercent}";
+		}
+
+		(int MaxHp, int Expected)[] poisonCases = [(0, 1), (1, 1), (24, 1), (25, 1), (49, 1), (50, 2), (99, 3), (100, 4), (101, 4), (250, 10)];
+		foreach ((int maxHp, int expected) in poisonCases)
+		{
+			int actual = RzdiyHex165EnemyPower.PoisonStacksFor(maxHp);
+			if (actual != expected)
+			{
+				yield return $"round231: 165 PoisonStacksFor({maxHp}) expected {expected}, got {actual}";
+			}
+		}
+
+		string[] languages = ["ara", "eng", "esp", "fra", "jpn", "kor", "ptb", "rus", "spa", "tha", "zhs"];
+		foreach (string language in languages)
+		{
+			string path = Path.Combine(FindPackageDirectory(), "assets", "localization", language, "relics.json");
+			using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+			string description = document.RootElement.GetProperty("RZDIY_HEX165_ENEMY_RUNE.description").GetString() ?? "";
+			string enemyDescription = document.RootElement.GetProperty("rzdiyHex165EnemyRune.enemyDescription").GetString() ?? "";
+			if (!description.Contains("[blue]4%[/blue]", StringComparison.Ordinal)
+				|| !enemyDescription.Contains("[blue]4%[/blue]", StringComparison.Ordinal)
+				|| enemyDescription.Contains("[blue]5%[/blue]", StringComparison.Ordinal))
+			{
+				yield return $"round231: 165 localization {language} expected 4% in description/enemyDescription";
+			}
+		}
+
+		List<CardPoolModel> pools = RzdiyHex029Rules.AncientSourcePools().ToList();
+		if (!pools.Contains(ModelDb.CardPool<EventCardPool>()))
+		{
+			yield return "round231: 029 ancient source pools missing EventCardPool";
+		}
+		foreach (CharacterModel character in ModelDb.AllCharacters)
+		{
+			if (!pools.Contains(character.CardPool))
+			{
+				yield return $"round231: 029 ancient source pools missing {character.Id.Entry}";
+			}
+		}
+
+		List<CardModel> ancients = pools
+			.SelectMany(static pool => pool.AllCards)
+			.Where(static card => card.Rarity == CardRarity.Ancient)
+			.DistinctBy(static card => card.Id)
+			.OrderBy(static card => card.Id.Entry, StringComparer.Ordinal)
+			.ToList();
+		string[] expectedAncients =
+		[
+			"APOTHEOSIS", "APPARITION", "BIASED_COGNITION", "BRIGHTEST_FLAME", "CORRUPTION", "FORBIDDEN_GRIMOIRE", "LOST_LUTE",
+			"MAUL", "RELAX", "THE_SEALED_THRONE", "WHISTLE", "WISH", "WRAITH_FORM"
+		];
+		string[] actualAncients = ancients
+			.Where(RzdiyHex029Rules.IsEligibleAncient)
+			.Select(static card => card.Id.Entry)
+			.OrderBy(static entry => entry, StringComparer.Ordinal)
+			.ToArray();
+		if (!actualAncients.SequenceEqual(expectedAncients))
+		{
+			yield return $"round231: 029 eligible ancients expected [{string.Join(", ", expectedAncients)}], got [{string.Join(", ", actualAncients)}]";
+		}
+		if (ArchaicTooth.TranscendenceCards.Any(card => actualAncients.Contains(card.Id.Entry, StringComparer.Ordinal)))
+		{
+			yield return "round231: 029 eligible ancients must exclude ArchaicTooth transcendence cards";
+		}
+		if (actualAncients.Contains("ABUNDANCE", StringComparer.Ordinal) || actualAncients.Contains("NEOWS_FURY", StringComparer.Ordinal))
+		{
+			yield return "round231: 029 eligible ancients must exclude CanBeGeneratedInCombat=false cards";
+		}
+
+		int eventAncients = ModelDb.CardPool<EventCardPool>().AllCards.Count(RzdiyHex029Rules.IsEligibleAncient);
+		int regentAncients = ModelDb.CardPool<RegentCardPool>().AllCards.Count(RzdiyHex029Rules.IsEligibleAncient);
+		if (eventAncients != 7 || regentAncients != 1)
+		{
+			yield return $"round231: 029 ancient source counts expected Event=7/Regent=1, got Event={eventAncients}/Regent={regentAncients}";
+		}
+
+		List<CardModel> colorless = CardFactory.FilterForCombat(ModelDb.CardPool<ColorlessCardPool>().AllCards).ToList();
+		List<CardModel> combined = RzdiyHex029Rules.CombineCandidates(colorless, ancients.Where(RzdiyHex029Rules.IsEligibleAncient), static _ => true);
+		if (combined.Count != colorless.Count + expectedAncients.Length
+			|| combined.Count(static card => card.Rarity == CardRarity.Ancient) != expectedAncients.Length
+			|| combined.Select(static card => card.Id).Distinct().Count() != combined.Count)
+		{
+			yield return $"round231: 029 combined pool expected {colorless.Count}+{expectedAncients.Length}, got {combined.Count} (ancients {combined.Count(static card => card.Rarity == CardRarity.Ancient)})";
+		}
+		if (!combined.Any(static card => card.Id.Entry == "THE_SEALED_THRONE"))
+		{
+			yield return "round231: 029 combined pool missing TheSealedThrone";
+		}
+	}
+
 	/// <summary>round227 数值回归：超前消费 5 次、机械动力金/故障机器人、压片战争 2 点、农夫乐事随机一半与奖励至多 2 张。</summary>
 	private static IEnumerable<string> CheckRound227Rules()
 	{
@@ -804,8 +907,29 @@ internal static class Program
 		}
 	}
 
+	/// <summary>离线测试进程不跑本体 OneTimeInitialization；显式构造本体与两个模组的模型，供卡池/角色查询使用。</summary>
+	private static void EnsureTestModelDb()
+	{
+		if (ModelDb.Contains(typeof(EventCardPool)))
+		{
+			return;
+		}
+
+		Assembly[] modAssemblies = [typeof(ModEntry).Assembly, Assembly.Load("HextechRunes")];
+		IEnumerable<Type> modelTypes = AbstractModelSubtypes.All
+			.Concat(modAssemblies.SelectMany(static assembly => assembly.GetTypes()))
+			.Where(static type => !type.IsAbstract && !type.IsInterface && !type.IsGenericTypeDefinition && typeof(AbstractModel).IsAssignableFrom(type) && type.GetConstructor(Type.EmptyTypes) != null)
+			.Distinct();
+		ModelDb.Init(modelTypes.ToArray());
+	}
+
 	private static string FindSnapshotDirectory([CallerFilePath] string sourceFile = "")
 	{
 		return Path.Combine(Path.GetDirectoryName(sourceFile)!, "snapshots");
+	}
+
+	private static string FindPackageDirectory([CallerFilePath] string sourceFile = "")
+	{
+		return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourceFile)!, "..", ".."));
 	}
 }

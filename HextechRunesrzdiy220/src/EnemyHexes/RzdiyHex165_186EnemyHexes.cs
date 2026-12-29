@@ -20,7 +20,15 @@ public sealed class RzdiyHex165EnemyRune : EnemyHexDisplayRelic
 
 public sealed class RzdiyHex165EnemyPower : EnemyHexPower
 {
+	/// <summary>首次造成伤害时按玩家最大生命值的 4% 施加中毒（向下取整，至少 1 层）。工作簿、11 语与界面 enemyDescription 同口径。</summary>
+	internal const decimal PoisonMaxHpPercent = 4m;
+
 	private static readonly ConditionalWeakTable<ICombatState, StrongBox<bool>> Used = new();
+
+	internal static int PoisonStacksFor(int maxHp)
+	{
+		return Math.Max(1, (int)Math.Floor(maxHp * PoisonMaxHpPercent / 100m));
+	}
 
 	public override async Task AfterDamageGiven(PlayerChoiceContext choiceContext, Creature? dealer, DamageResult result, ValueProp props, Creature target, CardModel? cardSource)
 	{
@@ -36,7 +44,7 @@ public sealed class RzdiyHex165EnemyPower : EnemyHexPower
 		}
 
 		flag.Value = true;
-		int poison = Math.Max(1, (int)Math.Floor(target.MaxHp * 4m / 100m));
+		int poison = PoisonStacksFor(target.MaxHp);
 		await PowerCmd.Apply<PoisonPower>(choiceContext, target, poison, dealer, null);
 	}
 }
