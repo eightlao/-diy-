@@ -3,7 +3,9 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.Logging;
@@ -11,9 +13,13 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Cards;
+using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Runs.History;
+using MegaCrit.Sts2.Core.Unlocks;
 using HextechRunes;
 using HextechRunesrzdiy220;
 
@@ -58,7 +64,7 @@ internal static class Program
 		problems.AddRange(CheckRound231Rules());
 		problems.AddRange(CheckRound232Rules());
 		problems.AddRange(CheckRound233EffectsRules());
-		problems.AddRange(CheckRound233MapRules());
+		problems.AddRange(CheckRound234FireFlightRules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -924,39 +930,10 @@ internal static class Program
 			}
 		}
 	}
-	/// <summary>round233 地图回归：联谊之火（072）休息处未完成时只放行同排未访问候选；三处补丁确实已挂上。</summary>
-	private static IEnumerable<string> CheckRound233MapRules()
+	/// <summary>round234 火堆飞行回归：072/073/074 同一次候选判定、无预览强制可点、旅行启用重算、历史行槽同步与补丁挂载。</summary>
+	private static IEnumerable<string> CheckRound234FireFlightRules()
 	{
-		MapPoint rest = new(0, 5) { PointType = MapPointType.RestSite };
-		MapPoint sideways = new(2, 5) { PointType = MapPointType.Monster };
-		MapPoint visitedSideways = new(4, 5) { PointType = MapPointType.RestSite };
-		MapPoint nextRow = new(1, 6) { PointType = MapPointType.Monster };
-		MapPoint notRest = new(0, 4) { PointType = MapPointType.Monster };
-		MapCoord[] visited = [rest.coord, visitedSideways.coord];
-		(string Label, MapPoint Point, MapPoint Current, bool TravelEnabled, bool Traveling, bool LocalOwner, bool Expected)[] cases =
-		[
-			("rest same-row unvisited preview", sideways, rest, false, false, true, true),
-			("travel already enabled", sideways, rest, true, false, true, false),
-			("already traveling", sideways, rest, false, true, true, false),
-			("not local owner", sideways, rest, false, false, false, false),
-			("current not rest site", sideways, notRest, false, false, true, false),
-			("next row", nextRow, rest, false, false, true, false),
-			("visited same-row node", visitedSideways, rest, false, false, true, false),
-			("current point itself", rest, rest, false, false, true, false),
-		];
-		foreach ((string label, MapPoint point, MapPoint current, bool travelEnabled, bool traveling, bool localOwner, bool expected) in cases)
-		{
-			if (RzdiyHex072Rune.IsPreviewSidewaysCandidate(point, current, visited, travelEnabled, traveling, localOwner) != expected)
-			{
-				yield return $"round233: 072 preview gate [{label}] expected {expected}";
-			}
-		}
-
-		if (VanillaMembers.MapPointRunState == null || VanillaMembers.MapPointScreen == null)
-		{
-			yield return "round233: 072 preview patch cannot read NMapPoint._runState/_screen";
-		}
-
+		EnsureTestModelDb();
 		static bool HasPostfix(MethodBase? method, string nestedTypeSuffix)
 		{
 			if (method == null)
@@ -967,20 +944,222 @@ internal static class Program
 			return info != null && info.Postfixes.Any(patch => patch.PatchMethod.DeclaringType?.FullName?.EndsWith(nestedTypeSuffix, StringComparison.Ordinal) == true);
 		}
 
-		MethodInfo? travel = AccessTools.Method(typeof(MapTravel), nameof(MapTravel.GetTravelablePointsFrom));
-		MethodInfo? previewGetter = AccessTools.PropertyGetter(typeof(MegaCrit.Sts2.Core.Nodes.Screens.Map.NMapPoint), "IsTravelable");
-		MethodInfo? appendHistory = AccessTools.Method(typeof(RunState), nameof(RunState.AppendToMapPointHistory));
-		if (!HasPostfix(travel, "RzdiyHex072Rune+SidewaysTravelPatch"))
+		static bool HasPrefix(MethodBase? method, string nestedTypeSuffix)
 		{
-			yield return "round233: rune.rzdiy-072.sideways-travel postfix not installed";
+			if (method == null)
+			{
+				return false;
+			}
+			Patches? info = Harmony.GetPatchInfo(method);
+			return info != null && info.Prefixes.Any(patch => patch.PatchMethod.DeclaringType?.FullName?.EndsWith(nestedTypeSuffix, StringComparison.Ordinal) == true);
 		}
-		if (!HasPostfix(previewGetter, "RzdiyHex072Rune+RestSitePreviewPatch"))
+
+		MethodInfo? previewGetter = AccessTools.PropertyGetter(typeof(NMapPoint), "IsTravelable");
+		Patches? previewInfo = previewGetter == null ? null : Harmony.GetPatchInfo(previewGetter);
+		if (previewInfo != null && previewInfo.Postfixes.Any(patch => patch.PatchMethod.DeclaringType?.Assembly == typeof(ModEntry).Assembly))
 		{
-			yield return "round233: rune.rzdiy-072.rest-site-preview postfix not installed";
+			yield return "round234: preview IsTravelable postfix must be removed";
 		}
-		if (!HasPostfix(appendHistory, "RzdiyHex072Rune+SidewaysHistoryPatch"))
+		if (typeof(RzdiyHex072Rune).GetNestedType("RestSitePreviewPatch", BindingFlags.NonPublic) != null
+			|| typeof(RzdiyHex072Rune).GetNestedType("SidewaysTravelPatch", BindingFlags.NonPublic) != null
+			|| typeof(RzdiyHex072Rune).GetNestedType("SidewaysHistoryPatch", BindingFlags.NonPublic) != null
+			|| typeof(RzdiyHex074Rune).GetNestedType("RestSiteBacktrackPatch", BindingFlags.NonPublic) != null)
 		{
-			yield return "round233: rune.rzdiy-072.sideways-history postfix not installed";
+			yield return "round234: old per-rune travel/history/preview patches should be removed";
+		}
+
+		if (!HasPostfix(AccessTools.Method(typeof(MapTravel), nameof(MapTravel.GetTravelablePointsFrom)), "FireFlightTravel+ExtraTravelPatch"))
+		{
+			yield return "round234: map.fire-flight.extra-travel postfix not installed";
+		}
+		if (!HasPostfix(AccessTools.Method(typeof(NMapScreen), nameof(NMapScreen.SetTravelEnabled)), "FireFlightTravel+EnableRecalculatePatch"))
+		{
+			yield return "round234: map.fire-flight.enable-recalculate postfix not installed";
+		}
+		if (!HasPostfix(AccessTools.Method(typeof(RunState), nameof(RunState.AppendToMapPointHistory)), "FireFlightHistory+AppendHistoryPatch"))
+		{
+			yield return "round234: map.fire-flight.history-append postfix not installed";
+		}
+		if (!HasPostfix(AccessTools.PropertyGetter(typeof(RunState), nameof(RunState.CurrentMapPointHistoryEntry)), "FireFlightHistory+CurrentHistoryPatch"))
+		{
+			yield return "round234: map.fire-flight.history-current postfix not installed";
+		}
+		if (!HasPostfix(AccessTools.Method(typeof(RunState), nameof(RunState.FromSerializable)), "FireFlightHistory+LoadHistoryPatch"))
+		{
+			yield return "round234: map.fire-flight.history-load postfix not installed";
+		}
+		if (!HasPostfix(AccessTools.Method(typeof(NMapScreen), "RecalculateTravelability"), "LastRowTravelPatch"))
+		{
+			yield return "round234: map.last-row-travel postfix not installed";
+		}
+		if (!HasPrefix(AccessTools.Method(typeof(RunState), nameof(RunState.AddVisitedMapCoord)), "RevisitPatch"))
+		{
+			yield return "round234: map.revisit prefix not installed";
+		}
+		if (!HasPostfix(AccessTools.Method(typeof(WingedBoots), nameof(WingedBoots.ShouldAllowFreeTravel)), "RzdiyHex073Rune+WingedBootsMultiplayerPatch"))
+		{
+			yield return "round234: 073 WingedBoots multiplayer postfix not installed";
+		}
+		if (typeof(VanillaMembers).GetField("MapScreenRecalculateTravelability", BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null) == null)
+		{
+			yield return "round234: NMapScreen.RecalculateTravelability reflection missing";
+		}
+
+		MapPoint start = new(0, 0) { PointType = MapPointType.Ancient };
+		MapPoint boss = new(1, 7) { PointType = MapPointType.Boss };
+		MockCraftedActMap map = new(7, 8, start, boss);
+		map.Put(0, 4, MapPointType.Monster);
+		map.Put(2, 4, MapPointType.Monster);
+		map.Put(0, 5, MapPointType.RestSite);
+		map.Put(2, 5, MapPointType.Monster);
+		map.Put(4, 5, MapPointType.RestSite);
+		map.Put(1, 6, MapPointType.Monster);
+		map.Put(3, 6, MapPointType.Monster);
+		map.GetPoint(0, 5)!.AddChildPoint(map.GetPoint(1, 6)!);
+		MapPoint rest = map.GetPoint(0, 5)!;
+		LocalContext.NetId = null;
+		RunState MakeRun(params string[] relicNames)
+		{
+			RunState run = RunState.CreateForTest();
+			run.Map = map;
+			run.AddVisitedMapCoord(new MapCoord(0, 4));
+			run.AddVisitedMapCoord(new MapCoord(0, 5));
+			var player = run.Players[0];
+			foreach (string name in relicNames)
+			{
+				RelicModel relic = name switch
+				{
+					"072" => ModelDb.Relic<RzdiyHex072Rune>().ToMutable(),
+					"073" => ModelDb.Relic<RzdiyHex073Rune>().ToMutable(),
+					"074" => ModelDb.Relic<RzdiyHex074Rune>().ToMutable(),
+					_ => throw new ArgumentOutOfRangeException(nameof(relicNames), name, "unexpected test relic")
+				};
+				player.AddRelicInternal(relic, -1, silent: true);
+			}
+			LocalContext.NetId = player.NetId;
+			return run;
+		}
+
+		(string Label, string[] Relics, string Expected)[] travelCases =
+		[
+			("control", [], "(1, 6)"),
+			("072 same row", ["072"], "(1, 6),(2, 5),(4, 5)"),
+			("073 free next row", ["073"], "(1, 6),(3, 6)"),
+			("074 previous row", ["074"], "(1, 6),(2, 4)"),
+			("072+074", ["072", "074"], "(1, 6),(2, 5),(4, 5),(2, 4)"),
+			("072+073+074", ["072", "073", "074"], "(1, 6),(3, 6),(2, 5),(4, 5),(2, 4)"),
+		];
+		foreach ((string label, string[] relics, string expected) in travelCases)
+		{
+			RunState run = MakeRun(relics);
+			string actual = string.Join(',', MapTravel.GetTravelablePointsFrom(run, rest).Select(static point => $"({point.coord.col}, {point.coord.row})"));
+			if (actual != expected)
+			{
+				yield return $"round234: fire-flight candidates [{label}] expected {expected}, got {actual}";
+			}
+		}
+		LocalContext.NetId = null;
+
+		// 联机语义：每名玩家只按自己（本地）持有的火堆飞行海克斯计算候选；远程持有者不改变本地可选项。
+		RelicModel MakeRelic(string name) => name switch
+		{
+			"072" => ModelDb.Relic<RzdiyHex072Rune>().ToMutable(),
+			"073" => ModelDb.Relic<RzdiyHex073Rune>().ToMutable(),
+			"074" => ModelDb.Relic<RzdiyHex074Rune>().ToMutable(),
+			_ => throw new ArgumentOutOfRangeException(nameof(name), name, "unexpected test relic")
+		};
+		string MultiplayerCandidates(bool localHolder, string? relicName)
+		{
+			Player local = Player.CreateForNewRun<Deprived>(UnlockState.all, 1uL);
+			Player remote = Player.CreateForNewRun<Deprived>(UnlockState.all, 2uL);
+			RunState run = RunState.CreateForTest(players: [local, remote]);
+			run.Map = map;
+			run.AddVisitedMapCoord(new MapCoord(0, 4));
+			run.AddVisitedMapCoord(new MapCoord(0, 5));
+			if (relicName != null)
+			{
+				(localHolder ? local : remote).AddRelicInternal(MakeRelic(relicName), -1, silent: true);
+			}
+			LocalContext.NetId = local.NetId;
+			try
+			{
+				return string.Join(',', MapTravel.GetTravelablePointsFrom(run, rest).Select(static point => $"({point.coord.col}, {point.coord.row})"));
+			}
+			finally
+			{
+				LocalContext.NetId = null;
+			}
+		}
+		(string Label, bool LocalHolder, string RelicName, string Expected)[] multiplayerCases =
+		[
+			("remote 072 only", false, "072", "(1, 6)"),
+			("local 072", true, "072", "(1, 6),(2, 5),(4, 5)"),
+			("remote 073 only", false, "073", "(1, 6)"),
+			("local 073", true, "073", "(1, 6),(3, 6)"),
+			("remote 074 only", false, "074", "(1, 6)"),
+			("local 074", true, "074", "(1, 6),(2, 4)"),
+		];
+		foreach ((string label, bool localHolder, string relicName, string expected) in multiplayerCases)
+		{
+			string actual = MultiplayerCandidates(localHolder, relicName);
+			if (actual != expected)
+			{
+				yield return $"round234: multiplayer candidates [{label}] expected {expected}, got {actual}";
+			}
+		}
+
+		static MapPointHistoryEntry Entry(MapPointType type) => new() { MapPointType = type };
+		List<MapPointHistoryEntry> forward = [Entry(MapPointType.Ancient), Entry(MapPointType.Monster), Entry(MapPointType.Elite), Entry(MapPointType.Shop), Entry(MapPointType.RestSite), Entry(MapPointType.Monster)];
+		MapPointHistoryEntry forward6 = Entry(MapPointType.Boss);
+		forward.Add(forward6);
+		if (FireFlightHistory.ReindexAfterAppend(forward, 6) || forward.Count != 7 || forward[6] != forward6)
+		{
+			yield return "round234: normal forward history append should stay unchanged";
+		}
+
+		List<MapPointHistoryEntry> sameRow = [Entry(MapPointType.Ancient), Entry(MapPointType.Monster), Entry(MapPointType.Elite), Entry(MapPointType.Shop), Entry(MapPointType.Monster), Entry(MapPointType.RestSite)];
+		MapPointHistoryEntry sameRow5 = Entry(MapPointType.Monster);
+		sameRow.Add(sameRow5);
+		if (!FireFlightHistory.ReindexAfterAppend(sameRow, 5) || sameRow.Count != 6 || sameRow[5] != sameRow5 || !ReferenceEquals(FireFlightHistory.ResolveCurrentEntry(sameRow, 5), sameRow5))
+		{
+			yield return "round234: same-row history should replace row 5 and stay current";
+		}
+
+		List<MapPointHistoryEntry> back = [Entry(MapPointType.Ancient), Entry(MapPointType.Monster), Entry(MapPointType.Elite), Entry(MapPointType.Shop), Entry(MapPointType.Monster), Entry(MapPointType.RestSite)];
+		MapPointHistoryEntry restOld = back[5];
+		MapPointHistoryEntry back4 = Entry(MapPointType.Treasure);
+		back.Add(back4);
+		if (!FireFlightHistory.ReindexAfterAppend(back, 4) || back.Count != 6 || back[4] != back4 || back[5] != restOld || !ReferenceEquals(FireFlightHistory.ResolveCurrentEntry(back, 4), back4))
+		{
+			yield return "round234: backward history should replace row 4 while keeping row 5 and current cursor";
+		}
+
+		MapPointHistoryEntry forward5 = Entry(MapPointType.Monster);
+		back.Add(forward5);
+		if (!FireFlightHistory.ReindexAfterAppend(back, 5) || back.Count != 6 || back[5] != forward5 || back[4] != back4 || !ReferenceEquals(FireFlightHistory.ResolveCurrentEntry(back, 5), forward5))
+		{
+			yield return "round234: forward after backward should replace row 5 and stay current";
+		}
+
+		if (FireFlightHistory.ResolveCurrentEntry(back, 99) != null)
+		{
+			yield return "round234: current history resolver should ignore out-of-range row";
+		}
+
+		List<MapPointHistoryEntry> legacy = [Entry(MapPointType.Ancient), Entry(MapPointType.Monster), Entry(MapPointType.Elite), Entry(MapPointType.Shop), Entry(MapPointType.Monster), Entry(MapPointType.RestSite), Entry(MapPointType.Treasure), Entry(MapPointType.Monster)];
+		MapCoord[] legacyVisited = [new(0, 0), new(0, 1), new(0, 2), new(0, 3), new(0, 4), new(0, 5), new(1, 4), new(1, 5)];
+		List<MapPointHistoryEntry>? normalized = FireFlightHistory.NormalizeLegacyAppendOnly(legacy, legacyVisited);
+		if (normalized == null || normalized.Count != 6 || normalized[4] != legacy[6] || normalized[5] != legacy[7] || normalized[0] != legacy[0])
+		{
+			yield return "round234: legacy 074 append-only history should normalize to row slots";
+		}
+		if (FireFlightHistory.NormalizeLegacyAppendOnly(legacy, [.. legacyVisited, new MapCoord(2, 5)]) != null)
+		{
+			yield return "round234: legacy normalization must skip old 072 row-indexed history (counts differ)";
+		}
+		if (FireFlightHistory.NormalizeLegacyAppendOnly(legacy.Take(6).ToList(), legacyVisited.Take(6).ToArray()) != null)
+		{
+			yield return "round234: normal row-indexed history should not be rewritten";
 		}
 	}
 
@@ -1233,17 +1412,23 @@ internal static class Program
 	/// <summary>离线测试进程不跑本体 OneTimeInitialization；显式构造本体与两个模组的模型，供卡池/角色查询使用。</summary>
 	private static void EnsureTestModelDb()
 	{
-		if (ModelDb.Contains(typeof(EventCardPool)))
-		{
-			return;
-		}
-
 		Assembly[] modAssemblies = [typeof(ModEntry).Assembly, Assembly.Load("HextechRunes")];
-		IEnumerable<Type> modelTypes = AbstractModelSubtypes.All
+		Type[] modelTypes = AbstractModelSubtypes.All
 			.Concat(modAssemblies.SelectMany(static assembly => assembly.GetTypes()))
 			.Where(static type => !type.IsAbstract && !type.IsInterface && !type.IsGenericTypeDefinition && typeof(AbstractModel).IsAssignableFrom(type) && type.GetConstructor(Type.EmptyTypes) != null)
-			.Distinct();
-		ModelDb.Init(modelTypes.ToArray());
+			.Distinct()
+			.ToArray();
+		if (!ModelDb.Contains(typeof(EventCardPool)))
+		{
+			ModelDb.Init(modelTypes);
+		}
+
+		// 离线 RunState.CreateForTest 会读 ModelDb.AllAbstractModelSubtypes；普通进程里 ModManager 未初始化，显式填缓存。
+		FieldInfo? cache = typeof(ModelDb).GetField("_allAbstractModelSubtypes", BindingFlags.Static | BindingFlags.NonPublic);
+		if (cache?.GetValue(null) == null)
+		{
+			cache?.SetValue(null, modelTypes);
+		}
 	}
 
 	private static string FindSnapshotDirectory([CallerFilePath] string sourceFile = "")

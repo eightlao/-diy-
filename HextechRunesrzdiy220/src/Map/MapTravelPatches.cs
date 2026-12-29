@@ -6,7 +6,7 @@ namespace HextechRunesrzdiy220;
 
 /// <summary>
 /// 原版在首领前最后一行直接点亮首领就返回，不再询问其他可去的节点，
-/// 联谊之火和回溯之火在这一行因此看不到候选。这里把漏掉的候选补上。
+/// 联谊之火和回溯之火在这一行因此看不到候选。这里把漏掉的候选补上（候选由 FireFlightTravel 统一追加）。
 /// </summary>
 [HarmonyPatch(typeof(NMapScreen), "RecalculateTravelability")]
 [PackPatch("map.last-row-travel", "联谊之火、飞翔之火、回溯之火", Hexes = [typeof(RzdiyHex072Rune), typeof(RzdiyHex073Rune), typeof(RzdiyHex074Rune)])]
@@ -43,7 +43,7 @@ internal static class LastRowTravelPatch
 /// </summary>
 /// <remarks>
 /// 没有可用的 Hook，只能跳过原方法；只在“去过、但不是当前节点”时接管，其余情况走原版。
-/// 坐标按到访次序追加而不去重：访问列表与地图历史一一对应，去重会让两者错位。
+/// 坐标按到访次序追加而不去重：真正的到访次数由 VisitedMapCoords 记录；地图历史的行槽同步由 FireFlightHistory 负责。
 /// </remarks>
 [HarmonyPatch(typeof(RunState), nameof(RunState.AddVisitedMapCoord))]
 [PackPatch("map.revisit", "回溯之火", Hexes = [typeof(RzdiyHex074Rune)], CopiesVanillaLogic = true)]

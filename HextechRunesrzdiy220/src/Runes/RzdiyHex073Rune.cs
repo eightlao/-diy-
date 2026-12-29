@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Models.Relics;
 namespace HextechRunesrzdiy220;
 
 /// <summary>「飞翔之火」（通用）：位于休息处时，下一步可以去下一行的任意节点。</summary>
+/// <remarks>走与羽翼之靴相同的原版 ShouldAllowFreeTravel 整行放行；休息处预览时与前方节点一样只读，休息结束后才可点。</remarks>
 public sealed class RzdiyHex073Rune : PackHexRune
 {
 	// 只对本地持有者放行：联机时每个客户端各算自己能投票的节点，最后由原版在所有票里随机选一条。

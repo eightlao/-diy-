@@ -1,5 +1,23 @@
 # 更新日志
 
+## 0.1.46
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【火堆飞行（072 联谊之火 / 073 飞翔之火 / 074 回溯之火）交互对齐】
+- **撤销 0.1.45 的预览强制可点**：删除 `rune.rzdiy-072.rest-site-preview`；本包不再修改 `NMapPoint.IsTravelable`。火堆未完成时，额外节点与原版前方节点一样只读（`IsTravelEnabled=false`），不会被提前点击或跳过休息选项。
+- **统一候选与判定**：新增 `map.fire-flight.extra-travel`，在 `MapTravel.GetTravelablePointsFrom` 中按本地持有者追加 072 同排未访问、074 上一排未访问候选并去重；073 继续使用与「羽翼之靴」相同的原版 `ShouldAllowFreeTravel` 整行放行。三类候选与前方路径在 `NMapScreen.RecalculateTravelability` 的同一轮中被置为 `Travelable`，点击仍由原版 `IsTravelEnabled` 控制。
+- **休息结束同步**：新增 `map.fire-flight.enable-recalculate`。`NMapScreen.SetTravelEnabled(true)` 且当前位于休息处、本局有火堆飞行海克斯时，调用原版 `RecalculateTravelability` 重算。无论玩家在预览、关闭地图、休息/锻造动画期间如何开关地图，结束后都按当前休息处重新判定并恢复可点；保留 `map.last-row-travel` 与 `map.revisit`。
+- **修复 074 回溯历史**：原版把 `MapPointHistory` 当“每行一条”按行号读取；回溯到上一行或回溯后再前进会让历史错位，并把当前房间统计/历史写到错误行。新增 `map.fire-flight.history-append`（最新条放回当前行槽，列表末尾仍是当前房间）、`map.fire-flight.history-current`（`CurrentMapPointHistoryEntry` 按当前行读取，进入下一房间前仍正确指向上一房间）、`map.fire-flight.history-load`（读档修复旧版 074 append-only 历史并初始化当前行；旧 072 行槽存档兼容）。最早到访被后来到访覆盖的楼层仍按原版行槽语义只保留最新记录。
+- **联机**：候选仍只由本地持有者看到/点击（与 073 及羽翼之靴多人补丁的既有设计一致；其他玩家按原路线投票，宿主从所有票中随机选，远程投票可落在额外节点上）。历史同步与启用重算按“任一玩家持有”触发，`RevisitPatch` 在全部客户端生效；新增双人本地/远程持有对照测试。
+- **回归测试**：`CheckRound234FireFlightRules` 覆盖 6 组单机候选（无/072/073/074/072+074/072+073+074）、6 组双人本地或远程持有候选、历史前进/同排/回溯/再前进、旧 074 读档归一与旧 072 兼容；并校验预览 `IsTravelable` 补丁已移除、所有新补丁已挂载。离线读取用户存档变体验证：122/122 补丁成功，072 得 `(1,6)+(2,5)/(4,5)/(5,5)/(6,5)`，073 得下一行全部（含 `(3,6)/(4,6)/(5,6)`），074 得上一行未访问 `(2,4)/(3,4)/(4,4)/(5,4)`，组合与真实 RunState 回溯/再前进历史均正确。
+- 快照：`patches.txt` 209→210（移除 4 个旧 072/074 补丁，新增 5 个 `map.fire-flight.*`）；`models.txt` / `vanilla_methods.txt` 不变。
+
+【验证与发布】
+- build 0 警告 0 错误；离线测试通过（含 `CheckRound233EffectsRules` / `CheckRound234FireFlightRules`）；validator 通过；PCK verify 290 plain / 242 image；zip 内 json/dll/pck 与源产物逐字节一致。
+- 本轮未启动游戏实机/联机验证；联机请所有玩家使用相同 0.1.46 版本。本版在 0.1.45 基础上修正火堆飞行交互，并包含 0.1.44/0.1.45 的全部改动。
+
+
 ## 0.1.45
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
