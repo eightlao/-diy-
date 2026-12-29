@@ -78,6 +78,8 @@ MegaCrit.Sts2.Core.Models.Relics.LastingCandy.BeforeCombatRewardOffered(RewardsS
 MegaCrit.Sts2.Core.Models.Relics.LastingCandy.DoActivateVisuals() 33a6356869e91966311302a7f93193d421d7b81d
 MegaCrit.Sts2.Core.Models.Relics.LastingCandy.IsAllowedInternal(IRunState) 58ed92e4b99cf34d67f0986a2b376012dcdcd0b3
 MegaCrit.Sts2.Core.Models.Relics.LastingCandy.TryModifyCardRewardOptions(Player, List`1, CardCreationOptions) f1d9bf5c3556bab2103c2424e71b1e3e7ffaab10
+MegaCrit.Sts2.Core.Models.Relics.LeafyPoultice+<AfterObtained>d__6.MoveNext() 91e75fa3dced7dbd32dc5d365981df247daaec9d
+MegaCrit.Sts2.Core.Models.Relics.LeafyPoultice.AfterObtained() 800c3873ecd74ad2dc08c1f40c7882c0a8844d4d
 MegaCrit.Sts2.Core.Models.Relics.LetterOpener+<AfterCardPlayed>d__19.MoveNext() 9a35628638838bbafb5765e94c684d5f76a2f4dc
 MegaCrit.Sts2.Core.Models.Relics.LetterOpener+<DoActivateVisuals>d__20.MoveNext() e76d9edb77ca24d5d4989d1157d727cdc664a3cd
 MegaCrit.Sts2.Core.Models.Relics.LetterOpener.AfterCardPlayed(PlayerChoiceContext, CardPlay) 8f8ad7ddfe3918b54cd992a65777053f47b38601

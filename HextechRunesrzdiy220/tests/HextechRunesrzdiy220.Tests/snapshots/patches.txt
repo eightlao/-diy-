@@ -181,6 +181,7 @@ shared.empty-rest-site.proceed | postfix 400 | MegaCrit.Sts2.Core.Nodes.Rooms.NR
 shared.enemy-hex-stage-tier | postfix 400 | HextechRunes.HextechMayhemModifier.GetMonsterHexStrengthTier(MonsterHexKind)
 shared.fire-curse.description | postfix 400 | MegaCrit.Sts2.Core.Localization.LocString.GetRawText()
 shared.fire-curse.legend-highlight | prefix 200 | MegaCrit.Sts2.Core.Nodes.Screens.Map.NMapScreen.HighlightPointType(MapPointType)
+shared.leafy-poultice.safe-transform | prefix 200 | MegaCrit.Sts2.Core.Models.Relics.LeafyPoultice.AfterObtained()
 shared.orobas-damaru-filter.find-character-starter | postfix 400 | HextechRunes.TouchOfOrobasStarterHooks.FindCharacterStarterRelic(Player)
 shared.orobas-damaru-filter.is-custom-starter | postfix 400 | HextechRunes.TouchOfOrobasStarterHooks.IsHextechCustomStarterRelic(RelicModel)
 shared.stage-completion | postfix 400 | HextechRunes.HextechRuneSelectionCoordinator.CompleteStageAsync(StageSelectionSession, HextechMayhemModifier, Int32, IReadOnlyList`1)

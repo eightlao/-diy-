@@ -75,7 +75,7 @@ public sealed class RzdiyHex025Rune : PackHexRune, IHextechSharedCombatVictoryRu
 				runState.TotalFloor.ToString());
 			RelicModel relic = picked.ToMutable();
 
-			// 有些先古遗物对当前玩家不可用（例如「古老牙齿」需要牌组里有可转化的初始牌），领取时会出错。
+			// 有些先古遗物对当前玩家不可用（例如「古老牙齿」需要牌组里有可转化的初始牌；「树叶药膏」需要至少一张可转化的基础打击/防御），领取时会出错或空转。
 			// 奖励又不能跳过，会卡在奖励界面，所以换一件。
 			if (AncientRelicSetup.TryPrepare(relic, Owner, runState))
 			{

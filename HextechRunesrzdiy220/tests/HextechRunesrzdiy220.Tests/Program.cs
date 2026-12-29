@@ -54,6 +54,7 @@ internal static class Program
 		problems.AddRange(CheckRound229Rules());
 		problems.AddRange(CheckRound230Rules());
 		problems.AddRange(CheckRound231Rules());
+		problems.AddRange(CheckRound232Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -658,6 +659,65 @@ internal static class Program
 		if (!combined.Any(static card => card.Id.Entry == "THE_SEALED_THRONE"))
 		{
 			yield return "round231: 029 combined pool missing TheSealedThrone";
+		}
+	}
+
+	/// <summary>round232 回归：树叶药膏只选可变化的基础打击/防御（营养汤 Eternal 兼容）；无目标/重复标签与遗物池可发放判定。</summary>
+	private static IEnumerable<string> CheckRound232Rules()
+	{
+		EnsureTestModelDb();
+		LeafyPoulticeCardState Strike(bool transformable = true, bool basic = true) => new(basic, true, false, transformable);
+		LeafyPoulticeCardState Defend(bool transformable = true, bool basic = true) => new(basic, false, true, transformable);
+		LeafyPoulticeCardState Both(bool transformable = true, bool basic = true) => new(basic, true, true, transformable);
+
+		(string Label, LeafyPoulticeCardState[] Cards, bool Safe, int? Strike, int? Defend)[] cases =
+		[
+			("normal strike+defend", [Strike(), Defend()], false, 0, 1),
+			("nutritious soup makes strike eternal", [Strike(false), Defend()], true, null, 1),
+			("soup and no defend", [Strike(false)], true, null, null),
+			("no strike, defend available", [Defend()], false, null, 0),
+			("no defend, strike available", [Strike()], false, 0, null),
+			("both tags eternal", [Both(false)], true, null, null),
+			("empty deck", Array.Empty<LeafyPoulticeCardState>(), true, null, null),
+			("non-basic strike+defend", [Strike(basic: false), Defend(basic: false)], true, null, null),
+			("basic card without tags", [new LeafyPoulticeCardState(true, false, false, true)], true, null, null),
+			("first strike eternal, second valid", [Strike(false), Strike(), Defend()], true, 1, 2),
+			("first defend eternal, second valid", [Strike(), Defend(false), Defend()], true, 0, 2),
+			("defend eternal", [Strike(), Defend(false)], true, 0, null),
+			("same card both tags", [Both()], true, 0, null),
+			("later eternal strike ignored by vanilla", [Strike(), Strike(false), Defend()], false, 0, 2),
+			("only defend eternal", [Defend(false)], true, null, null),
+		];
+		foreach ((string label, LeafyPoulticeCardState[] cards, bool safe, int? strike, int? defend) in cases)
+		{
+			bool actualSafe = LeafyPoulticeCompatRules.NeedsSafePath(cards);
+			LeafyPoulticeTargets targets = LeafyPoulticeCompatRules.ChooseTargets(cards);
+			if (actualSafe != safe || targets.StrikeIndex != strike || targets.DefendIndex != defend || targets.HasAny != (strike.HasValue || defend.HasValue) || LeafyPoulticeCompatRules.HasAnyTransformableTarget(cards) != (strike.HasValue || defend.HasValue))
+			{
+				yield return $"round232: leafy rule [{label}] expected safe={safe} strike={strike} defend={defend}, got safe={actualSafe} strike={targets.StrikeIndex} defend={targets.DefendIndex}";
+			}
+		}
+
+		RelicModel leafy = ModelDb.Relic<LeafyPoultice>();
+		RelicModel soup = ModelDb.Relic<NutritiousSoup>();
+		if (!AncientRelicSetup.IsAvailableForGrant(leafy, true) || AncientRelicSetup.IsAvailableForGrant(leafy, false))
+		{
+			yield return "round232: leafy availability should follow transformable-target result";
+		}
+		if (!AncientRelicSetup.IsAvailableForGrant(soup, false))
+		{
+			yield return "round232: non-leafy ancient availability should not depend on leafy targets";
+		}
+
+		CardModel strikeCard = ModelDb.Card<StrikeIronclad>();
+		CardModel defendCard = ModelDb.Card<DefendIronclad>();
+		if (strikeCard.Rarity != CardRarity.Basic || !strikeCard.Tags.Contains(CardTag.Strike))
+		{
+			yield return "round232: StrikeIronclad expected Basic Strike tag";
+		}
+		if (defendCard.Rarity != CardRarity.Basic || !defendCard.Tags.Contains(CardTag.Defend))
+		{
+			yield return "round232: DefendIronclad expected Basic Defend tag";
 		}
 	}
 

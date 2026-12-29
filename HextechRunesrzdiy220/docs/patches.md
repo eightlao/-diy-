@@ -38,6 +38,7 @@
 
 | 编号 | 目标 | 照抄的内容 |
 | --- | --- | --- |
+| `shared.leafy-poultice.safe-transform` | `LeafyPoultice.AfterObtained`（前缀，仅在原版会选中不可变化牌、同一张牌同时被选为打击/防御或没有目标时接管） | 原版只取第一张基础打击/防御且不检查 `IsTransformable`；营养汤等给基础打击添加 `Eternal` 后 `CardTransformation` 会抛异常，同一张双标签牌会被选两次，无目标时还会白扣 12 最大生命。安全路径只选可变化且不重复的基础打击/防御；有目标才扣血，无目标时跳过；正常情况仍走原版 |
 | `rune.imbued-trio.any-card-type` | `EnchantmentModel.CanEnchant`（后缀） | 除卡牌类型以外的附魔条件 |
 
 「尖端发明家」（`RzdiyHex094Rune.Counters.cs`）没有打补丁，但按原版各遗物数满时的效果补发，对照的遗物类同样记在指纹清单里。

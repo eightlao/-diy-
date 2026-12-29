@@ -73,13 +73,14 @@ public sealed class RzdiyHex150Rune : PackHexRune
 		}
 	}
 
-	/// <summary>涅奥事件可能给出的全部遗物（与巨型产业的“涅奥遗物”同口径），排除当前已持有与不允许出现在涅奥的。</summary>
+	/// <summary>涅奥事件可能给出的全部遗物（与巨型产业的“涅奥遗物”同口径），排除当前已持有、不允许出现在涅奥，以及当前牌库没有可变化目标的树叶药膏。</summary>
 	internal static List<RelicModel> GetNeowRelicPool(Player player)
 	{
 		return ModelDb.Event<Neow>().AllPossibleOptions
 			.Select(static option => option.Relic)
 			.OfType<RelicModel>()
 			.Where(relic => relic.IsAllowedAtNeow(player))
+			.Where(relic => AncientRelicSetup.IsAvailableForGrant(relic, player))
 			.Where(relic => player.Relics.All(owned => owned.Id != relic.Id))
 			.GroupBy(static relic => relic.Id)
 			.Select(static group => group.First())
