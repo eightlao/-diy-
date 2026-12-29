@@ -11,7 +11,9 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Cards;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.Runs;
 using HextechRunes;
 using HextechRunesrzdiy220;
 
@@ -55,6 +57,8 @@ internal static class Program
 		problems.AddRange(CheckRound230Rules());
 		problems.AddRange(CheckRound231Rules());
 		problems.AddRange(CheckRound232Rules());
+		problems.AddRange(CheckRound233EffectsRules());
+		problems.AddRange(CheckRound233MapRules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -718,6 +722,265 @@ internal static class Program
 		if (defendCard.Rarity != CardRarity.Basic || !defendCard.Tags.Contains(CardTag.Defend))
 		{
 			yield return "round232: DefendIronclad expected Basic Defend tag";
+		}
+	}
+
+	/// <summary>round233 回归：080 免疫虚弱+脆弱（不再免疫易伤）；062 每幕首领前篝火层；180 “首次使充能球满”判定与 11 语文案。</summary>
+	private static IEnumerable<string> CheckRound233EffectsRules()
+	{
+		EnsureTestModelDb();
+
+		// 080：用真实 PowerModel 实例验证只拦虚弱/脆弱，不再拦易伤；减层、他人、力量等不拦。
+		PowerModel weak = ModelDb.Power<WeakPower>();
+		PowerModel frail = ModelDb.Power<FrailPower>();
+		PowerModel vulnerable = ModelDb.Power<VulnerablePower>();
+		PowerModel strength = ModelDb.Power<StrengthPower>();
+		(string Label, PowerModel Power, bool TargetIsOwner, decimal Amount, bool Expected)[] powerCases =
+		[
+			("weak +1 owner", weak, true, 1m, true),
+			("frail +1 owner", frail, true, 1m, true),
+			("vulnerable +1 owner", vulnerable, true, 1m, false),
+			("weak -1 owner", weak, true, -1m, false),
+			("frail 0 owner", frail, true, 0m, false),
+			("weak +1 other creature", weak, false, 1m, false),
+			("frail +1 other creature", frail, false, 1m, false),
+			("strength +2 owner", strength, true, 2m, false),
+			("strength -2 owner", strength, true, -2m, false),
+		];
+		foreach ((string label, PowerModel power, bool targetIsOwner, decimal amount, bool expected) in powerCases)
+		{
+			if (RzdiyHex080Rune.ShouldBlockPower(power, targetIsOwner, amount) != expected)
+			{
+				yield return $"round233: 080 block [{label}] expected {expected} for {power.GetType().Name}";
+			}
+		}
+		if (frail.Type != PowerType.Debuff || frail.StackType != PowerStackType.Counter)
+		{
+			yield return $"round233: FrailPower expected debuff/counter, got {frail.Type}/{frail.StackType}";
+		}
+		if (typeof(RzdiyHex080Rune).GetMethod(nameof(RzdiyHex080Rune.TryModifyPowerAmountReceived), BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly) == null)
+		{
+			yield return "round233: RzdiyHex080Rune must override TryModifyPowerAmountReceived";
+		}
+		// 人工制品与 080 共用 TryModifyPowerAmountReceived；监听顺序为生物能力→玩家遗物，人工制品先结算。
+		if (typeof(ArtifactPower).GetMethod(nameof(ArtifactPower.TryModifyPowerAmountReceived), BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly) == null)
+		{
+			yield return "round233: ArtifactPower should still participate in TryModifyPowerAmountReceived";
+		}
+
+		// 062：每次新幕地图都经 ModifyGeneratedMap→MapAugmentation.Apply 在首领前追加一层篝火。
+		// 这里用本体 MockCraftedActMap 搭一张可离线验证的图，检查追加层结构、连线与重复 Apply 的幂等。
+		int restLayers = MapAugmentation.ExtraRestSiteLayers;
+		string restKey = MapAugmentation.RestSiteKey;
+		if (restLayers != 1 || restKey != "rest-site")
+		{
+			yield return $"round233: 062 rest layer constants expected 1/rest-site, got {restLayers}/{restKey}";
+		}
+		MethodInfo? modifyMap = typeof(RzdiyHex062Rune).GetMethod(nameof(RzdiyHex062Rune.ModifyGeneratedMap), BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly);
+		if (modifyMap == null
+			|| modifyMap.ReturnType != typeof(ActMap)
+			|| !modifyMap.GetParameters().Select(static parameter => parameter.ParameterType).SequenceEqual([typeof(IRunState), typeof(ActMap), typeof(int)]))
+		{
+			yield return "round233: 062 must override ModifyGeneratedMap(IRunState, ActMap, int) returning ActMap";
+		}
+		if (typeof(RzdiyHex062Rune).GetMethod(nameof(RzdiyHex062Rune.AfterObtained), BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly) == null)
+		{
+			yield return "round233: 062 must override AfterObtained to refresh the current act at act start";
+		}
+		MapPoint start = new(0, -1);
+		MapPoint boss = new(1, 3);
+		MockCraftedActMap seeded = new(2, 3, start, boss);
+		seeded.Put(0, 2, MapPointType.Monster);
+		seeded.Put(1, 2, MapPointType.Monster);
+		seeded.GetPoint(0, 2)!.AddChildPoint(boss);
+		seeded.GetPoint(1, 2)!.AddChildPoint(boss);
+		AugmentedActMap augmented = new(seeded);
+		int rowsBefore = augmented.GetRowCount();
+		int bossRowBefore = augmented.BossMapPoint.coord.row;
+		augmented.AppendLayersBeforeBoss(MapPointType.RestSite, restLayers, restKey);
+		if (augmented.GetRowCount() != rowsBefore + 1 || augmented.BossMapPoint.coord.row != bossRowBefore + 1)
+		{
+			yield return $"round233: 062 rest layer expected rows {rowsBefore}->{rowsBefore + 1} and boss row {bossRowBefore}->{bossRowBefore + 1}, got {augmented.GetRowCount()}/{augmented.BossMapPoint.coord.row}";
+		}
+		List<MapPoint> addedRow = augmented.GetPointsInRow(augmented.GetRowCount() - 1).OrderBy(static point => point.coord.col).ToList();
+		List<MapPoint> priorLastRow = augmented.GetPointsInRow(augmented.GetRowCount() - 2).ToList();
+		if (addedRow.Count != 2 || addedRow.Any(static point => point.PointType != MapPointType.RestSite))
+		{
+			yield return $"round233: 062 added row expected 2 RestSite nodes, got {addedRow.Count} [{string.Join(", ", addedRow.Select(static point => point.PointType))}]";
+		}
+		if (addedRow.Any(point => !point.Children.Contains(augmented.BossMapPoint))
+			|| priorLastRow.Any(point => point.Children.Contains(augmented.BossMapPoint))
+			|| priorLastRow.Count != 2
+			|| priorLastRow.Any(point => !point.Children.Any(addedRow.Contains)))
+		{
+			yield return "round233: 062 added RestSite row must sit between the previous last row and the boss";
+		}
+		augmented.AppendLayersBeforeBoss(MapPointType.RestSite, restLayers, restKey);
+		if (augmented.GetRowCount() != rowsBefore + 1 || augmented.BossMapPoint.coord.row != bossRowBefore + 1)
+		{
+			yield return "round233: 062 rest layer must be applied once per map even when multiple owners trigger Apply";
+		}
+		if (!ReferenceEquals(MapAugmentation.Apply(null!, seeded), seeded))
+		{
+			yield return "round233: MapAugmentation.Apply must leave non-Standard/Spoils maps untouched";
+		}
+		// 静态断言接线：每幕新地图走 ModifyGeneratedMap→Apply；062 拥有者映射到 1 层 RestSite；幕初获得刷新当前幕。
+		string mapAugmentationSource = File.ReadAllText(Path.Combine(FindPackageDirectory(), "src", "Map", "MapAugmentation.cs"));
+		string rune062Source = File.ReadAllText(Path.Combine(FindPackageDirectory(), "src", "Runes", "RzdiyHex062Rune.cs"));
+		if (!mapAugmentationSource.Contains("IsOwned<RzdiyHex062Rune>(runState)", StringComparison.Ordinal)
+			|| !mapAugmentationSource.Contains("result.AppendLayersBeforeBoss(MapPointType.RestSite, ExtraRestSiteLayers, RestSiteKey)", StringComparison.Ordinal))
+		{
+			yield return "round233: MapAugmentation must map 062 ownership to the RestSite layer";
+		}
+		if (!rune062Source.Contains("MapAugmentation.Apply(runState, map)", StringComparison.Ordinal)
+			|| !rune062Source.Contains("MapAugmentation.RefreshCurrentActAsync", StringComparison.Ordinal))
+		{
+			yield return "round233: 062 must route ModifyGeneratedMap to Apply and refresh the current act on pickup";
+		}
+
+		// 180：原版只有 OrbCmd.Channel 会加球并在成功入队后派发 AfterOrbChanneled；激发/触发只减球或结算，加栏位只会更不满。
+		(int Capacity, int OrbCount, bool Expected)[] orbCases =
+		[
+			(0, 0, false), (0, 3, false), (-1, 0, false),
+			(3, 0, false), (3, 2, false), (3, 3, true), (3, 4, true),
+		];
+		foreach ((int capacity, int orbCount, bool expected) in orbCases)
+		{
+			if (RzdiyHex180Rune.IsOrbQueueFull(capacity, orbCount) != expected)
+			{
+				yield return $"round233: 180 full-queue capacity={capacity} orbs={orbCount} expected {expected}";
+			}
+		}
+		MethodInfo? afterOrbChanneled = typeof(RzdiyHex180Rune).GetMethod(nameof(RzdiyHex180Rune.AfterOrbChanneled), BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly);
+		if (afterOrbChanneled == null || afterOrbChanneled.ReturnType != typeof(Task))
+		{
+			yield return "round233: 180 must trigger from AfterOrbChanneled";
+		}
+		if (typeof(RzdiyHex180Rune).GetMethod(nameof(RzdiyHex180Rune.AfterOrbEvoked), BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly) != null)
+		{
+			yield return "round233: 180 should not trigger from AfterOrbEvoked (evoking only frees orb slots)";
+		}
+		if (typeof(RzdiyHex180Rune).GetField("_triggeredThisTurn", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly) == null)
+		{
+			yield return "round233: 180 must keep a per-turn trigger flag";
+		}
+		string rune180Source = File.ReadAllText(Path.Combine(FindPackageDirectory(), "src", "Runes", "RzdiyHex173_188Runes.cs"));
+		if (!rune180Source.Contains("EnsureTurnScopedStateCurrent(() => _triggeredThisTurn = false)", StringComparison.Ordinal)
+			|| !rune180Source.Contains("!IsOrbQueueFull(queue.Capacity, queue.Orbs.Count) || !TryConsumeTurnProc(ref _triggeredThisTurn)", StringComparison.Ordinal)
+			|| !rune180Source.Contains("CreateCard<RzdiyRecursionCard>(Owner)", StringComparison.Ordinal)
+			|| !rune180Source.Contains("card.AddKeyword(CardKeyword.Exhaust)", StringComparison.Ordinal)
+			|| !rune180Source.Contains("CardCmd.Upgrade(card, CardPreviewStyle.None)", StringComparison.Ordinal))
+		{
+			yield return "round233: 180 must reset per turn, consume once on full queue, and add an upgraded Exhaust Recursion+";
+		}
+
+		// 11 语 062/080/180 文案：逐字对齐期望值，并检查关键字/BBCode 语义。
+		(string Key, IReadOnlyDictionary<string, string> Expected)[] localizationCases =
+		[
+			("RZDIY_HEX062_RUNE.description", Round233Expectations.Relic062),
+			("RZDIY_HEX080_RUNE.description", Round233Expectations.Relic080),
+			("RZDIY_HEX180_RUNE.description", Round233Expectations.Relic180),
+		];
+		foreach (string language in Round233Expectations.Languages)
+		{
+			string path = Path.Combine(FindPackageDirectory(), "assets", "localization", language, "relics.json");
+			using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+			foreach ((string key, IReadOnlyDictionary<string, string> expected) in localizationCases)
+			{
+				string actual = document.RootElement.GetProperty(key).GetString() ?? "";
+				if (!string.Equals(actual, expected[language], StringComparison.Ordinal))
+				{
+					yield return $"round233: {language} {key} expected \"{expected[language]}\", got \"{actual}\"";
+				}
+			}
+			string desc062 = document.RootElement.GetProperty("RZDIY_HEX062_RUNE.description").GetString() ?? "";
+			string desc080 = document.RootElement.GetProperty("RZDIY_HEX080_RUNE.description").GetString() ?? "";
+			string desc180 = document.RootElement.GetProperty("RZDIY_HEX180_RUNE.description").GetString() ?? "";
+			if (language == "zhs")
+			{
+				if (!desc062.Contains("每层额外增加", StringComparison.Ordinal) || !desc062.Contains("[gold]篝火[/gold]", StringComparison.Ordinal))
+				{
+					yield return "round233: zhs 062 must say 每层 and keep 篝火 keyword";
+				}
+				if (!desc080.Contains("[gold]虚弱[/gold]", StringComparison.Ordinal) || !desc080.Contains("[gold]脆弱[/gold]", StringComparison.Ordinal) || desc080.Contains("易伤", StringComparison.Ordinal))
+				{
+					yield return "round233: zhs 080 must say 虚弱+脆弱 and not 易伤";
+				}
+				if (!desc180.Contains("首次使[gold]充能球[/gold]满", StringComparison.Ordinal))
+				{
+					yield return "round233: zhs 180 must say 首次使充能球满";
+				}
+			}
+			else
+			{
+				if (!desc062.Contains("each", StringComparison.OrdinalIgnoreCase) && !desc062.Contains("cada", StringComparison.OrdinalIgnoreCase) && !desc062.Contains("chaque", StringComparison.OrdinalIgnoreCase) && !desc062.Contains("каждого", StringComparison.OrdinalIgnoreCase) && !desc062.Contains("كل", StringComparison.Ordinal) && !desc062.Contains("각", StringComparison.Ordinal) && !desc062.Contains("各層", StringComparison.Ordinal) && !desc062.Contains("แต่ละ", StringComparison.Ordinal))
+				{
+					yield return $"round233: {language} 062 must say each act";
+				}
+				if (!desc180.Contains("fill your [gold]Orb slots[/gold]", StringComparison.Ordinal))
+				{
+					yield return $"round233: {language} 180 must use fill your Orb slots";
+				}
+			}
+		}
+	}
+	/// <summary>round233 地图回归：联谊之火（072）休息处未完成时只放行同排未访问候选；三处补丁确实已挂上。</summary>
+	private static IEnumerable<string> CheckRound233MapRules()
+	{
+		MapPoint rest = new(0, 5) { PointType = MapPointType.RestSite };
+		MapPoint sideways = new(2, 5) { PointType = MapPointType.Monster };
+		MapPoint visitedSideways = new(4, 5) { PointType = MapPointType.RestSite };
+		MapPoint nextRow = new(1, 6) { PointType = MapPointType.Monster };
+		MapPoint notRest = new(0, 4) { PointType = MapPointType.Monster };
+		MapCoord[] visited = [rest.coord, visitedSideways.coord];
+		(string Label, MapPoint Point, MapPoint Current, bool TravelEnabled, bool Traveling, bool LocalOwner, bool Expected)[] cases =
+		[
+			("rest same-row unvisited preview", sideways, rest, false, false, true, true),
+			("travel already enabled", sideways, rest, true, false, true, false),
+			("already traveling", sideways, rest, false, true, true, false),
+			("not local owner", sideways, rest, false, false, false, false),
+			("current not rest site", sideways, notRest, false, false, true, false),
+			("next row", nextRow, rest, false, false, true, false),
+			("visited same-row node", visitedSideways, rest, false, false, true, false),
+			("current point itself", rest, rest, false, false, true, false),
+		];
+		foreach ((string label, MapPoint point, MapPoint current, bool travelEnabled, bool traveling, bool localOwner, bool expected) in cases)
+		{
+			if (RzdiyHex072Rune.IsPreviewSidewaysCandidate(point, current, visited, travelEnabled, traveling, localOwner) != expected)
+			{
+				yield return $"round233: 072 preview gate [{label}] expected {expected}";
+			}
+		}
+
+		if (VanillaMembers.MapPointRunState == null || VanillaMembers.MapPointScreen == null)
+		{
+			yield return "round233: 072 preview patch cannot read NMapPoint._runState/_screen";
+		}
+
+		static bool HasPostfix(MethodBase? method, string nestedTypeSuffix)
+		{
+			if (method == null)
+			{
+				return false;
+			}
+			Patches? info = Harmony.GetPatchInfo(method);
+			return info != null && info.Postfixes.Any(patch => patch.PatchMethod.DeclaringType?.FullName?.EndsWith(nestedTypeSuffix, StringComparison.Ordinal) == true);
+		}
+
+		MethodInfo? travel = AccessTools.Method(typeof(MapTravel), nameof(MapTravel.GetTravelablePointsFrom));
+		MethodInfo? previewGetter = AccessTools.PropertyGetter(typeof(MegaCrit.Sts2.Core.Nodes.Screens.Map.NMapPoint), "IsTravelable");
+		MethodInfo? appendHistory = AccessTools.Method(typeof(RunState), nameof(RunState.AppendToMapPointHistory));
+		if (!HasPostfix(travel, "RzdiyHex072Rune+SidewaysTravelPatch"))
+		{
+			yield return "round233: rune.rzdiy-072.sideways-travel postfix not installed";
+		}
+		if (!HasPostfix(previewGetter, "RzdiyHex072Rune+RestSitePreviewPatch"))
+		{
+			yield return "round233: rune.rzdiy-072.rest-site-preview postfix not installed";
+		}
+		if (!HasPostfix(appendHistory, "RzdiyHex072Rune+SidewaysHistoryPatch"))
+		{
+			yield return "round233: rune.rzdiy-072.sideways-history postfix not installed";
 		}
 	}
 

@@ -19,6 +19,8 @@ internal static class VanillaMembers
 	// ---- 地图 ----
 	internal static readonly FieldInfo? MapScreenRunState = PackReflection.Field(typeof(NMapScreen), "_runState");
 	internal static readonly FieldInfo? MapScreenPoints = PackReflection.Field(typeof(NMapScreen), "_mapPointDictionary");
+	internal static readonly FieldInfo? MapPointRunState = PackReflection.Field(typeof(NMapPoint), "_runState");
+	internal static readonly FieldInfo? MapPointScreen = PackReflection.Field(typeof(NMapPoint), "_screen");
 	internal static readonly FieldInfo? MapPointIcon = PackReflection.Field(typeof(NNormalMapPoint), "_icon");
 	internal static readonly FieldInfo? MapPointOutline = PackReflection.Field(typeof(NNormalMapPoint), "_outline");
 	internal static readonly FieldInfo? VisitedMapCoords = PackReflection.Field(typeof(RunState), "_visitedMapCoords");

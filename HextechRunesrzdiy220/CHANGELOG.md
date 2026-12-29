@@ -1,5 +1,28 @@
 # 更新日志
 
+## 0.1.45
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【工作簿同步】
+- 宝藏发掘（062）：描述由“本层”改为“每层额外增加 1 层全是篝火的节点”。核对：每幕新地图都会经 `ModifyGeneratedMap → MapAugmentation.Apply` 在首领前追加 1 层 RestSite；幕初获得时 `RefreshCurrentActAsync` 用同种子重生成当前幕；后续幕照常生效；读档保留已保存的当前幕改动。行为不变，补离线结构/幂等回归。
+- 生姜与芜菁（080）：免疫对象由“虚弱+易伤”改为“虚弱+脆弱”。`TryModifyPowerAmountReceived` 改为只拦正向施加到持有者的 `WeakPower`/`FrailPower`；负层、0 层、他人、力量等不拦。人工制品仍按原监听顺序先消耗，不重复触发。11 语描述同步为官方 Frail 术语。
+- 递归（180）：描述改为“每回合当你首次使充能球满时，获得 1 张带消耗的递归+”。核对原版只有 `OrbCmd.Channel` 向充能球队列加球并在成功入队后派发 `AfterOrbChanneled`；激发/触发只减球，加栏位只会更不满，故“引导后队列满 + 每回合一次”与“首次使充能球满”一致；行为不变，仅改文案、注释与离线回归。边界：BulkUp 缩容后恰好变满不派发充能钩子，不触发。
+- 11 语 `relics.json` 同步 062/080/180 共 33 条；其余键未动。
+
+【联谊之火（072）修复与兼容】
+- 根因：休息处尚未可旅行（未选完选项，或选择选项后的结算动画期间）从顶栏打开地图时，`NMapScreen.IsTravelEnabled=false`。072 的候选虽已由 `MapTravel.GetTravelablePointsFrom` 后缀标为 `Travelable`，仍被 `NMapPoint.IsTravelable` 拦下；节点颜色只看 `State`，所以呈现“亮着却点不动”。离线读取用户当前存档备份实测：持有 `RZDIY_HEX072_RUNE` 时，从 `(0,5)` 休息处调用 `GetTravelablePointsFrom` 返回 `(1,6)` 以及同排 `(2,5)/(4,5)/(5,5)/(6,5)`；移除 072 后只返回 `(1,6)`。候选计算、遗物查找和历史归并没有失效。
+- 修复：新增 `rune.rzdiy-072.rest-site-preview`（`NMapPoint.get_IsTravelable` 后缀）。仅当本地持有 072、当前节点为休息处、候选为同排未访问且 `State=Travelable`、地图未启用旅行且不在移动中、且 `Hook.ShouldProceedToNextMapPoint` 允许时，放行点击。正常休息完成后流程不变；原版 `RestSiteRoom.Exit → BeforeLocalRestSiteExited` 会清空剩余选项并同步完成，不会卡住房间。只放行同排候选，不影响正常下一行节点。
+- 兼容/加固：`sideways-travel` 候选去重并记录候选数量日志；072 的可见/可点仍只面向本地持有者，历史归并按任一持有者处理；`074` 回溯之火仍按原流程在休息后可用（本轮未改）。
+- 新增 `CheckRound233MapRules`（8 组预览门控矩阵 + 3 个补丁挂载）；`CheckRound233EffectsRules` 覆盖 080 真实 PowerModel、062 增层结构/幂等、180 满槽判断/触发入口与 11 语文案。`patches.txt` 快照 +1（`rest-site-preview`），`models.txt` / `vanilla_methods.txt` 不变。
+- 本版包含 0.1.44 的树叶药膏×营养汤安全变牌与宝藏发掘/瓦库的收藏/巨型产业/涅奥的遗产发放池兼容（创意工坊从 0.1.43 直接升至 0.1.45）。
+
+【验证与发布】
+- build 0 警告 0 错误；离线测试通过（含 `CheckRound233EffectsRules` / `CheckRound233MapRules`）；validator 通过；PCK verify 290 plain / 242 image；zip 内 json/dll/pck 与源产物逐字节一致。
+- 离线加载用户存档备份验证 072 候选（非实机）；本轮未启动游戏实机/联机测试，联机请所有玩家使用相同 0.1.45 版本。
+
+
+
 ## 0.1.44
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。

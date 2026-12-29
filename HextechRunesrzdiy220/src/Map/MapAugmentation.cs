@@ -7,6 +7,9 @@ namespace HextechRunesrzdiy220;
 /// <remarks>
 /// 任何一个持有者的 <c>ModifyGeneratedMap</c> 都会一次做完全队的改动，先后固定为
 /// 宝箱 → 精英层 → 未知节点 → 篝火层，与持有者和获得顺序无关。「会员卡」的商店由它自己在 Late 阶段接在最外面。
+/// 每幕新生成地图都会走 <c>ModifyGeneratedMap</c> → <c>Apply</c>，所以 062 的篝火层对后续幕同样生效：
+/// 本幕在幕初获得时由 <c>RefreshCurrentActAsync</c> 用同种子重生成；读档恢复的当前幕地图已含保存时的改动，
+/// 后续幕在首次生成/被刷新时同样走 <c>Apply</c>。
 /// </remarks>
 internal static class MapAugmentation
 {
@@ -15,13 +18,13 @@ internal static class MapAugmentation
 	private const string RareTreasureKey = "rare-treasure";
 	private const string RapidHuntKey = "rapid-hunt";
 	private const string ExplorerKey = "explorer";
-	private const string RestSiteKey = "rest-site";
+	internal const string RestSiteKey = "rest-site";
 	private const string EnemyRapidHuntKey = "enemy-rapid-hunt";
 
 	private const int ExtraTreasureNodes = 18;
 	private const int ExtraEliteLayers = 2;
 	private const int ExtraUnknownNodes = 2;
-	private const int ExtraRestSiteLayers = 1;
+	internal const int ExtraRestSiteLayers = 1;
 
 	internal static ActMap Apply(IRunState runState, ActMap map)
 	{

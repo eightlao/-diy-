@@ -312,7 +312,7 @@ public sealed class RzdiyHex179Rune : PackHexRune
 	}
 }
 
-/// <summary>「递归」（故障机器人，金）：每回合首次充能球满时，获得一张带消耗的递归+。</summary>
+/// <summary>「递归」（故障机器人，金）：每回合首次使充能球满时，获得一张带消耗的递归+。</summary>
 public sealed class RzdiyHex180Rune : PackHexRune
 {
 	private bool _triggeredThisTurn;
@@ -322,6 +322,14 @@ public sealed class RzdiyHex180Rune : PackHexRune
 		HoverTipFactory.FromCard<RzdiyRecursionCard>()
 	];
 
+	/// <remarks>
+	/// 原版只有 <c>OrbCmd.Channel</c> 向充能球队列加球，并只在成功入队后派发 <c>AfterOrbChanneled</c>；
+	/// 激发/触发只移除或结算充能球，加栏位只会让队列更不满，都不会“使充能球满”。
+	/// 引导时若队列已满，会先激发最前一颗再补入新球，队列保持满，同样算本次“使满”。
+	/// 每回合一次由 <c>EnsureTurnScopedStateCurrent</c> 按持有者回合号清零 + <c>TryConsumeTurnProc</c> 保证。
+	/// 边界：原版 BulkUp 调用 <c>OrbCmd.RemoveSlots</c> 缩容后球数可能恰好等于新容量，但该路径不派发充能球钩子，
+	/// 这里只按“引导使充能球满”结算；激发/触发只减球或结算，不会使队列变满。
+	/// </remarks>
 	public override async Task AfterOrbChanneled(PlayerChoiceContext choiceContext, Player player, OrbModel orb)
 	{
 		if (player != Owner || Owner.Creature.IsDead || Owner.PlayerCombatState is not { OrbQueue: { } queue })
@@ -330,7 +338,7 @@ public sealed class RzdiyHex180Rune : PackHexRune
 		}
 
 		EnsureTurnScopedStateCurrent(() => _triggeredThisTurn = false);
-		if (queue.Capacity <= 0 || queue.Orbs.Count < queue.Capacity || !TryConsumeTurnProc(ref _triggeredThisTurn))
+		if (!IsOrbQueueFull(queue.Capacity, queue.Orbs.Count) || !TryConsumeTurnProc(ref _triggeredThisTurn))
 		{
 			return;
 		}
@@ -340,6 +348,12 @@ public sealed class RzdiyHex180Rune : PackHexRune
 		card.AddKeyword(CardKeyword.Exhaust);
 		CardCmd.Upgrade(card, CardPreviewStyle.None);
 		await CardPileCmd.Add(card, PileType.Hand);
+	}
+
+	/// <summary>充能球栏位已满：有栏位（容量 &gt; 0）且球数达到或超过容量。</summary>
+	internal static bool IsOrbQueueFull(int capacity, int orbCount)
+	{
+		return capacity > 0 && orbCount >= capacity;
 	}
 }
 

@@ -46,6 +46,7 @@ rune.rzdiy-062.dig-all-relics | prefix 200 | MegaCrit.Sts2.Core.Entities.RestSit
 rune.rzdiy-063.restock | prefix 200 | MegaCrit.Sts2.Core.Entities.Merchant.MerchantRelicEntry.RestockAfterPurchase(MerchantInventory) | before Natsuki.HextechRunes
 rune.rzdiy-063.stock | prefix 200 | MegaCrit.Sts2.Core.Entities.Merchant.MerchantInventory.GetDefaultRelicEntries(Player)
 rune.rzdiy-068.archetype-availability | postfix 400 | HextechRunes.HextechCatalog.IsAvailableForPlayer(RelicModel, Player)
+rune.rzdiy-072.rest-site-preview | postfix 400 | MegaCrit.Sts2.Core.Nodes.Screens.Map.NMapPoint.get_IsTravelable()
 rune.rzdiy-072.sideways-history | postfix 400 | MegaCrit.Sts2.Core.Runs.RunState.AppendToMapPointHistory(MapPointType, RoomType, ModelId)
 rune.rzdiy-072.sideways-travel | postfix 400 | MegaCrit.Sts2.Core.Map.MapTravel.GetTravelablePointsFrom(IRunState, MapPoint)
 rune.rzdiy-073.winged-boots-multiplayer | postfix 400 | MegaCrit.Sts2.Core.Models.Relics.WingedBoots.ShouldAllowFreeTravel()
