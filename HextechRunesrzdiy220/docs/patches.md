@@ -18,6 +18,7 @@
 | `rune.rzdiy-062.dig-all-relics` | `DigRestSiteOption.OnSelect` | 持有「宝藏发掘」 | 候选遗物池写死在方法里 |
 | `rune.rzdiy-063.stock` | `MerchantInventory.GetDefaultRelicEntries` | 持有「巨型产业」，不在「会员卡」的特殊商店，且至少一格抽中先古并有可用先古池 | 用后缀替换货位会先从遗物池抽走一件再丢掉 |
 | `rune.rzdiy-063.restock` | `MerchantRelicEntry.RestockAfterPurchase` | 持有「巨型产业」，不在「会员卡」的特殊商店，买走的是非 hextech 条目，且该格抽中先古并有可用先古池 | 没有 Hook 能指定补什么 |
+| `shared.zero-max-hp.player-revive-heal` | `CreatureCmd.Heal` | 目标为已死亡且最大生命 ≤ 0 的玩家、治疗量 > 0 | 死亡玩家的 `CurrentHp` 会被 `SetCurrentHpInternal` 截到 `MaxHp=0`，必须先把最大生命恢复到 1 再走原治疗；后缀做不了。0.115.0 正常 `LoseMaxHp` 不会产生 0 上限，仅外部效果把 MaxHp 设为 0 时兜底 |
 | `shared.fire-curse.legend-highlight` | `NMapScreen.HighlightPointType` | 火堆诅咒开关开启且当前有我方或敌方诅咒项链；只放行休息处与 `Unassigned` | 图例悬停直接调用该方法，没有“是否允许高亮”的 Hook |
 | `rune.rzdiy-118.intent-hover` | `NIntent.OnHovered` | 本地玩家的「符文圆顶」正在隐藏意图 | 方法唯一的作用就是弹出说明 |
 | `rune.rzdiy-149.arrow-supply` | `ArrowCmd.TryShootArrow` | 持有「无限」且没有可用箭矢 | 原版没有箭矢时也触发一次 `AfterArrowShot`，用后缀补箭会触发两次 |

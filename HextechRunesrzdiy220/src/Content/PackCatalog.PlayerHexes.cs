@@ -178,7 +178,7 @@ internal static partial class PackCatalog
 
 		// round185（0.1.0 · HextechRunesrzdiy220）：新增 39 个海克斯——玩家 29 个。
 		Hex<RzdiyHex150Rune>(Silver), // 涅奥的遗产
-		Hex<RzdiyHex151Rune>(Gold), // 咬人队友（≥3 人联机）
+		Hex<RzdiyHex151Rune>(Silver), // 咬人队友（≥3 人联机）
 		Hex<RzdiyHex152Rune>(Gold), // 盲人按摩
 		Hex<RzdiyHex153Rune>(Gold, pool: Ironclad), // 屹然不动
 		Hex<RzdiyHex154Rune>(Gold, pool: Ironclad), // 升级：彼岸咆哮

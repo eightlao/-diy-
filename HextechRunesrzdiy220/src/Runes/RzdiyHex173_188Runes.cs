@@ -535,6 +535,15 @@ public sealed class RzdiyHex187Rune : PackHexRune, IMultiplayerOnlyHex
 			// 死亡本身不清格挡；下一次玩家回合虽然通常会清格挡，但可能被保留格挡效果阻止或跳过。
 			// 复活者不应带着生前的格挡回来，这里统一清空。
 			dead.Creature.LoseBlockInternal(dead.Creature.Block);
+			// 外部效果可能把死亡玩家的最大生命降为 0（如某些模组的最大生命效果）；Heal 会被 MaxHp 截成 0，
+			// 永远无法复活，导致回合结束复活/战斗结算卡死。先把上限恢复到至少 1，再按现有 25% 规则治疗。
+			if (dead.Creature.MaxHp <= 0)
+			{
+				int restoredMaxHp = SharedLifeReviveRules.RevivableMaxHp(dead.Creature.MaxHp);
+				PackLog.Warn("RzdiyHex187", $"player {dead.NetId} had max HP {dead.Creature.MaxHp} while dead; restoring max HP to {restoredMaxHp} before revive.");
+				await CreatureCmd.SetMaxHp(dead.Creature, restoredMaxHp);
+			}
+
 			await CreatureCmd.Heal(dead.Creature, SharedLifeReviveRules.ReviveHp(dead.Creature.MaxHp));
 		}
 		catch (Exception ex)

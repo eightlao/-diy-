@@ -40,7 +40,25 @@ internal static class SharedLifeReviveRules
 		return Math.Max(0, baseSlots - current);
 	}
 
-	/// <summary>生命上限的 25% 向上取整，且至少复活到 1 点生命。</summary>
+	/// <summary>
+	/// 复活前要保证的最大生命：Heal 的 SetCurrentHpInternal 会把当前生命夹到 MaxHp，
+	/// 若死亡玩家 MaxHp 被外部效果降为 0，任何治疗都只能回到 0 而无法复活；先把上限恢复到至少 1。
+	/// </summary>
+	internal static int RevivableMaxHp(int maxHp)
+	{
+		return Math.Max(1, maxHp);
+	}
+
+	/// <summary>
+	/// 敌方同生共死是否值得进入/保留复活等待：只有生命上限仍为正且还有别的存活敌人才可能靠 Heal 复活。
+	/// MaxHp 归零后治疗无法把 CurrentHp 抬回 1，继续等待只会让死敌人留在 Enemies 里占场。
+	/// </summary>
+	internal static bool CanBeginLifeLinkRevive(int maxHp, bool hasOtherAliveEnemy)
+	{
+		return maxHp > 0 && hasOtherAliveEnemy;
+	}
+
+	/// <summary>生命上限的 25% 向上取整，且至少复活到 1 点生命（调用方需先把 MaxHp 恢复到至少 1）。</summary>
 	internal static decimal ReviveHp(int maxHp)
 	{
 		return Math.Max(1m, Math.Ceiling(maxHp * ReviveHpFraction));

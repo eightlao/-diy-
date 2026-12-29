@@ -95,7 +95,7 @@ public sealed class RzdiyHex150Rune : PackHexRune
 	}
 }
 
-/// <summary>「咬人队友」（通用，金，≥3 人联机）：战斗开始时所有队友获得 4 层纸伤难愈。</summary>
+/// <summary>「咬人队友」（通用，银，≥3 人联机）：战斗开始时所有队友获得 4 层纸伤难愈。</summary>
 public sealed class RzdiyHex151Rune : PackHexRune
 {
 	protected override bool IsSelectable(Player player)

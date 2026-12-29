@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Godot;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
@@ -270,8 +270,13 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 	// 敌人每次死亡只处理一次：只有 Owner 自己的这个能力实例会处理（AfterDeath 的 creature == Owner 判断）。
 	public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature, CardModel? source, bool wasRemovalPrevented, float deathAnimLength)
 	{
-		if (wasRemovalPrevented || creature != Owner || Link.IsReviving || !HasOtherAliveEnemy() || HasOtherDeathKeeper(creature))
+		if (wasRemovalPrevented || creature != Owner || Link.IsReviving || !SharedLifeReviveRules.CanBeginLifeLinkRevive(Owner.MaxHp, HasOtherAliveEnemy()) || HasOtherDeathKeeper(creature))
 		{
+			if (creature == Owner && Owner.MaxHp <= 0)
+			{
+				PackLog.Warn("RzdiyHex186", "life link revive skipped: owner max HP is 0 and cannot be restored by Heal; letting the enemy die normally.");
+			}
+
 			return;
 		}
 
@@ -338,8 +343,13 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 
 	private async Task ReviveFromLifeLinkAsync()
 	{
-		if (Owner.IsAlive || Owner.CombatState == null)
+		if (Owner.IsAlive || Owner.CombatState == null || Owner.MaxHp <= 0)
 		{
+			if (Owner.MaxHp <= 0)
+			{
+				PackLog.Warn("RzdiyHex186", $"life link revive skipped: owner max HP became {Owner.MaxHp} while waiting to revive.");
+			}
+
 			Link.IsReviving = false;
 			return;
 		}
@@ -377,7 +387,8 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 			return true;
 		}
 
-		return !HasOtherAliveEnemy();
+		// MaxHp 归零后无法靠 Heal 复活：按普通死亡移出战斗，避免死敌人继续留场/走行动状态机。
+		return !SharedLifeReviveRules.CanBeginLifeLinkRevive(Owner.MaxHp, HasOtherAliveEnemy());
 	}
 
 	public override bool ShouldPowerBeRemovedAfterOwnerDeath()
@@ -395,7 +406,8 @@ public sealed class RzdiyHex186EnemyPower : EnemyHexPower
 	public override bool ShouldOwnerDeathTriggerFatal()
 	{
 		// 已交给别的复活机制（幻像等）时，致命判定也跟着那套走，和没有生命链接时一致。
-		return HasOtherDeathKeeper(Owner) || !HasOtherAliveEnemy();
+		// MaxHp 归零时无法通过生命链接复活，按真正的致命处理（让弑神者/勤学精进等正常触发）。
+		return HasOtherDeathKeeper(Owner) || !SharedLifeReviveRules.CanBeginLifeLinkRevive(Owner.MaxHp, HasOtherAliveEnemy());
 	}
 
 	// 复活后兜底：把不允許负数的负层数能力清掉（正常不会发生；防止旧存档/外部兼容层留下负数 buff）。

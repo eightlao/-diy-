@@ -48,6 +48,7 @@ internal static class Program
 		problems.AddRange(CheckWargodRules());
 		problems.AddRange(CheckRound227Rules());
 		problems.AddRange(CheckRound229Rules());
+		problems.AddRange(CheckRound230Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -473,6 +474,87 @@ internal static class Program
 		if (Math.Abs(tight.Y - 694f) > 0.01f || tight.X < 90f || tight.X > 1830f)
 		{
 			yield return $"round229: tight-formation bomb placement should stay on the enemy row inside the screen, got ({tight.X}, {tight.Y})";
+		}
+	}
+
+	/// <summary>round230 回归：咬人队友银 / 通用登记；最大生命归零时的玩家复活上限兜底与敌方复活占场移除规则。</summary>
+	private static IEnumerable<string> CheckRound230Rules()
+	{
+		PlayerRuneRegistration? found = HextechInternals.GetPlayerRuneRegistrations()
+			.Where(registration => registration.Type == typeof(RzdiyHex151Rune))
+			.Cast<PlayerRuneRegistration?>()
+			.FirstOrDefault();
+		if (found is not { } registration)
+		{
+			yield return "round230: RzdiyHex151Rune is not registered";
+		}
+		else if (registration.Rarity != HextechRarityTier.Silver || registration.CharacterPool != null)
+		{
+			yield return $"round230: 151 expected Silver/universal, got {registration.Rarity}/{registration.CharacterPool?.ToString() ?? "universal"}";
+		}
+
+		(int MaxHp, int Expected)[] revivableMaxCases = [(0, 1), (1, 1), (7, 7)];
+		foreach ((int maxHp, int expected) in revivableMaxCases)
+		{
+			int actual = SharedLifeReviveRules.RevivableMaxHp(maxHp);
+			if (actual != expected)
+			{
+				yield return $"round230: RevivableMaxHp({maxHp}) expected {expected}, got {actual}";
+			}
+		}
+
+		(int MaxHp, decimal Expected, string Label)[] reviveHpCases = [(0, 1m, "zero"), (1, 1m, "one"), (4, 1m, "four"), (8, 2m, "eight")];
+		foreach ((int maxHp, decimal expected, string label) in reviveHpCases)
+		{
+			decimal actual = SharedLifeReviveRules.ReviveHp(maxHp);
+			if (actual != expected)
+			{
+				yield return $"round230: ReviveHp({label}) expected {expected}, got {actual}";
+			}
+		}
+
+		(int MaxHp, bool OtherAlive, bool Expected)[] lifeLinkCases = [(0, true, false), (0, false, false), (1, true, true), (1, false, false)];
+		foreach ((int maxHp, bool otherAlive, bool expected) in lifeLinkCases)
+		{
+			bool actual = SharedLifeReviveRules.CanBeginLifeLinkRevive(maxHp, otherAlive);
+			if (actual != expected)
+			{
+				yield return $"round230: CanBeginLifeLinkRevive({maxHp}, {otherAlive}) expected {expected}, got {actual}";
+			}
+		}
+
+		(bool IsPlayer, bool IsDead, int MaxHp, decimal HealAmount, bool Expected)[] playerRestoreCases =
+		[
+			(true, true, 0, 1m, true),
+			(true, true, 1, 1m, false),
+			(true, false, 0, 1m, false),
+			(true, true, 0, 0m, false),
+			(false, true, 0, 1m, false)
+		];
+		foreach ((bool isPlayer, bool isDead, int maxHp, decimal healAmount, bool expected) in playerRestoreCases)
+		{
+			bool actual = ZeroMaxHpCompatRules.NeedsPlayerMaxHpRestore(isPlayer, isDead, maxHp, healAmount);
+			if (actual != expected)
+			{
+				yield return $"round230: NeedsPlayerMaxHpRestore({isPlayer}, {isDead}, {maxHp}, {healAmount}) expected {expected}, got {actual}";
+			}
+		}
+
+		(bool IsEnemy, int MaxHp, bool KnownKeeper, bool OtherKeeper, bool Expected)[] enemyRemovalCases =
+		[
+			(true, 0, true, false, true),
+			(true, 0, true, true, false),
+			(true, 0, false, false, false),
+			(true, 1, true, false, false),
+			(false, 0, true, false, false)
+		];
+		foreach ((bool isEnemy, int maxHp, bool knownKeeper, bool otherKeeper, bool expected) in enemyRemovalCases)
+		{
+			bool actual = ZeroMaxHpCompatRules.ShouldForceEnemyRemoval(isEnemy, maxHp, knownKeeper, otherKeeper);
+			if (actual != expected)
+			{
+				yield return $"round230: ShouldForceEnemyRemoval({isEnemy}, {maxHp}, {knownKeeper}, {otherKeeper}) expected {expected}, got {actual}";
+			}
 		}
 	}
 

@@ -1,5 +1,29 @@
 # 更新日志
 
+## 0.1.42
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【咬人队友：稀有度改为银，换同构图银色图标】
+- 「咬人队友」（151，通用，≥3 人联机）：登记由 Gold 改为 Silver（仍通用、仍要求 ≥3 人且联机）；效果（战斗开始所有队友获得 4 层纸伤难愈）与 H/11 语描述不变。
+- 图标由历史图标库金色「一呼百应」（RallyingCallRune）换成同构图银色「升级：群情激愤」（OutrageUpgradeRune，银/铁甲战士，未占用）的 outrageUpgradeRune.png（256×256 RGBA PNG）；块 186 稀有度/K 列银底/图标来源与历史图标库占用同步（G340 清空 → G358 记「183 咬人队友」）。
+
+【最大生命归零：敌方占场/结算与同生共死复活兼容】
+- 原版口径：0.115.0 的 `CreatureCmd.LoseMaxHp` 会把上限夹到至少 1（`Math.Max(1, newMaxHp)`），所以至亮之焰、纸伤难愈等正常游戏内不会把 MaxHp 留成 0；在 MaxHp=1 时再失去会先造成致死伤害（上限仍变 1，随后按死亡/复活流程处理）。只有外部效果/模组直接 `SetMaxHp(0)` 或把上限写成 0 时，才会出现真正的 0 上限。
+- 敌方：`RzdiyHex186EnemyPower` 新增 `CanBeginLifeLinkRevive(MaxHp, hasOtherAliveEnemy)`，要求 MaxHp>0：MaxHp 归零时不再安排/保留生命链接复活，`ShouldCreatureBeRemovedFromCombatAfterDeath` 直接移出，`ShouldOwnerDeathTriggerFatal` 视为真正致命；避免死敌人留在 `Enemies` 里继续走行动状态机或等待无法成功的复活。
+- 敌方兜底：新增 `ZeroMaxHpCompat.EnemyZeroMaxHpRemovalPatch`（`Hook.ShouldCreatureBeRemovedFromCombatAfterDeath` 后缀）：敌方死亡且 MaxHp≤0 时，若留场原因只有 `IllusionPower`/`ReattachPower`/敌方同生共死这类只能靠 Heal 复活、不能恢复上限的能力，则强制按死亡移出；存在 `AdaptablePower`/`SteamEruptionPower` 或其它模组复活能力时保持原判定（它们可能自行恢复上限）。防止千足虫接续/千面幻象等死亡占场卡住结算。
+- 我方「同生共死」（187）：`ReviveOneAsync` 在治疗前若 MaxHp≤0，先 `SetMaxHp(1)` 再按 25%（至少 1）治疗；避免 Heal 被 MaxHp=0 截成 0 造成复活失败、死亡玩家留在场上。
+- 我方兜底：新增 `ZeroMaxHpCompat.PlayerReviveHealPatch`（`CreatureCmd.Heal` 低优先级跳过前缀，条件仅限「死亡玩家且 MaxHp≤0 且治疗量>0」）：先恢复最大生命到 1 再走原治疗，覆盖同生共死与战斗结束的原版 `ReviveBeforeCombatEnd`，避免多人战斗结算时死亡玩家无法复活、拿不到奖励/投不了下一幕票而整局卡死。
+- 新增补丁已登记 `docs/patches.md`；`patches.txt` +2 补丁、`vanilla_methods.txt` +2 条（`CreatureCmd.Heal` 及其 async 状态机），`models.txt` 无变化（快照已按预期更新）。
+
+【测试】
+- 新增 `CheckRound230Rules`：151 登记为 Silver/通用；`RevivableMaxHp`、`ReviveHp(0/1/4/8)`、`CanBeginLifeLinkRevive`；`ZeroMaxHpCompatRules` 的玩家治疗恢复与敌方移除判定矩阵。
+- 构建 0 警告 0 错误；validator、离线测试通过；PCK 校验 290 plain / 242 image；快照差异仅上述预期项。
+
+【注意】
+- 本轮未实机验证：咬人队友银色显示/图标；外部把 MaxHp 设为 0 时敌我双方的结算/复活；至亮之焰在 MaxHp=1 时致死与 187 复活循环需实机确认。
+- 联机请所有玩家使用相同版本。
+
 ## 0.1.41
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。

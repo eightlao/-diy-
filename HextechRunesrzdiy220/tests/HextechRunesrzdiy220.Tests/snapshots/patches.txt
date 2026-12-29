@@ -184,6 +184,8 @@ shared.fire-curse.legend-highlight | prefix 200 | MegaCrit.Sts2.Core.Nodes.Scree
 shared.orobas-damaru-filter.find-character-starter | postfix 400 | HextechRunes.TouchOfOrobasStarterHooks.FindCharacterStarterRelic(Player)
 shared.orobas-damaru-filter.is-custom-starter | postfix 400 | HextechRunes.TouchOfOrobasStarterHooks.IsHextechCustomStarterRelic(RelicModel)
 shared.stage-completion | postfix 400 | HextechRunes.HextechRuneSelectionCoordinator.CompleteStageAsync(StageSelectionSession, HextechMayhemModifier, Int32, IReadOnlyList`1)
+shared.zero-max-hp.enemy-death-removal | postfix 400 | MegaCrit.Sts2.Core.Hooks.Hook.ShouldCreatureBeRemovedFromCombatAfterDeath(ICombatState, Creature)
+shared.zero-max-hp.player-revive-heal | prefix 200 | MegaCrit.Sts2.Core.Commands.CreatureCmd.Heal(Creature, Decimal, Boolean)
 ui.bottled-storm.card-title | postfix 400 | HextechRunes.HextechRuneSelectionScreen.CreateCardButton(RelicModel, Int32)
 ui.bottled-storm.config-title | postfix 400 | HextechRunes.HextechRuneConfigMenuHooks.CreateRuneNameLabel(String)
 ui.damaru.seen | postfix 400 | MegaCrit.Sts2.Core.Saves.SaveManager.IsRelicSeen(RelicModel)
