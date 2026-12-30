@@ -1,48 +1,62 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using Godot;
-using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 
 namespace HextechRunesrzdiy220;
 
 /// <summary>
-/// 「是否启用一代卡图」开启后，给 <see cref="Gen1CardArtCatalog"/> 列出的第一代移植卡额外叠加一代稀有度外框。
+/// 「是否启用一代卡图」开启后，把 <see cref="Gen1CardArtCatalog"/> 列出的第一代移植卡换成真正的一代卡面外观：
+/// 一代角色底色背景 + 一代类型/稀有度边框（含底部类型牌）+ 一代稀有度标题丝带，全部使用 slaythespire.wiki.gg 的一代分层原图。
 /// </summary>
 /// <remarks>
-/// <para>只做两层纯展示叠加，不改卡牌模型、原卡框、文字与能量图标：</para>
+/// <para>为什么不用 StS2 原版框：StS2 的卡框/横幅与一代的造型、配色逻辑都不同。上一版只是把 StS2 的 PortraitBorder 复制一份并用
+/// 原版横幅材质染色 + 画一圈圆角描边，看起来仍是「StS2 卡加彩色边」，不是一代卡。本版改为叠放真正的一代素材：</para>
 /// <list type="bullet">
-/// <item>卡图外框：以原版 <c>%PortraitBorder</c> 为模板复制一个 275×210 的 <see cref="TextureRect"/> 盖在原图框上，
-/// 使用原版横幅/边框材质（<c>card_banner_common/uncommon/rare_mat</c>，即普通灰 / 罕见青 / 稀有金）着色。
-/// 插入位置紧跟原 <c>PortraitBorder</c>、位于 <c>OverlayContainer</c>（附魔/异常覆盖层）与 <c>TitleBanner</c> 之前，
-/// 因此不会盖住标题、费用、类型牌、附魔/异常覆盖层，也不影响悬停/选中/缩放动画（都是 <c>CardContainer</c> 的子节点，随卡牌一起变换）。</item>
-/// <item>整卡外缘描边：一个 <see cref="Panel"/> + <see cref="StyleBoxFlat"/> 圆角描边（5px，取自一代 Wiki Frame*/Banner* 的采样色），
-/// 与卡框同尺寸（300×422，圆角 12）并带同色柔光，作为「额外添加的外框」；同样插在 <c>PortraitBorder</c> 之后、
-/// <c>OverlayContainer</c>/<c>TitleBanner</c> 之前，标题横幅、费用球、类型牌仍在其上层。</item>
+/// <item><c>RzdiyGen1Background</c>：<c>Bg&lt;Type&gt;&lt;Color&gt;.png</c> 裁切为 300×422，放在原版 Highlight 之后、PortraitCanvasGroup 之前；
+/// 替换原版 Frame（原 Frame 在启用时隐藏），露出的元素只剩 StS2 卡图、费用、标题、类型与描述文字。</item>
+/// <item><c>RzdiyGen1Frame</c>：<c>Frame&lt;Type&gt;&lt;Rarity&gt;.png</c> 300×422，放在 OverlayContainer 之前；提供一代技能/攻击/能力的窗口形状、
+/// 底部类型牌和稀有度边框；原版 PortraitBorder 隐藏，避免 StS2 矩形框从一代轮廓边缘露出。</item>
+/// <item><c>RzdiyGen1Banner</c>：<c>Banner&lt;Rarity&gt;.png</c> 324×76（保留伸出卡边的丝带尾），放在 TitleLabel 之前；原版 TitleBanner 隐藏。
+/// 标题文字仍用 <c>TitleLabel</c>，启用时整体下移 <see cref="TitleLabelShiftY"/> 像素，落在下一代丝带中央；类型文字仍用 <c>TypeLabel</c>，
+/// 原版 TypePlaque 仅通过 <c>SelfModulate.A=0</c> 隐藏底板（保留子节点 TypeLabel），让一代边框自带的类型牌露出。</item>
 /// </list>
-/// <para>刷新时机：后缀 <c>NCard.UpdatePortrait</c>。原版 <c>Reload</c>（初始化 / Model 或 Visibility 变化）与
-/// <c>UpdateVisuals</c>（手牌/牌组/奖励/卡牌库/悬停/详情等所有 NCard 共用路径）都会调用它，所以上述场景一并覆盖；
-/// 卡牌回收进池时由 <c>NCard.OnReturnedFromPool</c> 后缀隐藏叠加层，避免池复用前闪出上一张牌的外框。</para>
-/// <para>安全降级：开关关闭、非一代卡、Ancient 卡、材质加载失败或节点结构不符时只隐藏/不添加叠加层，
-/// 保留原版卡框与原版 <c>_portraitBorder.Material</c>；失败只记一次警告。开关只在主菜单配置页「保存并关闭」后变化，
-/// 对局/卡牌库里的 NCard 重新构建时会读到新值，因此不需要订阅设置变更。</para>
+/// <para>只改动 19 张表内卡的展示节点；非一代卡、Ancient、开关关闭或素材加载失败时恢复原版节点显示，不改卡牌模型、数值、文字或交互。</para>
+/// <para>刷新时机沿用 <c>NCard.UpdatePortrait</c> 后缀（初始化/换 Model/UpdateVisuals 全覆盖），<c>NCard.OnReturnedFromPool</c> 后缀隐藏并恢复原版节点。
+/// 原节点的可见性/位置/自调制在首次启用时保存，关闭、换卡或回池时精确还原；失败只记一次警告并保持原版外观。</para>
 /// </remarks>
 internal static class Gen1CardArtOverlay
 {
 	private const string LogTag = Gen1CardArtCatalog.LogTag;
-	private const string ArtFrameNodeName = "RzdiyGen1ArtFrame";
-	private const string RimNodeName = "RzdiyGen1ArtRim";
-	private const string PortraitBorderNodeName = "PortraitBorder";
-	private const int DuplicateAll = 15;
-	private const int RimBorderWidth = 5;
-	private const int RimCornerRadius = 12;
-	private const int RimCornerDetail = 12;
-	private const int RimShadowSize = 6;
+	internal const string BackgroundNodeName = "RzdiyGen1Background";
+	internal const string FrameNodeName = "RzdiyGen1Frame";
+	internal const string BannerNodeName = "RzdiyGen1Banner";
+	internal const float TitleLabelShiftY = 12f;
+	private const string FrameNode = "Frame";
+	private const string PortraitBorderNode = "PortraitBorder";
+	private const string TitleBannerNode = "TitleBanner";
+	private const string TitleLabelNode = "TitleLabel";
+	private const string TypePlaqueNode = "TypePlaque";
+	private const string BackgroundAnchorNode = "PortraitCanvasGroup";
+	private const string FrameAnchorNode = "OverlayContainer";
 
-	private static readonly Dictionary<Gen1CardRarity, Material?> Materials = [];
-	private static readonly Dictionary<Gen1CardRarity, StyleBoxFlat> RimStyles = [];
+	private static readonly Dictionary<string, Texture2D?> Textures = new(StringComparer.Ordinal);
 	private static readonly object CacheGate = new();
+	private static readonly ConditionalWeakTable<Control, SavedState> SavedStates = new();
 	private static int _warned;
 
-	/// <summary>按当前卡牌模型与设置同步叠加层；由 <c>NCard.UpdatePortrait</c> 后缀调用。</summary>
+	/// <summary>首次启用时记录的原版节点状态；还原后清除，避免对象池复用污染下一张卡。</summary>
+	private sealed class SavedState
+	{
+		internal bool Captured;
+		internal bool FrameVisible;
+		internal bool PortraitBorderVisible;
+		internal bool TitleBannerVisible;
+		internal Color TypePlaqueSelfModulate;
+		internal Vector2 TitleLabelPosition;
+	}
+
+	/// <summary>按当前卡牌模型与设置同步一代外观；由 <c>NCard.UpdatePortrait</c> 后缀调用。</summary>
 	internal static void Refresh(NCard card)
 	{
 		try
@@ -52,69 +66,64 @@ internal static class Gen1CardArtOverlay
 				return;
 			}
 
-			// 场景里 PortraitBorder 直接挂在 %CardContainer 下（card.tscn: parent="CardContainer"），且带 unique_name_in_owner；
-			// 两种取法互为兜底，节点结构变了也不会静默套错层。
-			TextureRect? border = body.GetNodeOrNull<TextureRect>(PortraitBorderNodeName)
-				?? card.GetNodeOrNull<TextureRect>("%" + PortraitBorderNodeName);
-			if (border == null)
-			{
-				return;
-			}
-
-			Gen1CardRarity? rarity = model.Rarity != CardRarity.Ancient
+			Gen1CardStyle style = default;
+			bool wantGen1 = model.Rarity != CardRarity.Ancient
 				&& FireCurseSettings.Gen1CardArtEnabled
-				&& Gen1CardArtCatalog.TryGetRarity(model, out Gen1CardRarity known)
-				? known
-				: null;
-
-			TextureRect? overlay = body.GetNodeOrNull<TextureRect>(ArtFrameNodeName);
-			Panel? rim = body.GetNodeOrNull<Panel>(RimNodeName);
-			if (rarity is not { } targetRarity)
+				&& Gen1CardArtCatalog.TryGetStyle(model, out style);
+			if (!wantGen1)
 			{
-				SetVisible(overlay, false);
-				SetVisible(rim, false);
+				Deactivate(body);
 				return;
 			}
 
-			Material? material = GetArtFrameMaterial(targetRarity);
-			if (material == null)
+			if (!TryGetRequiredNodes(body, out TextureRect? originalFrame, out TextureRect? portraitBorder, out TextureRect? titleBanner, out Label? titleLabel, out NinePatchRect? typePlaque))
 			{
-				SetVisible(overlay, false);
-				SetVisible(rim, false);
+				WarnOnce("card scene layout not recognized (Frame/PortraitBorder/TitleBanner/TitleLabel/TypePlaque); keeping original frame.");
+				Deactivate(body);
 				return;
 			}
 
-			if (overlay == null)
+			string backgroundPath = Gen1CardArtCatalog.BackgroundPath(model.Type, style.Color);
+			string framePath = Gen1CardArtCatalog.FramePath(model.Type, style.Rarity);
+			string bannerPath = Gen1CardArtCatalog.BannerPath(style.Rarity);
+			Texture2D? backgroundTexture = LoadTexture(backgroundPath);
+			Texture2D? frameTexture = LoadTexture(framePath);
+			Texture2D? bannerTexture = LoadTexture(bannerPath);
+			if (backgroundTexture == null || frameTexture == null || bannerTexture == null)
 			{
-				overlay = CreateOverlay(border, body);
+				Deactivate(body);
+				return;
 			}
 
-			CopyLayout(overlay, border);
-			overlay.Texture = border.Texture;
-			overlay.Material = material;
-			overlay.Visible = border.Visible;
+			TextureRect background = EnsureLayer(body, BackgroundNodeName, -150f, -211f, 150f, 211f, 150f, 211f);
+			TextureRect frameLayer = EnsureLayer(body, FrameNodeName, -150f, -211f, 150f, 211f, 150f, 211f);
+			TextureRect bannerLayer = EnsureLayer(body, BannerNodeName, -162f, -200f, 162f, -124f, 162f, 38f);
+			MoveBefore(body, background, BackgroundAnchorNode, "Highlight");
+			MoveBefore(body, frameLayer, FrameAnchorNode, TitleBannerNode, TypePlaqueNode);
+			MoveBefore(body, bannerLayer, TitleLabelNode, TypePlaqueNode);
 
-			if (rim == null)
-			{
-				rim = CreateRim();
-				body.AddChild(rim);
-				body.MoveChild(rim, Math.Min(overlay.GetIndex() + 1, body.GetChildCount() - 1));
-			}
+			SavedState state = GetOrCaptureState(body, originalFrame, portraitBorder, titleBanner, titleLabel, typePlaque);
+			background.Texture = backgroundTexture;
+			frameLayer.Texture = frameTexture;
+			bannerLayer.Texture = bannerTexture;
+			background.Visible = true;
+			frameLayer.Visible = true;
+			bannerLayer.Visible = true;
 
-			rim.Visible = border.Visible;
-			StyleBoxFlat style = GetRimStyle(targetRarity);
-			if (!ReferenceEquals(rim.GetThemeStylebox("panel", ""), style))
-			{
-				rim.AddThemeStyleboxOverride("panel", style);
-			}
+			// 用一代素材替换对应装饰节点：原版外框/矩形肖像框/标题横幅隐藏；类型底板透明但保留 TypeLabel。
+			originalFrame.Visible = false;
+			portraitBorder.Visible = false;
+			titleBanner.Visible = false;
+			typePlaque.SelfModulate = new Color(1f, 1f, 1f, 0f);
+			titleLabel.Position = state.TitleLabelPosition + new Vector2(0f, TitleLabelShiftY);
 		}
 		catch (Exception ex)
 		{
-			WarnOnce($"overlay refresh failed; keeping original card frame: {ex.GetType().Name}: {ex.Message}");
+			WarnOnce($"gen1 frame refresh failed; keeping original card frame: {ex.GetType().Name}: {ex.Message}");
 		}
 	}
 
-	/// <summary>卡牌回收进池时隐藏叠加层（<c>NCard.OnReturnedFromPool</c> 后缀调用）。</summary>
+	/// <summary>卡牌回收进对象池时隐藏一代层并恢复原版节点；<c>NCard.OnReturnedFromPool</c> 后缀调用。</summary>
 	internal static void Hide(NCard card)
 	{
 		try
@@ -124,126 +133,163 @@ internal static class Gen1CardArtOverlay
 				return;
 			}
 
-			SetVisible(body.GetNodeOrNull<TextureRect>(ArtFrameNodeName), false);
-			SetVisible(body.GetNodeOrNull<Panel>(RimNodeName), false);
+			Deactivate(body);
 		}
 		catch (Exception ex)
 		{
-			WarnOnce($"overlay hide failed: {ex.GetType().Name}: {ex.Message}");
+			WarnOnce($"gen1 frame hide failed: {ex.GetType().Name}: {ex.Message}");
 		}
 	}
 
-	private static TextureRect CreateOverlay(TextureRect border, Control body)
+	private static bool TryGetRequiredNodes(
+		Control body,
+		[NotNullWhen(true)] out TextureRect? originalFrame,
+		[NotNullWhen(true)] out TextureRect? portraitBorder,
+		[NotNullWhen(true)] out TextureRect? titleBanner,
+		[NotNullWhen(true)] out Label? titleLabel,
+		[NotNullWhen(true)] out NinePatchRect? typePlaque)
 	{
-		TextureRect overlay = (TextureRect)border.Duplicate(DuplicateAll);
-		overlay.Name = ArtFrameNodeName;
-		overlay.UniqueNameInOwner = false;
-		overlay.MouseFilter = Control.MouseFilterEnum.Ignore;
-		body.AddChild(overlay);
-		body.MoveChild(overlay, Math.Min(border.GetIndex() + 1, body.GetChildCount() - 1));
-		return overlay;
+		originalFrame = body.GetNodeOrNull<TextureRect>(FrameNode);
+		portraitBorder = body.GetNodeOrNull<TextureRect>(PortraitBorderNode);
+		titleBanner = body.GetNodeOrNull<TextureRect>(TitleBannerNode);
+		titleLabel = body.GetNodeOrNull<Label>(TitleLabelNode);
+		typePlaque = body.GetNodeOrNull<NinePatchRect>(TypePlaqueNode);
+		return originalFrame != null && portraitBorder != null && titleBanner != null && titleLabel != null && typePlaque != null;
 	}
 
-	private static void CopyLayout(TextureRect target, TextureRect source)
+	private static TextureRect EnsureLayer(Control body, string name, float left, float top, float right, float bottom, float pivotX, float pivotY)
 	{
-		target.AnchorLeft = source.AnchorLeft;
-		target.AnchorTop = source.AnchorTop;
-		target.AnchorRight = source.AnchorRight;
-		target.AnchorBottom = source.AnchorBottom;
-		target.OffsetLeft = source.OffsetLeft;
-		target.OffsetTop = source.OffsetTop;
-		target.OffsetRight = source.OffsetRight;
-		target.OffsetBottom = source.OffsetBottom;
-		target.GrowHorizontal = source.GrowHorizontal;
-		target.GrowVertical = source.GrowVertical;
-		target.PivotOffset = source.PivotOffset;
-		target.ExpandMode = source.ExpandMode;
-		target.StretchMode = source.StretchMode;
-		target.TextureFilter = source.TextureFilter;
-		target.Modulate = source.Modulate;
-		target.SelfModulate = source.SelfModulate;
-	}
-
-	/// <summary>整卡外缘描边：与 <c>Frame</c> 同尺寸/同圆角，默认位于其上方、标题与覆盖层下方。</summary>
-	private static Panel CreateRim()
-	{
-		float halfWidth = NCard.defaultSize.X * 0.5f;
-		float halfHeight = NCard.defaultSize.Y * 0.5f;
-		return new Panel
+		TextureRect? existing = body.GetNodeOrNull<TextureRect>(name);
+		if (existing != null)
 		{
-			Name = RimNodeName,
+			return existing;
+		}
+
+		TextureRect layer = new()
+		{
+			Name = name,
 			MouseFilter = Control.MouseFilterEnum.Ignore,
 			AnchorLeft = 0.5f,
 			AnchorTop = 0.5f,
 			AnchorRight = 0.5f,
 			AnchorBottom = 0.5f,
-			OffsetLeft = -halfWidth,
-			OffsetTop = -halfHeight,
-			OffsetRight = halfWidth,
-			OffsetBottom = halfHeight,
+			OffsetLeft = left,
+			OffsetTop = top,
+			OffsetRight = right,
+			OffsetBottom = bottom,
 			GrowHorizontal = Control.GrowDirection.Both,
 			GrowVertical = Control.GrowDirection.Both,
-			PivotOffset = new Vector2(halfWidth, halfHeight),
+			PivotOffset = new Vector2(pivotX, pivotY),
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			StretchMode = TextureRect.StretchModeEnum.Scale,
 		};
+		body.AddChild(layer);
+		return layer;
 	}
 
-	private static Material? GetArtFrameMaterial(Gen1CardRarity rarity)
+	private static void MoveBefore(Control body, Node layer, params string[] anchorNames)
 	{
-		lock (CacheGate)
+		foreach (string anchorName in anchorNames)
 		{
-			if (Materials.TryGetValue(rarity, out Material? cached))
+			if (body.GetNodeOrNull(anchorName) is { } anchor)
 			{
-				return cached;
+				body.MoveChild(layer, anchor.GetIndex());
+				return;
 			}
-
-			string path = Gen1CardArtCatalog.ArtFrameMaterialPath(rarity);
-			Material? material = null;
-			try
-			{
-				material = PreloadManager.Cache.GetMaterial(path);
-			}
-			catch (Exception ex)
-			{
-				WarnOnce($"could not load art frame material {path}: {ex.GetType().Name}: {ex.Message}");
-			}
-
-			Materials[rarity] = material;
-			return material;
 		}
 	}
 
-	private static StyleBoxFlat GetRimStyle(Gen1CardRarity rarity)
+	private static SavedState GetOrCaptureState(Control body, TextureRect frame, TextureRect portraitBorder, TextureRect titleBanner, Label titleLabel, NinePatchRect typePlaque)
+	{
+		if (!SavedStates.TryGetValue(body, out SavedState? state))
+		{
+			state = new SavedState();
+			SavedStates.Add(body, state);
+		}
+
+		if (!state.Captured)
+		{
+			state.FrameVisible = frame.Visible;
+			state.PortraitBorderVisible = portraitBorder.Visible;
+			state.TitleBannerVisible = titleBanner.Visible;
+			state.TypePlaqueSelfModulate = typePlaque.SelfModulate;
+			state.TitleLabelPosition = titleLabel.Position;
+			state.Captured = true;
+		}
+
+		return state;
+	}
+
+	private static void Deactivate(Control body)
+	{
+		SetVisible(body.GetNodeOrNull<TextureRect>(BackgroundNodeName), false);
+		SetVisible(body.GetNodeOrNull<TextureRect>(FrameNodeName), false);
+		SetVisible(body.GetNodeOrNull<TextureRect>(BannerNodeName), false);
+		RestoreOriginals(body);
+	}
+
+	private static void RestoreOriginals(Control body)
+	{
+		if (!SavedStates.TryGetValue(body, out SavedState? state) || !state.Captured)
+		{
+			return;
+		}
+
+		if (body.GetNodeOrNull<TextureRect>(FrameNode) is { } frame && GodotObject.IsInstanceValid(frame))
+		{
+			frame.Visible = state.FrameVisible;
+		}
+
+		if (body.GetNodeOrNull<TextureRect>(PortraitBorderNode) is { } portraitBorder && GodotObject.IsInstanceValid(portraitBorder))
+		{
+			portraitBorder.Visible = state.PortraitBorderVisible;
+		}
+
+		if (body.GetNodeOrNull<TextureRect>(TitleBannerNode) is { } titleBanner && GodotObject.IsInstanceValid(titleBanner))
+		{
+			titleBanner.Visible = state.TitleBannerVisible;
+		}
+
+		if (body.GetNodeOrNull<NinePatchRect>(TypePlaqueNode) is { } typePlaque && GodotObject.IsInstanceValid(typePlaque))
+		{
+			typePlaque.SelfModulate = state.TypePlaqueSelfModulate;
+		}
+
+		if (body.GetNodeOrNull<Label>(TitleLabelNode) is { } titleLabel && GodotObject.IsInstanceValid(titleLabel))
+		{
+			titleLabel.Position = state.TitleLabelPosition;
+		}
+
+		state.Captured = false;
+		SavedStates.Remove(body);
+	}
+
+	private static Texture2D? LoadTexture(string path)
 	{
 		lock (CacheGate)
 		{
-			if (RimStyles.TryGetValue(rarity, out StyleBoxFlat? cached))
+			if (Textures.TryGetValue(path, out Texture2D? cached))
 			{
 				return cached;
 			}
 
-			Color color = new(Gen1CardArtCatalog.RimColorHex(rarity));
-			StyleBoxFlat style = new()
+			Texture2D? texture = null;
+			try
 			{
-				BgColor = new Color(0f, 0f, 0f, 0f),
-				DrawCenter = false,
-				BorderColor = color,
-				BorderWidthLeft = RimBorderWidth,
-				BorderWidthTop = RimBorderWidth,
-				BorderWidthRight = RimBorderWidth,
-				BorderWidthBottom = RimBorderWidth,
-				CornerRadiusTopLeft = RimCornerRadius,
-				CornerRadiusTopRight = RimCornerRadius,
-				CornerRadiusBottomRight = RimCornerRadius,
-				CornerRadiusBottomLeft = RimCornerRadius,
-				CornerDetail = RimCornerDetail,
-				AntiAliasing = true,
-				AntiAliasingSize = 1f,
-				ShadowColor = new Color(color, 0.32f),
-				ShadowSize = RimShadowSize,
-				ShadowOffset = Vector2.Zero,
-			};
-			RimStyles[rarity] = style;
-			return style;
+				texture = ResourceLoader.Load<Texture2D>(path, null, ResourceLoader.CacheMode.Reuse);
+			}
+			catch (Exception ex)
+			{
+				WarnOnce($"could not load gen1 texture {path}: {ex.GetType().Name}: {ex.Message}");
+			}
+
+			if (texture == null)
+			{
+				WarnOnce($"gen1 texture missing or unreadable: {path}");
+			}
+
+			Textures[path] = texture;
+			return texture;
 		}
 	}
 
@@ -265,7 +311,7 @@ internal static class Gen1CardArtOverlay
 
 	// 每次 Reload（Model/Visibility 变化、_Ready 初始化）与 UpdateVisuals（手牌/牌组/奖励/卡牌库/悬停/详情）都会经过 UpdatePortrait。
 	[HarmonyPatch(typeof(NCard), "UpdatePortrait")]
-	[PackPatch("ui.gen1-card-art.overlay", "一代卡图：叠加一代稀有度外框", Optional = true)]
+	[PackPatch("ui.gen1-card-art.overlay", "一代卡图：一代角色底色/类型边框/稀有度横幅", Optional = true)]
 	private static class UpdatePortraitPatch
 	{
 		[HarmonyPostfix]
@@ -275,9 +321,9 @@ internal static class Gen1CardArtOverlay
 		}
 	}
 
-	// 回收进对象池时先隐藏，等下一次 Model 赋值触发 Reload/UpdatePortrait 再按新卡决定是否显示。
+	// 回收进对象池时先隐藏并恢复原版节点，等下一次 Model 赋值触发 Reload/UpdatePortrait 再按新卡决定。
 	[HarmonyPatch(typeof(NCard), nameof(NCard.OnReturnedFromPool))]
-	[PackPatch("ui.gen1-card-art.pool", "一代卡图外框：卡牌回收进池时隐藏", Optional = true)]
+	[PackPatch("ui.gen1-card-art.pool", "一代卡图外框：卡牌回收进池时隐藏并恢复原版", Optional = true)]
 	private static class ReturnedFromPoolPatch
 	{
 		[HarmonyPostfix]

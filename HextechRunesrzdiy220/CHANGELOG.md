@@ -1,4 +1,36 @@
 # 更新日志
+## 0.1.50
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【纸伤难愈：玩家侧兼容修复 + 玩家持有时的能力说明】
+- **根因**：原版 `PaperCutsPower.AfterDamageGiven` 只在 `dealer == Owner && target.IsPlayer && props.IsPoweredAttack() && result.UnblockedDamage > 0` 时让「你」失去最大生命，写死的是「敌方持有 → 攻击玩家」这一侧。0.1.49 的 151「咬人队友」只是把原版 `PaperCutsPower` 施给队友玩家，玩家持有后既不满足 `target.IsPlayer`，也没有任何玩家侧逻辑，因此对敌方造成未被格挡的伤害时完全不扣对方最大生命。
+- **修复（`shared.paper-cuts.player`）**：在 `PaperCutsPower.AfterDamageGiven` 后缀包装原方法返回的 `Task`，原逻辑照常运行；若持有者是玩家（`Owner.IsPlayer`）、`dealer == Owner`、目标是敌方、`props.IsPoweredAttack()` 且 `result.UnblockedDamage > 0`，则 `await CreatureCmd.LoseMaxHp(choiceContext, target, Amount, null)`。层数取 `PaperCutsPower.Amount`（151 为 4 层，即每次未被格挡的攻击命中扣 4 点敌方最大生命），多段攻击逐段触发，与原版口径一致；1 点上限保护、死亡与复活流程继续走原版。玩家攻击玩家（多人友伤）仍由原方法处理，不会双扣；敌方持有（咬人卷轴等）完全保留原版。
+- **能力说明（`shared.paper-cuts.player-tooltip`）**：玩家持有的可变 `PaperCutsPower` 通过 `PowerModel.SmartDescription` 后缀改为 `RZDIY_PAPER_CUTS_POWER.smartDescription`（「每当这个生物对敌人造成未被格挡的攻击伤害时，该敌人失去 {Amount} 点最大生命」）；敌方/图鉴/关键词提示仍用原版敌方视角。11 语 `powers.json` 均补该键（简中为对敌译文，其余语言英文回退，与现有自定义能力本地化策略一致）。
+- **151 范围未改**：仍要求 ≥3 人联机、仍只给其他队友施 4 层纸伤难愈；H/11 语描述不变。
+- **实测证据（离线真实模型）**：`out/round238_papercuts_harness` 直接构造 `PaperCutsPower`（玩家持有、4 层）与敌方（50/10），调用真实 `AfterDamageGiven`：未格挡 3 点 → 敌方 MaxHp 50→46；完全格挡 → 50 不变；`Unpowered`/非攻击 → 50 不变；其他生物造成伤害 → 50 不变；两次命中 → 50→42；未格挡 10 点仍只扣层数 4 → 46。见 `out/round238_papercuts_harness/out.txt`。
+
+【一代卡图：改为真正的一代卡面分层外观】
+- **原问题**：0.1.47–0.1.49 只是复制 StS2 的 `PortraitBorder` 并用原版横幅材质染色，再叠一圈 5px 圆角描边；外观仍然是「StS2 卡 + 彩色边」，不符合一代卡的底色/类型框/稀有度丝带结构。
+- **新外观**：19 张明确的一代移植卡改为叠放 slaythespire.wiki.gg 的一代卡面分层原图：`Bg<Type><Color>.png`（角色底色背景）、`Frame<Type><Rarity>.png`（技能/攻击/能力框 + 底部类型牌）、`Banner<Rarity>.png`（稀有度标题丝带，保留伸出卡边的燕尾）。背景/边框为 300×422 卡面层，横幅为 324×76；共 18 张 PNG 放入 `assets/images/gen1/`。
+- **19 张映射**：我方 17 张按 Wiki 角色色与稀有度：Exhume（红/技能/稀有）、Pressure Points（紫/技能/普通）、Ghostly Armor（红/技能/罕见）、Recursion（蓝/技能/普通）、Fission（蓝/技能/稀有）、Immolate（红/攻击/稀有）、Phantasmal Killer（绿/技能/稀有）、Seek（蓝/技能/稀有）、Insight（无色/技能/普通）、Consume（蓝/技能/罕见）、Heatsinks（蓝/能力/罕见）、Fasting（紫/能力/罕见）、Lesson Learned（紫/攻击/稀有）、Deus Ex Machina（紫/技能/稀有）、Miracle（无色/技能/普通）、Necronomicurse（诅咒/普通技能框）、Reaper（红/攻击/稀有）；本体 Catalyst（绿/技能/罕见）、Reprogram（蓝/技能/罕见）。表外卡/Ancient 不套外观。
+- **实现**：`Gen1CardArtOverlay` 在 `NCard.UpdatePortrait` 后缀按设置与映射叠放三层；原版 `Frame`/`PortraitBorder`/`TitleBanner` 隐藏，`TypePlaque` 仅隐藏底板（`SelfModulate.A=0`）保留 `TypeLabel`，`TitleLabel` 下移 12px 落在丝带中央；`OnReturnedFromPool` 后缀恢复原版节点并隐藏三层。原节点可见性/位置/自调制在首次启用时保存，关闭、换卡或回池时精确还原；素材缺失/布局不符时只警告并保持原版。两个补丁编号 `ui.gen1-card-art.overlay` / `ui.gen1-card-art.pool` 沿用不变。
+- **离线预览**：`out/round238_preview/sheet_gen1_final.png` 用 18 张真实素材 + 实际卡面坐标合成 7 张样板（Exhume/Immolate/Fasting/Catalyst/Recursion/Insight/Necronomicurse）；`out/round238_gen1_asset_manifest.json` 记录每张素材的来源、哈希与尺寸。
+
+【符文圆顶：鼠标悬浮泄露意图修复 + 意图状态机可选兼容】
+- **鼠标仍能看到意图的根因**：原补丁只隐藏 `NIntent` 图标（`_intentHolder` 透明）并拦截 `NIntent.OnHovered`；但鼠标停在敌人身上时，`NCreature.OnFocus` 调用 `Creature.HoverTips`，该属性会把 `Monster.NextMove.Intents` 的说明混进敌人悬浮提示，所以即使图标透明、意图图标本身悬停被拦截，仍能从敌人悬浮提示读到「攻势」等意图。
+- **修复（`rune.rzdiy-118.intent-tips`）**：新增 `Creature.get_HoverTips` 后缀；本机处于符文圆顶效果（我方 118 或敌方 167）且目标是怪物时，按 `AbstractIntent.GetHoverTip(...).Id` 从返回列表剔除意图条目，保留力量/能力等其它悬浮提示。`NIntent.OnHovered` 原跳过补丁与图标透明补丁继续保留。
+- **意图状态机兼容（`shared.intent-graph.runic-dome`，默认关闭）**：识别外部模组 Intent Graph（创意工坊 `intentgraph2`，1.8.1，核心程序集 `intentgraph2core`）；运行时动态挂接 `IntentGraph2.Utils.IntentGraphHost.Create(NCreature)`（不是此前误猜的 `IntentGraph2.IntentGraphHost`）。兼容开关开启且符文圆顶生效时，前缀跳过创建并移除已有面板，后缀再兜底清理；`DismissAllInstalled` 在 118 获取与意图刷新时清理旧面板。Intent Graph 先载入或后载入两种顺序都支持（后载入通过 `AppDomain.AssemblyLoad` 自动挂接）；未安装/开关关闭/未持有时完全不干预。
+- **新杂项开关**：在「杂项」页现有两个开关后追加「符文圆顶是否启用意图状态机兼容」，小字逐字为「启用后，符文圆顶的效果对于意图状态机的意图查看也会改为不可见」；默认关闭，保存/取消/重置语义沿用原菜单注入点；配置文件 `rzdiy220_config.json` 升至 `config_version: 3`，新增 `runic_dome_intent_graph_enabled`，旧 v1/v2 配置缺字段按 false 读取。
+- **动态挂接证据**：`out/round238_intentgraph_harness` 加载真实 1.8.1 核心程序集，`IntentGraphHost.Create` 上确认 1 prefix + 1 postfix、owner 为本模组；先装模组后载入 Intent Graph 的等待路径与先载入 Intent Graph 路径均 `HARNESS PASS`（`out_loaded_first.txt` / `out_wait.txt`）。
+
+【验证与兼容性】
+- 构建：0 警告 0 错误；离线测试通过（新增 `CheckRound238Rules`：纸伤难愈规则矩阵/补丁 IL/说明键 11 语、符文圆顶悬浮规则/补丁元数据/意图状态机规则与源码标记、第三开关逐字文案/默认关闭/保存链路、19 张一代映射与 18 张素材尺寸/路径、旧材质染色与圆角描边已移除）。
+- validator 通过；PCK verify 通过：**310 plain / 262 image**（新增 18 张一代素材及 18 个 `.import`，删除 4 张未使用的框素材后净增 18）。
+- 补丁快照：`patches.txt` **213→216**，仅新增 `shared.paper-cuts.player`（`PaperCutsPower.AfterDamageGiven` 后缀）、`shared.paper-cuts.player-tooltip`（`PowerModel.get_SmartDescription` 后缀）、`rune.rzdiy-118.intent-tips`（`Creature.get_HoverTips` 后缀）；`models.txt` 309 行、`vanilla_methods.txt` 161 行不变。意图状态机兼容为运行时动态挂接，不进入静态快照，已由独立 harness 验证。
+- 本轮未实机：纸伤难愈由真实模型 harness 验证；符文圆顶悬浮拦截与意图状态机动态挂接已离线验证，但游戏内实际悬浮/面板表现、一代卡在真实卡面/手牌/牌库/奖励界面的观感仍需实机确认。
+
+
 
 ## 0.1.49
 

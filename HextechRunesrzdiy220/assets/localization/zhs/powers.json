@@ -26,5 +26,6 @@
   "RZDIY_HEX186_ENEMY_POWER.title": "生命链接",
   "RZDIY_HEX186_ENEMY_POWER.description": "若还有其他敌人存活，则在[blue]2[/blue]回合后以生命上限[blue]50%[/blue]的生命复活。",
   "RZDIY_MARK_POWER.title": "印记",
-  "RZDIY_MARK_POWER.description": "每当你打出[gold]点穴[/gold]时，失去等同于其层数的生命。"
+  "RZDIY_MARK_POWER.description": "每当你打出[gold]点穴[/gold]时，失去等同于其层数的生命。",
+  "RZDIY_PAPER_CUTS_POWER.smartDescription": "每当这个生物对敌人造成未被格挡的攻击伤害时，该敌人失去[blue]{Amount}[/blue]点[gold]最大生命[/gold]。"
 }

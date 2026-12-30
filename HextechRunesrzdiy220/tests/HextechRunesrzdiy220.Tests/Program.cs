@@ -3,7 +3,10 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
@@ -16,6 +19,7 @@ using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Runs.History;
@@ -68,6 +72,7 @@ internal static class Program
 		problems.AddRange(CheckRound235Rules());
 		problems.AddRange(CheckRound236Rules());
 		problems.AddRange(CheckRound237Rules());
+		problems.AddRange(CheckRound238Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -1442,6 +1447,320 @@ internal static class Program
 			}
 		}
 	}
+	/// <summary>round238 回归：纸伤难愈玩家侧结算、符文圆顶悬浮提示/意图状态机兼容、一代卡真实分层外观与第三开关。</summary>
+	private static IEnumerable<string> CheckRound238Rules()
+	{
+		static bool IlCalls(MethodBase? method, MethodBase? target)
+		{
+			if (method == null || target == null)
+			{
+				return false;
+			}
+			byte[]? il = method.GetMethodBody()?.GetILAsByteArray();
+			if (il == null)
+			{
+				return false;
+			}
+			for (int i = 0; i <= il.Length - 5; i++)
+			{
+				if (il[i] is not (0x28 or 0x6F))
+				{
+					continue;
+				}
+				int token = BitConverter.ToInt32(il, i + 1);
+				try
+				{
+					MethodBase? called = method.Module.ResolveMethod(token);
+					if (called != null && called.Module == target.Module && called.MetadataToken == target.MetadataToken)
+					{
+						return true;
+					}
+				}
+				catch (ArgumentException)
+				{
+				}
+			}
+			return false;
+		}
+
+		static (int Width, int Height)? PngSize(string fullPath)
+		{
+			if (!File.Exists(fullPath))
+			{
+				return null;
+			}
+			byte[] bytes = File.ReadAllBytes(fullPath);
+			if (bytes.Length < 24 || bytes[0] != 0x89 || bytes[1] != 0x50 || bytes[2] != 0x4E || bytes[3] != 0x47)
+			{
+				return (-1, -1);
+			}
+			int width = (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
+			int height = (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
+			return (width, height);
+		}
+
+		// 1) 纸伤难愈：玩家持有者对敌方造成未被格挡的攻击伤害才扣敌方最大生命；敌方持有/友伤/被格挡/非攻击都不走本补丁。
+		(bool OwnerIsPlayer, bool DealerIsOwner, bool TargetIsEnemy, bool Powered, int Unblocked, bool Expected)[] paperCases =
+		[
+			(true, true, true, true, 3, true),
+			(true, true, true, true, 0, false),
+			(true, true, true, false, 3, false),
+			(true, true, false, true, 3, false),
+			(true, false, true, true, 3, false),
+			(false, true, true, true, 3, false),
+			(false, true, false, true, 3, false)
+		];
+		foreach ((bool ownerIsPlayer, bool dealerIsOwner, bool targetIsEnemy, bool powered, int unblocked, bool expected) in paperCases)
+		{
+			bool actual = PaperCutsPlayerCompatRules.ShouldReduceEnemyMaxHp(ownerIsPlayer, dealerIsOwner, targetIsEnemy, powered, unblocked);
+			if (actual != expected)
+			{
+				yield return $"round238: paper cuts rule ({ownerIsPlayer},{dealerIsOwner},{targetIsEnemy},{powered},{unblocked}) expected {expected}, got {actual}";
+			}
+		}
+		Type? paperPatch = typeof(PaperCutsPlayerCompat).GetNestedType("AfterDamageGivenPatch", BindingFlags.NonPublic);
+		PackPatchAttribute? paperMeta = paperPatch?.GetCustomAttribute<PackPatchAttribute>();
+		if (paperMeta?.Id != "shared.paper-cuts.player" || !paperMeta.Optional)
+		{
+			yield return "round238: paper cuts patch metadata expected shared.paper-cuts.player (Optional)";
+		}
+		MethodInfo? paperPostfix = paperPatch?.GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
+		if (!IlCalls(paperPostfix, typeof(PaperCutsPlayerCompatRules).GetMethod(nameof(PaperCutsPlayerCompatRules.ShouldReduceEnemyMaxHp), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)))
+		{
+			yield return "round238: PaperCuts Postfix must gate on PaperCutsPlayerCompatRules.ShouldReduceEnemyMaxHp";
+		}
+		Type? paperAsync = paperPatch?.GetNestedTypes(BindingFlags.NonPublic | BindingFlags.Public).FirstOrDefault(static type => type.Name.Contains("RunAfterAsync", StringComparison.Ordinal));
+		MethodInfo? paperMoveNext = paperAsync?.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+		MethodInfo? loseMaxHp = typeof(CreatureCmd).GetMethod(nameof(CreatureCmd.LoseMaxHp), BindingFlags.Static | BindingFlags.Public, null, [typeof(PlayerChoiceContext), typeof(Creature), typeof(decimal), typeof(CardModel)], null);
+		if (!IlCalls(paperMoveNext, loseMaxHp))
+		{
+			yield return "round238: player PaperCuts wrapper must call CreatureCmd.LoseMaxHp on the enemy target";
+		}
+		string paperSource = File.ReadAllText(Path.Combine(FindPackageDirectory(), "src", "Powers", "PaperCutsPlayerCompat.cs"));
+		if (!paperSource.Contains("dealer", StringComparison.Ordinal) || !paperSource.Contains("target.IsEnemy", StringComparison.Ordinal) || !paperSource.Contains("IsPoweredAttack", StringComparison.Ordinal) || !paperSource.Contains("UnblockedDamage", StringComparison.Ordinal) || !paperSource.Contains("__result = RunAfterAsync", StringComparison.Ordinal))
+		{
+			yield return "round238: PaperCuts player compat source must keep dealer/target/powered/unblocked checks and wrap the original Task";
+		}
+
+		Type? tooltipPatch = typeof(PaperCutsPlayerTooltip).GetNestedType("SmartDescriptionPatch", BindingFlags.NonPublic);
+		PackPatchAttribute? tooltipMeta = tooltipPatch?.GetCustomAttribute<PackPatchAttribute>();
+		if (tooltipMeta?.Id != "shared.paper-cuts.player-tooltip" || !tooltipMeta.Optional)
+		{
+			yield return "round238: paper cuts player tooltip metadata expected shared.paper-cuts.player-tooltip (Optional)";
+		}
+		MethodInfo? tooltipPostfix = tooltipPatch?.GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
+		if (tooltipPostfix == null)
+		{
+			yield return "round238: paper cuts player tooltip postfix missing";
+		}
+		string tooltipKey = PaperCutsPlayerTooltip.SmartDescriptionKey;
+		if (tooltipKey != "RZDIY_PAPER_CUTS_POWER.smartDescription")
+		{
+			yield return "round238: player paper cuts tooltip key mismatch";
+		}
+		foreach (string language in Round237Expectations.Languages)
+		{
+			string powerPath = Path.Combine(FindPackageDirectory(), "assets", "localization", language, "powers.json");
+			using JsonDocument powerDoc = JsonDocument.Parse(File.ReadAllText(powerPath));
+			string tipText = powerDoc.RootElement.TryGetProperty(PaperCutsPlayerTooltip.SmartDescriptionKey, out JsonElement tip) ? tip.GetString() ?? "" : "";
+			if (tipText.Length == 0 || !tipText.Contains("{Amount}", StringComparison.Ordinal) || tipText.Contains("{OwnerName}", StringComparison.Ordinal))
+			{
+				yield return $"round238: player paper cuts smartDescription missing/invalid in {language}";
+			}
+			if (language == "zhs" && tipText != "每当这个生物对敌人造成未被格挡的攻击伤害时，该敌人失去[blue]{Amount}[/blue]点[gold]最大生命[/gold]。")
+			{
+				yield return $"round238: player paper cuts zhs tooltip mismatch: {tipText}";
+			}
+		}
+
+		// 2) 符文圆顶：鼠标悬停敌人时滤掉 Creature.HoverTips 中的意图条目（不再只是隐藏 NIntent 图标）。
+		if (RzdiyHex118Rune.ShouldStripIntentHoverTips(true, true) is false || RzdiyHex118Rune.ShouldStripIntentHoverTips(false, true) || RzdiyHex118Rune.ShouldStripIntentHoverTips(true, false))
+		{
+			yield return "round238: runic dome hover rule expected hidden && monster only";
+		}
+		Type? hoverPatch = typeof(RzdiyHex118Rune).GetNestedType("IntentHoverTipsPatch", BindingFlags.NonPublic);
+		PackPatchAttribute? hoverMeta = hoverPatch?.GetCustomAttribute<PackPatchAttribute>();
+		if (hoverMeta?.Id != "rune.rzdiy-118.intent-tips" || !hoverMeta.Optional || !hoverMeta.Hexes.Contains(typeof(RzdiyHex118Rune)))
+		{
+			yield return "round238: runic dome hover patch metadata expected rune.rzdiy-118.intent-tips (Optional, hex 118)";
+		}
+		MethodInfo? hoverPostfix = hoverPatch?.GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
+		if (!IlCalls(hoverPostfix, typeof(RzdiyHex118Rune).GetMethod(nameof(RzdiyHex118Rune.ShouldStripIntentHoverTips), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)))
+		{
+			yield return "round238: creep hover postfix must use RzdiyHex118Rune.ShouldStripIntentHoverTips";
+		}
+		if (!IlCalls(hoverPostfix, typeof(AbstractIntent).GetMethod("GetHoverTip", BindingFlags.Instance | BindingFlags.Public)))
+		{
+			yield return "round238: hover postfix must compute intent hover-tip ids to remove them";
+		}
+		Type? intentIconPatch = typeof(RzdiyHex118Rune).GetNestedType("IntentIconPatch", BindingFlags.NonPublic);
+		MethodInfo? intentIconPostfix = intentIconPatch?.GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
+		MethodInfo? dismiss = typeof(IntentGraphRunicDomeCompat).GetMethod(nameof(IntentGraphRunicDomeCompat.DismissAllInstalled), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+		if (!IlCalls(intentIconPostfix, dismiss) || !IlCalls(typeof(RzdiyHex118Rune).GetMethod(nameof(RzdiyHex118Rune.AfterObtained), BindingFlags.Instance | BindingFlags.Public), dismiss))
+		{
+			yield return "round238: runic dome intent icon refresh / AfterObtained must dismiss existing Intent Graph panels";
+		}
+
+		// 3) 意图状态机兼容：默认关闭；仅兼容开关开启 + 符文圆顶生效时抑制；动态接入 IntentGraphHost。
+		foreach (bool compat in new[] { false, true })
+		{
+			foreach (bool dome in new[] { false, true })
+			{
+				bool expected = compat && dome;
+				if (IntentGraphRunicDomeRules.ShouldSuppress(compat, dome) != expected)
+				{
+					yield return $"round238: intent graph compat rule ({compat},{dome}) expected {expected}";
+				}
+			}
+		}
+		PackPatchAttribute? intentGraphMeta = typeof(IntentGraphRunicDomeCompatPatch).GetCustomAttribute<PackPatchAttribute>();
+		if (intentGraphMeta?.Id != "shared.intent-graph.runic-dome" || !intentGraphMeta.Optional || !intentGraphMeta.Hexes.Contains(typeof(RzdiyHex118Rune)))
+		{
+			yield return "round238: Intent Graph compat patch metadata expected shared.intent-graph.runic-dome (Optional, hex 118)";
+		}
+		MethodInfo? compatApply = typeof(IntentGraphRunicDomeCompatPatch).GetMethod("Apply", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+		MethodInfo? compatInstall = typeof(IntentGraphRunicDomeCompat).GetMethod(nameof(IntentGraphRunicDomeCompat.Install), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+		if (!IlCalls(compatApply, compatInstall))
+		{
+			yield return "round238: Intent Graph compat PackPatch Apply must call IntentGraphRunicDomeCompat.Install";
+		}
+		string compatSource = File.ReadAllText(Path.Combine(FindPackageDirectory(), "src", "Compatibility", "IntentGraphRunicDomeCompat.cs"));
+		foreach (string marker in new[] { "IntentGraph2.Utils.IntentGraphHost", "availableIntentGraphs", "AssemblyLoad", "CreatePrefix", "CreatePostfix", "DismissAllInstalled", "RunicDomeIntentGraphEnabled" })
+		{
+			if (!compatSource.Contains(marker, StringComparison.Ordinal))
+			{
+				yield return $"round238: Intent Graph compat source missing {marker}";
+			}
+		}
+		if (!compatSource.Contains("hostType.GetMethod(\"Create\"", StringComparison.Ordinal) || !compatSource.Contains("hostType.GetMethod(\"Remove\"", StringComparison.Ordinal))
+		{
+			yield return "round238: Intent Graph compat must patch IntentGraphHost.Create and remove via IntentGraphHost.Remove";
+		}
+
+		// 4) 第三开关：默认关闭、逐字标题/小字、保存/重置/取消语义沿用同一注入点。
+		string runicTitle = FireCurseConfigToggle.RunicDomeIntentGraphToggleTitle;
+		string runicDescription = FireCurseConfigToggle.RunicDomeIntentGraphToggleDescription;
+		if (runicTitle != "符文圆顶是否启用意图状态机兼容")
+		{
+			yield return $"round238: intent graph toggle title mismatch: {runicTitle}";
+		}
+		if (runicDescription != "启用后，符文圆顶的效果对于意图状态机的意图查看也会改为不可见")
+		{
+			yield return $"round238: intent graph toggle description mismatch: {runicDescription}";
+		}
+		if (FireCurseSettings.DefaultRunicDomeIntentGraphEnabled || typeof(FireCurseSettings).GetProperty("RunicDomeIntentGraphEnabled", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public) is null || typeof(FireCurseSettings).GetMethod("Save", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public, null, [typeof(bool), typeof(bool), typeof(bool)], null) is null)
+		{
+			yield return "round238: third setting must default off and have property + Save(bool,bool,bool)";
+		}
+		string settingsSource = File.ReadAllText(Path.Combine(FindPackageDirectory(), "src", "Shared", "FireCurseSettings.cs"));
+		string toggleSource = File.ReadAllText(Path.Combine(FindPackageDirectory(), "src", "UI", "FireCurseSettingsPatches.cs"));
+		if (!settingsSource.Contains("\"runic_dome_intent_graph_enabled\"", StringComparison.Ordinal) || !settingsSource.Contains("DefaultRunicDomeIntentGraphEnabled = false", StringComparison.Ordinal) || !toggleSource.Contains("RunicDomeIntentGraphValue", StringComparison.Ordinal) || !toggleSource.Contains("FireCurseSettings.Save(state.FireCurseValue, state.Gen1CardArtValue, state.RunicDomeIntentGraphValue)", StringComparison.Ordinal))
+		{
+			yield return "round238: config json key / default / UI state / three-arg save not wired";
+		}
+
+		// 5) 一代外观：19 张映射、角色色、类型、稀有度与 22 张真实素材全部对应。
+		(Type Card, Gen1CardColor Color, Gen1CardRarity Rarity, CardType Kind, string Bg, string Frame)[] gen1Cases =
+		[
+			(typeof(RzdiyHex085Card), Gen1CardColor.Ironclad, Gen1CardRarity.Rare, CardType.Skill, "BgSkillRed.png", "FrameSkillRare.png"),
+			(typeof(RzdiyAcupointCard), Gen1CardColor.Watcher, Gen1CardRarity.Common, CardType.Skill, "BgSkillPurple.png", "FrameSkillCommon.png"),
+			(typeof(RzdiyGhostlyArmorCard), Gen1CardColor.Ironclad, Gen1CardRarity.Uncommon, CardType.Skill, "BgSkillRed.png", "FrameSkillUncommon.png"),
+			(typeof(RzdiyRecursionCard), Gen1CardColor.Defect, Gen1CardRarity.Common, CardType.Skill, "BgSkillBlue.png", "FrameSkillCommon.png"),
+			(typeof(RzdiyFissionCard), Gen1CardColor.Defect, Gen1CardRarity.Rare, CardType.Skill, "BgSkillBlue.png", "FrameSkillRare.png"),
+			(typeof(RzdiyImmolateCard), Gen1CardColor.Ironclad, Gen1CardRarity.Rare, CardType.Attack, "BgAttackRed.png", "FrameAttackRare.png"),
+			(typeof(RzdiyPhantomKillerCard), Gen1CardColor.Silent, Gen1CardRarity.Rare, CardType.Skill, "BgSkillGreen.png", "FrameSkillRare.png"),
+			(typeof(RzdiySeekCard), Gen1CardColor.Defect, Gen1CardRarity.Rare, CardType.Skill, "BgSkillBlue.png", "FrameSkillRare.png"),
+			(typeof(RzdiyInsightCard), Gen1CardColor.Colorless, Gen1CardRarity.Common, CardType.Skill, "BgSkillColorless.png", "FrameSkillCommon.png"),
+			(typeof(RzdiyConsumeCard), Gen1CardColor.Defect, Gen1CardRarity.Uncommon, CardType.Skill, "BgSkillBlue.png", "FrameSkillUncommon.png"),
+			(typeof(RzdiyHex129Card), Gen1CardColor.Defect, Gen1CardRarity.Uncommon, CardType.Power, "BgPowerBlue.png", "FramePowerUncommon.png"),
+			(typeof(RzdiyHex135Card), Gen1CardColor.Watcher, Gen1CardRarity.Uncommon, CardType.Power, "BgPowerPurple.png", "FramePowerUncommon.png"),
+			(typeof(RzdiyLessonLearnedCard), Gen1CardColor.Watcher, Gen1CardRarity.Rare, CardType.Attack, "BgAttackPurple.png", "FrameAttackRare.png"),
+			(typeof(DeusExMachinaCard), Gen1CardColor.Watcher, Gen1CardRarity.Rare, CardType.Skill, "BgSkillPurple.png", "FrameSkillRare.png"),
+			(typeof(MiracleCard), Gen1CardColor.Colorless, Gen1CardRarity.Common, CardType.Skill, "BgSkillColorless.png", "FrameSkillCommon.png"),
+			(typeof(RzdiyNecronomicurseCard), Gen1CardColor.Curse, Gen1CardRarity.Common, CardType.Curse, "BgCurse.png", "FrameSkillCommon.png"),
+			(typeof(DeathReaperCard), Gen1CardColor.Ironclad, Gen1CardRarity.Rare, CardType.Attack, "BgAttackRed.png", "FrameAttackRare.png"),
+			(typeof(CatalystCard), Gen1CardColor.Silent, Gen1CardRarity.Uncommon, CardType.Skill, "BgSkillGreen.png", "FrameSkillUncommon.png"),
+			(typeof(ReprogramCard), Gen1CardColor.Defect, Gen1CardRarity.Uncommon, CardType.Skill, "BgSkillBlue.png", "FrameSkillUncommon.png")
+		];
+		if (Gen1CardArtCatalog.Cards.Count != gen1Cases.Length)
+		{
+			yield return $"round238: gen1 catalog count expected {gen1Cases.Length}, got {Gen1CardArtCatalog.Cards.Count}";
+		}
+		string assetsRoot = Path.Combine(FindPackageDirectory(), "assets", "images", "gen1");
+		HashSet<string> expectedFiles = new(StringComparer.Ordinal);
+		foreach ((Type card, Gen1CardColor color, Gen1CardRarity rarity, CardType kind, string bgFile, string frameFile) in gen1Cases)
+		{
+			if (!Gen1CardArtCatalog.TryGetStyle(card, out Gen1CardStyle style))
+			{
+				yield return $"round238: gen1 catalog missing {card.Name}";
+				continue;
+			}
+			if (style.Color != color || style.Rarity != rarity)
+			{
+				yield return $"round238: gen1 style {card.Name} expected {color}/{rarity}, got {style.Color}/{style.Rarity}";
+			}
+			string bgName = Gen1CardArtCatalog.BackgroundFileName(kind, style.Color);
+			string frameName = Gen1CardArtCatalog.FrameFileName(kind, style.Rarity);
+			string bannerName = Gen1CardArtCatalog.BannerFileName(style.Rarity);
+			if (bgName != bgFile || frameName != frameFile)
+			{
+				yield return $"round238: gen1 asset names {card.Name} expected {bgFile}/{frameFile}, got {bgName}/{frameName}";
+			}
+			if (Gen1CardArtCatalog.BackgroundPath(kind, style.Color) != PackAssets.Gen1Images + "bg/" + bgFile || Gen1CardArtCatalog.FramePath(kind, style.Rarity) != PackAssets.Gen1Images + "frame/" + frameFile || Gen1CardArtCatalog.BannerPath(style.Rarity) != PackAssets.Gen1Images + "banner/" + bannerName)
+			{
+				yield return $"round238: gen1 resource paths mismatch for {card.Name}";
+			}
+			expectedFiles.Add("bg/" + bgFile);
+			expectedFiles.Add("frame/" + frameFile);
+			expectedFiles.Add("banner/" + bannerName);
+		}
+		if (Gen1CardArtCatalog.TryGetStyle(typeof(RzdiyHex188Rune), out _))
+		{
+			yield return "round238: non-card/table-external type must not receive gen1 style";
+		}
+		if (expectedFiles.Count != 18 || Directory.GetFiles(Path.Combine(assetsRoot, "bg"), "*.png").Length != 10 || Directory.GetFiles(Path.Combine(assetsRoot, "frame"), "*.png").Length != 5 || Directory.GetFiles(Path.Combine(assetsRoot, "banner"), "*.png").Length != 3)
+		{
+			yield return $"round238: gen1 asset set expected 18 (10 bg + 5 frame + 3 banner), got {expectedFiles.Count} referenced";
+		}
+		foreach (string relative in expectedFiles)
+		{
+			string fullPath = Path.Combine(assetsRoot, relative.Replace('/', Path.DirectorySeparatorChar));
+			(int Width, int Height)? size = PngSize(fullPath);
+			(int expectedWidth, int expectedHeight) = relative.StartsWith("banner/", StringComparison.Ordinal) ? (324, 76) : (300, 422);
+			if (size == null || size.Value.Width != expectedWidth || size.Value.Height != expectedHeight)
+			{
+				yield return $"round238: gen1 asset {relative} expected {expectedWidth}x{expectedHeight}, got {size?.ToString() ?? "(missing)"}";
+			}
+		}
+		float titleShift = Gen1CardArtOverlay.TitleLabelShiftY;
+		if (titleShift != 12f)
+		{
+			yield return "round238: gen1 title label shift expected 12px to center on S1 ribbon";
+		}
+		PackPatchAttribute? overlayMeta = typeof(Gen1CardArtOverlay).GetNestedType("UpdatePortraitPatch", BindingFlags.NonPublic)?.GetCustomAttribute<PackPatchAttribute>();
+		PackPatchAttribute? poolMeta = typeof(Gen1CardArtOverlay).GetNestedType("ReturnedFromPoolPatch", BindingFlags.NonPublic)?.GetCustomAttribute<PackPatchAttribute>();
+		if (overlayMeta?.Id != "ui.gen1-card-art.overlay" || poolMeta?.Id != "ui.gen1-card-art.pool")
+		{
+			yield return "round238: gen1 overlay/pool PackPatch IDs must remain ui.gen1-card-art.overlay / ui.gen1-card-art.pool";
+		}
+		string overlaySource = File.ReadAllText(Path.Combine(FindPackageDirectory(), "src", "Visual", "Gen1CardArtOverlay.cs"));
+		string catalogSource = File.ReadAllText(Path.Combine(FindPackageDirectory(), "src", "Visual", "Gen1CardArtCatalog.cs"));
+		foreach (string marker in new[] { "RzdiyGen1Background", "RzdiyGen1Frame", "RzdiyGen1Banner", "BackgroundPath", "FramePath", "BannerPath", "SelfModulate", "RestoreOriginals", "OnReturnedFromPool", "TitleLabelShiftY" })
+		{
+			if (!overlaySource.Contains(marker, StringComparison.Ordinal))
+			{
+				yield return $"round238: gen1 overlay source missing {marker}";
+			}
+		}
+		foreach (string forbidden in new[] { "StyleBoxFlat", "RimColorHex", "card_banner_", "RzdiyGen1ArtRim", "RzdiyGen1ArtFrame", "ArtFrameMaterialPath" })
+		{
+			if (overlaySource.Contains(forbidden, StringComparison.Ordinal) || catalogSource.Contains(forbidden, StringComparison.Ordinal))
+			{
+				yield return $"round238: old fake rim/material path still present: {forbidden}";
+			}
+		}
+	}
+
 	/// <summary>round227 数值回归：超前消费 5 次、机械动力金/故障机器人、压片战争 2 点、农夫乐事随机一半与奖励至多 2 张。</summary>
 	private static IEnumerable<string> CheckRound227Rules()
 	{

@@ -4,7 +4,7 @@ using Godot;
 namespace HextechRunesrzdiy220;
 
 /// <summary>
-/// 在 HextechRunes 本体配置菜单的「杂项」页追加「是否启用火堆诅咒」「是否启用一代卡图」两个开关（各带小字说明），沿用本菜单的保存、取消与重置语义。
+/// 在 HextechRunes 本体配置菜单的「杂项」页追加「是否启用火堆诅咒」「是否启用一代卡图」「符文圆顶是否启用意图状态机兼容」三个开关（各带小字说明），沿用本菜单的保存、取消与重置语义。
 /// </summary>
 /// <remarks>
 /// <para>本体配置菜单是 HextechRunes 的 internal/private 代码，这里不改本体源码，只用 Harmony + 反射接入：</para>
@@ -33,22 +33,28 @@ internal static class FireCurseConfigToggle
 	internal const string ToggleDescription = "使诅咒项链的“房间类型不可见”效果不可使用右侧的便捷框观察，并添加只显示火堆内容的效果";
 	/// <summary>一代卡图开关在杂项页显示的标题（必须与需求文案逐字一致）。</summary>
 	internal const string Gen1CardArtToggleTitle = "是否启用一代卡图";
-	/// <summary>一代卡图开关下的小字说明（必须与需求文案逐字一致）。</summary>
+	/// <summary>一代卡图开关下的小字说明（保持 round235 需求文案逐字一致）。</summary>
 	internal const string Gen1CardArtToggleDescription = "为一代的海克斯卡牌添加对应一代稀有度边框";
+	/// <summary>符文圆顶意图状态机兼容开关在杂项页显示的标题（逐字，不含外层引号）。</summary>
+	internal const string RunicDomeIntentGraphToggleTitle = "符文圆顶是否启用意图状态机兼容";
+	/// <summary>符文圆顶意图状态机兼容开关下的小字说明（逐字，无句末标点）。</summary>
+	internal const string RunicDomeIntentGraphToggleDescription = "启用后，符文圆顶的效果对于意图状态机的意图查看也会改为不可见";
 
 	private const string LogTag = "FireCurse";
 	private const string HooksTypeName = "HextechRunes.HextechRuneConfigMenuHooks";
 	private const string DetailsPageName = "Details";
 
-	/// <summary>一次配置菜单会话里两个开关的待保存值；只有点「保存并关闭」才写盘。</summary>
+	/// <summary>一次配置菜单会话里三个开关的待保存值；只有点「保存并关闭」才写盘。</summary>
 	private sealed class ToggleState
 	{
 		internal bool FireCurseValue;
 		internal bool Gen1CardArtValue;
+		internal bool RunicDomeIntentGraphValue;
 
-		/// <summary>两个开关的 Pill 按钮；仅在选中页属性取不到时用于可见性兜底判断。</summary>
+		/// <summary>三个开关的 Pill 按钮；仅在选中页属性取不到时用于可见性兜底判断。</summary>
 		internal BaseButton? FireCurseToggle;
 		internal BaseButton? Gen1CardArtToggle;
+		internal BaseButton? RunicDomeIntentGraphToggle;
 	}
 
 	// 以 ConfigMenuContext 的引用为键（ConditionalWeakTable 不调用 record 的 Equals），每次打开菜单互不干扰。
@@ -136,7 +142,7 @@ internal static class FireCurseConfigToggle
 		}
 	}
 
-	/// <summary>杂项卡片建好后追加两个开关；<paramref name="context"/> 是本次菜单会话（本体私有 ConfigMenuContext）。</summary>
+	/// <summary>杂项卡片建好后追加三个开关；<paramref name="context"/> 是本次菜单会话（本体私有 ConfigMenuContext）。</summary>
 	private static void OnSectionCreated(object? context, Control? card)
 	{
 		try
@@ -159,11 +165,12 @@ internal static class FireCurseConfigToggle
 				return;
 			}
 
-			// 两个开关各自从已保存值初始化；建行、挂树与 BooleanBindings 登记都交给本体 CreateBooleanOption。
+			// 三个开关各自从已保存值初始化；建行、挂树与 BooleanBindings 登记都交给本体 CreateBooleanOption。
 			ToggleState state = new()
 			{
 				FireCurseValue = FireCurseSettings.Enabled,
-				Gen1CardArtValue = FireCurseSettings.Gen1CardArtEnabled
+				Gen1CardArtValue = FireCurseSettings.Gen1CardArtEnabled,
+				RunicDomeIntentGraphValue = FireCurseSettings.RunicDomeIntentGraphEnabled
 			};
 			state.FireCurseToggle = TryAddBooleanOption(
 				binding,
@@ -181,12 +188,20 @@ internal static class FireCurseConfigToggle
 				Gen1CardArtToggleDescription,
 				() => state.Gen1CardArtValue,
 				value => state.Gen1CardArtValue = value);
-			if (state.FireCurseToggle == null && state.Gen1CardArtToggle == null)
+			state.RunicDomeIntentGraphToggle = TryAddBooleanOption(
+				binding,
+				context,
+				section,
+				RunicDomeIntentGraphToggleTitle,
+				RunicDomeIntentGraphToggleDescription,
+				() => state.RunicDomeIntentGraphValue,
+				value => state.RunicDomeIntentGraphValue = value);
+			if (state.FireCurseToggle == null && state.Gen1CardArtToggle == null && state.RunicDomeIntentGraphToggle == null)
 			{
 				return;
 			}
 
-			// 任一开关建好就登记会话：保存/重置会同时覆盖两个开关（缺失的那个保持初始值，不会误写）。
+			// 任一开关建好就登记会话：保存/重置会同时覆盖三个开关（缺失的那个保持初始值，不会误写）。
 			States.Add(context, state);
 		}
 		catch (Exception ex)
@@ -244,6 +259,7 @@ internal static class FireCurseConfigToggle
 
 			state.FireCurseValue = FireCurseSettings.DefaultEnabled;
 			state.Gen1CardArtValue = FireCurseSettings.DefaultGen1CardArtEnabled;
+			state.RunicDomeIntentGraphValue = FireCurseSettings.DefaultRunicDomeIntentGraphEnabled;
 		}
 		catch (Exception ex)
 		{
@@ -265,7 +281,7 @@ internal static class FireCurseConfigToggle
 		}
 
 		// 页枚举改名或 SelectedPage 缺失时退回可见性判断：只有当前选中的页签节点可见。
-		BaseButton? toggle = state.FireCurseToggle ?? state.Gen1CardArtToggle;
+		BaseButton? toggle = state.FireCurseToggle ?? state.Gen1CardArtToggle ?? state.RunicDomeIntentGraphToggle;
 		return toggle is { } button && GodotObject.IsInstanceValid(button) && button.IsVisibleInTree();
 	}
 
@@ -279,7 +295,7 @@ internal static class FireCurseConfigToggle
 				return;
 			}
 
-			FireCurseSettings.Save(state.FireCurseValue, state.Gen1CardArtValue);
+			FireCurseSettings.Save(state.FireCurseValue, state.Gen1CardArtValue, state.RunicDomeIntentGraphValue);
 		}
 		catch (Exception ex)
 		{
@@ -322,7 +338,7 @@ internal static class FireCurseConfigToggle
 
 	// 只在创建杂项卡片时追加开关；其它页签不会走到这里。
 	[HarmonyPatch]
-	[PackPatch("ui.fire-curse.config-toggle", "杂项页：火堆诅咒/一代卡图开关", Optional = true)]
+	[PackPatch("ui.fire-curse.config-toggle", "杂项页：火堆诅咒/一代卡图/意图状态机兼容开关", Optional = true)]
 	private static class MiscUiSectionPatch
 	{
 		[HarmonyTargetMethod]

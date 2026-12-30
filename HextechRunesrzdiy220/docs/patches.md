@@ -21,6 +21,7 @@
 | `shared.zero-max-hp.player-revive-heal` | `CreatureCmd.Heal` | 目标为已死亡且最大生命 ≤ 0 的玩家、治疗量 > 0 | 死亡玩家的 `CurrentHp` 会被 `SetCurrentHpInternal` 截到 `MaxHp=0`，必须先把最大生命恢复到 1 再走原治疗；后缀做不了。0.115.0 正常 `LoseMaxHp` 不会产生 0 上限，仅外部效果把 MaxHp 设为 0 时兜底 |
 | `shared.fire-curse.legend-highlight` | `NMapScreen.HighlightPointType` | 火堆诅咒开关开启且当前有我方或敌方诅咒项链；只放行休息处与 `Unassigned` | 图例悬停直接调用该方法，没有“是否允许高亮”的 Hook |
 | `rune.rzdiy-118.intent-hover` | `NIntent.OnHovered` | 本地玩家的「符文圆顶」正在隐藏意图 | 方法唯一的作用就是弹出说明 |
+| `shared.intent-graph.runic-dome` | 外部模组 Intent Graph 的 `IntentGraphHost.Create(NCreature)`（运行时动态挂接） | 兼容开关开启、符文圆顶生效，且 Intent Graph 要求创建某个敌人的意图面板 | 意图状态机是独立模组，不能编译期引用；关闭时不跳过。打开期间直接跳过创建并移除已有面板，避免从状态机侧绕过符文圆顶 |
 | `rune.rzdiy-149.arrow-supply` | `ArrowCmd.TryShootArrow` | 持有「无限」且没有可用箭矢 | 原版没有箭矢时也触发一次 `AfterArrowShot`，用后缀补箭会触发两次 |
 | `ui.power-icon`、`ui.power-big-icon` | `PowerModel.Icon`、`PowerModel.BigIcon` | 本包的能力且图标已找到 | 原版按固定目录加载，找不到时每次都报错 |
 
