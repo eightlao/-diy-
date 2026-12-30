@@ -30,7 +30,7 @@ internal static class FireCurseConfigToggle
 	/// <summary>火堆诅咒开关在杂项页显示的标题（必须与需求文案逐字一致，不加引号或前后缀）。</summary>
 	internal const string ToggleTitle = "是否启用火堆诅咒";
 	/// <summary>火堆诅咒开关下的小字说明（必须与需求文案逐字一致）。</summary>
-	internal const string ToggleDescription = "使诅咒项链的房间类型不可见不可使用右下角便捷框观察，并添加只显示火堆内容的效果";
+	internal const string ToggleDescription = "使诅咒项链的“房间类型不可见”效果不可使用右侧的便捷框观察，并添加只显示火堆内容的效果";
 	/// <summary>一代卡图开关在杂项页显示的标题（必须与需求文案逐字一致）。</summary>
 	internal const string Gen1CardArtToggleTitle = "是否启用一代卡图";
 	/// <summary>一代卡图开关下的小字说明（必须与需求文案逐字一致）。</summary>

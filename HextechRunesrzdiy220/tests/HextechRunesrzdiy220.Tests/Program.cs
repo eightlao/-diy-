@@ -66,6 +66,7 @@ internal static class Program
 		problems.AddRange(CheckRound233EffectsRules());
 		problems.AddRange(CheckRound234FireFlightRules());
 		problems.AddRange(CheckRound235Rules());
+		problems.AddRange(CheckRound236Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -1226,6 +1227,68 @@ internal static class Program
 		if (!HextechInternals.DeathCertificateChoiceBindingAvailable)
 		{
 			yield return "round235: upstream ChoiceHistory/selection journal bindings for death certificate are unavailable";
+		}
+	}
+
+	/// <summary>round236 回归：火堆诅咒新小字；营养汤锁打击时仍可变防御、无目标时隐藏的规则矩阵；涅奥事件过滤补丁存在。</summary>
+	private static IEnumerable<string> CheckRound236Rules()
+	{
+		const string expectedToggleDescription = "使诅咒项链的“房间类型不可见”效果不可使用右侧的便捷框观察，并添加只显示火堆内容的效果";
+		string actualToggleDescription = FireCurseConfigToggle.ToggleDescription;
+		if (actualToggleDescription != expectedToggleDescription)
+		{
+			yield return $"round236: fire curse toggle description mismatch: {actualToggleDescription}";
+		}
+		string actualGen1Description = FireCurseConfigToggle.Gen1CardArtToggleDescription;
+		if (actualGen1Description != "为一代的海克斯卡牌添加对应一代稀有度边框")
+		{
+			yield return "round236: gen1 card art toggle description should stay unchanged";
+		}
+		if (FireCurseConfigToggle.ToggleTitle != "是否启用火堆诅咒" || !FireCurseConfigToggle.ToggleDescription.Contains("右侧的便捷框观察", StringComparison.Ordinal) || FireCurseConfigToggle.ToggleDescription.Contains("右下角", StringComparison.Ordinal))
+		{
+			yield return "round236: fire curse toggle title/description should use the new wording only";
+		}
+		if (typeof(FireCurseConfigToggle).GetField("ToggleDescription", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public) is not { IsLiteral: true } field
+			|| !string.Equals(field.GetRawConstantValue() as string, expectedToggleDescription, StringComparison.Ordinal))
+		{
+			yield return "round236: ToggleDescription must remain a compile-time literal used by the settings UI";
+		}
+
+		LeafyPoulticeCardState Strike(bool transformable = true) => new(true, true, false, transformable);
+		LeafyPoulticeCardState Defend(bool transformable = true) => new(true, false, true, transformable);
+		(string Label, LeafyPoulticeCardState[] Cards, bool Safe, int? Strike, int? Defend)[] cases =
+		[
+			// 用户现场：营养汤给 4 张基础打击加 Eternal，牌库仍有 3 张可变化基础防御。
+			("soup 4 eternal strikes + 3 transformable defends", [Strike(false), Strike(false), Strike(false), Strike(false), Defend(), Defend(), Defend()], true, null, 4),
+			// 营养汤 + 防御也被锁完：没有任何可变化目标，应隐藏且不发。
+			("soup 4 eternal strikes + 3 eternal defends", [Strike(false), Strike(false), Strike(false), Strike(false), Defend(false), Defend(false), Defend(false)], true, null, null),
+			// 前面的打击被锁，后面仍有可变化打击：只挑可变化的那张，不能因为第一张被锁就整体跳过。
+			("eternal strikes then a transformable strike", [Strike(false), Strike(false), Strike(), Defend()], true, 2, 3),
+			// 前面是可变化防御、后面是不可变化防御：仍应只挑可变化防御。
+			("defend first, later defend eternal", [Defend(), Defend(false), Strike(false)], true, null, 0),
+			// 只有一张可变化打击、其它全 Eternal：必须出现并只变这一张。
+			("single transformable strike among eternal", [Strike(false), Defend(false), Strike()], true, 2, null),
+			// 没有基础打击/防御：隐藏。
+			("no basic strike or defend", [new LeafyPoulticeCardState(true, false, false, true)], true, null, null),
+		];
+		foreach ((string label, LeafyPoulticeCardState[] cards, bool safe, int? strike, int? defend) in cases)
+		{
+			bool actualSafe = LeafyPoulticeCompatRules.NeedsSafePath(cards);
+			LeafyPoulticeTargets targets = LeafyPoulticeCompatRules.ChooseTargets(cards);
+			if (actualSafe != safe || targets.StrikeIndex != strike || targets.DefendIndex != defend || targets.HasAny != (strike.HasValue || defend.HasValue) || LeafyPoulticeCompatRules.HasAnyTransformableTarget(cards) != (strike.HasValue || defend.HasValue))
+			{
+				yield return $"round236: leafy rule [{label}] expected safe={safe} strike={strike} defend={defend}, got safe={actualSafe} strike={targets.StrikeIndex} defend={targets.DefendIndex}";
+			}
+		}
+
+		Type? neowFilter = typeof(LeafyPoulticeCompat).GetNestedType("NeowLeafyPoulticeFilterPatch", BindingFlags.NonPublic);
+		if (neowFilter == null || neowFilter.GetCustomAttribute<PackPatchAttribute>()?.Id != "shared.leafy-poultice.neow-filter")
+		{
+			yield return "round236: Neow leafy poultice filter patch is missing or has an unexpected id";
+		}
+		if (typeof(MegaCrit.Sts2.Core.Models.Events.Neow).GetProperty("CurseOptions", BindingFlags.Instance | BindingFlags.NonPublic) == null)
+		{
+			yield return "round236: Neow.CurseOptions target for the leafy poultice filter was not found";
 		}
 	}
 

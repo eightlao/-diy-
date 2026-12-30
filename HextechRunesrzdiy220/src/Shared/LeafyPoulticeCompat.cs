@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Events;
+using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Relics;
 
 namespace HextechRunesrzdiy220;
@@ -145,6 +147,34 @@ internal static class LeafyPoulticeCompat
 		}
 	}
 
+	/// <summary>
+	/// 涅奥事件（开局先古之民）的「诅咒」选项也遵守同一可发放判定：牌库完全没有可变化的基础打击/防御时，
+	/// 不再从诅咒选项里随机到树叶药膏（否则会拿到一件只扣 12 最大生命、不产生任何变牌的空转遗物）。
+	/// 其它遗物、标准起手牌组与先古之民池（025 枚举时 Owner 为 null）不受影响。
+	/// </summary>
+	[HarmonyPatch(typeof(Neow), "get_CurseOptions")]
+	[PackPatch("shared.leafy-poultice.neow-filter", "树叶药膏：无可用基础打击/防御目标时涅奥事件不提供")]
+	private static class NeowLeafyPoulticeFilterPatch
+	{
+		[HarmonyPostfix]
+		private static void Postfix(Neow __instance, ref IEnumerable<EventOption> __result)
+		{
+			try
+			{
+				Player? owner = __instance.Owner;
+				if (owner == null || LeafyPoulticeCompat.HasTransformableTarget(owner))
+				{
+					return;
+				}
+				__result = __result.Where(static option => option.Relic is not LeafyPoultice).ToList();
+			}
+			catch (Exception ex)
+			{
+				PackLog.Warn(LogTag, $"neow leafy poultice filter failed; keeping options: {ex.GetType().Name}: {ex.Message}");
+			}
+		}
+	}
+	
 	private static async Task SafeAfterObtainedAsync(LeafyPoultice relic, Player owner)
 	{
 		try
