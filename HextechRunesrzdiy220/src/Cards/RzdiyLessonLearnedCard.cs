@@ -6,7 +6,7 @@ using MegaCrit.Sts2.Core.Nodes.Vfx;
 namespace HextechRunesrzdiy220;
 
 /// <summary>「勤学精进」：造成伤害，斩杀时随机升级牌组中的一张牌。移植自《杀戮尖塔》观者的 Lesson Learned。</summary>
-public sealed class RzdiyLessonLearnedCard : HextechOwnerPoolTokenCard
+public sealed class RzdiyLessonLearnedCard : RzdiyOwnerPoolTokenCard
 {
 	private int _upgradeOrdinal;
 

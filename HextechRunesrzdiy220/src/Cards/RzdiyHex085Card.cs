@@ -4,7 +4,9 @@ using MegaCrit.Sts2.Core.Models.CardPools;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>「发掘」：选择一张已消耗的牌放入手牌，不能选另一张发掘。移植自《杀戮尖塔》战士的 Exhume，任何角色拿到都显示战士卡框。</summary>
+/// <summary>「发掘」：选择一张已消耗的牌放入手牌，不能选另一张发掘。移植自《杀戮尖塔》战士的 Exhume。</summary>
+/// <remarks>视觉：无色框架（Token 卡池、Token 稀有度；不再用 Exhume 的塔一 Rare 金色横幅/铁甲红框）。
+/// 开启「是否启用一代卡图」后由 <see cref="Gen1CardArtOverlay"/> 按塔一 Rare 叠加金色外框。</remarks>
 public sealed class RzdiyHex085Card : CardModel
 {
 	private static readonly LocString SelectExhaustPrompt = new("card_selection", "RZDIY_HEX085_PICK_EXHAUST");
@@ -13,12 +15,13 @@ public sealed class RzdiyHex085Card : CardModel
 
 	public override CardPoolModel Pool => ModelDb.CardPool<TokenCardPool>();
 
-	public override CardPoolModel VisualCardPool => ModelDb.CardPool<IroncladCardPool>();
+	/// <summary>所有新卡统一无色框架（<c>card_frame_colorless</c>）；塔一 Exhume 的稀有度只由「一代卡图」外框表现。</summary>
+	public override CardPoolModel VisualCardPool => ModelDb.CardPool<TokenCardPool>();
 
 	public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
 	public RzdiyHex085Card()
-		: base(1, CardType.Skill, CardRarity.Rare, TargetType.Self, shouldShowInCardLibrary: true)
+		: base(1, CardType.Skill, CardRarity.Token, TargetType.Self, shouldShowInCardLibrary: true)
 	{
 	}
 

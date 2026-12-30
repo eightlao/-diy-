@@ -5,8 +5,11 @@ using System.Collections;
 namespace HextechRunesrzdiy220;
 
 /// <summary>
-/// 原版在首领前最后一行直接点亮首领就返回，不再询问其他可去的节点，
-/// 联谊之火和回溯之火在这一行因此看不到候选。这里把漏掉的候选补上（候选由 FireFlightTravel 统一追加）。
+/// 火堆飞行的 UI 候选同步：在 NMapScreen.RecalculateTravelability 之后，把 072 同排、074 上一排未访问节点
+/// 与前方路径/073 整行放行的结果一起标成 Travelable（去重）。
+/// 注意：不能只挂 MapTravel.GetTravelablePointsFrom——该方法体很小，实机会被 JIT 内联进 RecalculateTravelability，
+/// 导致 Harmony 后缀完全不执行（round235 三火只生效 073 的根因）；所以 UI 路径必须在本方法里再合并一次。
+/// 最后一行首领前原版会提前返回、不询问其他节点，也由这里一并补上。
 /// </summary>
 [HarmonyPatch(typeof(NMapScreen), "RecalculateTravelability")]
 [PackPatch("map.last-row-travel", "联谊之火、飞翔之火、回溯之火", Hexes = [typeof(RzdiyHex072Rune), typeof(RzdiyHex073Rune), typeof(RzdiyHex074Rune)])]
@@ -15,20 +18,14 @@ internal static class LastRowTravelPatch
 	[HarmonyPostfix]
 	private static void Postfix(NMapScreen __instance)
 	{
-		if (VanillaMembers.MapScreenRunState?.GetValue(__instance) is not IRunState { VisitedMapCoords: { Count: > 0 } visited } runState
-			|| VanillaMembers.MapScreenPoints?.GetValue(__instance) is not IDictionary nodes)
+		if (VanillaMembers.MapScreenRunState?.GetValue(__instance) is not IRunState { CurrentMapPoint: { PointType: MapPointType.RestSite } point } runState
+			|| VanillaMembers.MapScreenPoints?.GetValue(__instance) is not IDictionary nodes
+			|| !FireFlightTravel.AnyHolder(runState))
 		{
 			return;
 		}
 
-		MapCoord current = visited[^1];
-		if (current.row != runState.Map.GetRowCount() - 1
-			|| runState.Map.GetPoint(current) is not { PointType: MapPointType.RestSite } point)
-		{
-			return;
-		}
-
-		foreach (MapPoint candidate in MapTravel.GetTravelablePointsFrom(runState, point))
+		foreach (MapPoint candidate in FireFlightTravel.CollectTravelableForRest(runState, point))
 		{
 			if (nodes[candidate.coord] is NMapPoint node)
 			{

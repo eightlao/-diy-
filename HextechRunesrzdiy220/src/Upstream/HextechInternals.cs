@@ -349,6 +349,80 @@ internal static class HextechInternals
 		return true;
 	}
 
+	// ---- 死亡证明（010）与上游选择记录的兼容（round235） ----
+
+	private static readonly MethodInfo? InFlightStageSelection = FindMethod(SelectionCoordinator, "GetInFlightStageSelection", typeof(RunState));
+	private static readonly PropertyInfo? SavedTelemetryChoicesJson = FindProperty(MayhemModifier, "SavedTelemetryChoicesJson");
+
+	/// <summary>本体的 ChoiceHistory 读写绑定是否齐全（启动摘要会列出缺失成员）。</summary>
+	internal static bool DeathCertificateChoiceBindingAvailable => InFlightStageSelection != null && SavedTelemetryChoicesJson != null;
+
+	/// <summary>本机当前是否处于本体的“本幕海克斯选择”流程中（三选一/重随/自选/联机选择都算）。</summary>
+	internal static bool IsStageSelectionInFlight(RunState runState)
+	{
+		try
+		{
+			return InFlightStageSelection?.Invoke(null, [runState]) is Task { IsCompleted: false };
+		}
+		catch (Exception ex)
+		{
+			PackLog.Warn("DeathCertificate", $"in-flight stage selection probe failed: {ex.GetType().Name}: {ex.Message}");
+			return false;
+		}
+	}
+
+	/// <summary>
+	/// 死亡证明（010）在本幕选择中移除自己并发放 <paramref name="pickedEntry"/> 后，
+	/// 把上游已写入的固定选择记录从 010 改为实际获得的 B（并把 B 补进 options）。
+	/// 只在本幕选择进行中、且确实存在 selected=010 的记录时改写；GM/事件等非选择流程返回 false。
+	/// </summary>
+	internal static bool TryRewriteDeathCertificateChoice(RunState runState, Player owner, string pickedEntry)
+	{
+		if (SavedTelemetryChoicesJson == null || !IsStageSelectionInFlight(runState))
+		{
+			return false;
+		}
+
+		int playerSlot = 0;
+		for (int i = 0; i < runState.Players.Count; i++)
+		{
+			if (ReferenceEquals(runState.Players[i], owner))
+			{
+				playerSlot = i;
+				break;
+			}
+		}
+
+		try
+		{
+			object? modifier = GetMayhemModifier(runState);
+			if (modifier == null || SavedTelemetryChoicesJson.GetValue(modifier) is not string json)
+			{
+				return false;
+			}
+
+			if (!DeathCertificateChoiceRules.TryRewriteSelectedChoice(
+				json,
+				runState.CurrentActIndex,
+				playerSlot,
+				DeathCertificateChoiceRules.RuneEntry,
+				pickedEntry,
+				out string updated))
+			{
+				return false;
+			}
+
+			SavedTelemetryChoicesJson.SetValue(modifier, updated);
+			PackLog.Info("DeathCertificate", $"rune choice record updated: act={runState.CurrentActIndex} slot={playerSlot} 010->{pickedEntry}");
+			return true;
+		}
+		catch (Exception ex)
+		{
+			PackLog.Warn("DeathCertificate", $"rune choice record update failed: {ex.GetType().Name}: {ex.Message}");
+			return false;
+		}
+	}
+
 	private static FieldInfo? FindField(Type? type, string name)
 	{
 		return type == null ? null : PackReflection.Field(type, name);

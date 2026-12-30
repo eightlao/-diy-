@@ -1,7 +1,7 @@
 namespace HextechRunesrzdiy220;
 
 /// <summary>「机械降神」：抽到时消耗，并将奇迹加入手牌。移植自《杀戮尖塔》观者的 Deus Ex Machina。</summary>
-public sealed class DeusExMachinaCard : HextechOwnerPoolTokenCard
+public sealed class DeusExMachinaCard : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_deusExMachina_art.png";
 

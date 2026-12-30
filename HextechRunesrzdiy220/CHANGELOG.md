@@ -1,5 +1,45 @@
 # 更新日志
 
+## 0.1.47
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【文案同步（以工作簿 E 列为准）】
+- **飞翔之火（073）**：游戏内描述改为「位于火堆节点时，你下一步行动可以无视当前的路线」（原样、无句号，不添加“离开休息处/下一层任意节点”等额外说明）；H 列、图标描述块与 11 语 description 同步。
+- **登神长阶（092）**：删除 E 列括号内的内部说明“同more upgrade”（不显示），游戏内描述改为「卡牌可以无限强化，每一场普通/精英/首领战胜利后，随机升级一/二/三张牌。」；纯文本、不加上色标记，保留“一/二/三”写法；11 语 description 同步。
+
+【火堆飞行（072 联谊之火 / 073 飞翔之火 / 074 回溯之火）实机修复】
+- **根因**：实机同时持有三火时，073 的整行放行经 `Hook.ShouldAllowFreeTravel` 始终生效；而 072/074 依赖的 `MapTravel.GetTravelablePointsFrom` 后缀在实际运行中被 JIT 内联进已打补丁的 `NMapScreen.RecalculateTravelability` 包装器，实机主路径根本不执行，因此只有 073 有额外候选。离线测试直接调用 `MapTravel.GetTravelablePointsFrom`，掩盖了该问题。
+- **修复**：新增 `FireFlightTravel.CollectTravelableForRest`，在 `map.last-row-travel` 的 `NMapScreen.RecalculateTravelability` 后缀里直接合并原版候选与本地持有者的 072 同排、074 上一排未访问节点并去重，逐个设 `State=Travelable`；最后一行首领前原版提前返回时也照常补候选。`map.fire-flight.extra-travel` 仍保留给直接调用 `MapTravel.GetTravelablePointsFrom` 的代码/测试兼容，但不再作为 UI 的唯一依赖。
+- **保留交互**：休息处未完成时 `IsTravelEnabled=false`，候选与原版前方节点一样只读；休息结束/允许旅行后由 `map.fire-flight.enable-recalculate` 重算，候选随 `State` 变化立即刷新为可点；073 继续使用 `ShouldAllowFreeTravel` 与多人羽翼之靴补丁，`map.revisit` 与历史行槽/光标补丁不变。
+- **实机验证**：在用户当前存档（休息处、同时持有 072/073/074）中，修复前候选仅 `(0,6)(2,6)(3,6)(5,6)`；修复后日志 `fire-flight: added 7 extra candidate(s) from row 5`，11 个候选全部显示且预览点击只读；休息结束后实点 072 同排 `(4,5)` 与 074 上一排 `(5,4)` 均成功进入对应房间。
+
+【死亡证明（010）持久化与选择记录兼容】
+- **现象**：死亡证明先记录本幕选择（`RecordRuneChoice(selected=010)`）再在 `AfterObtained` 里移除自己并发放另一个海克斯 B；实际持有 B 而固定记录仍是 010。读档恢复/选择日志回退会把本幕当作未决（二、三幕仅靠选择记录恢复），可能重开选择或重发 010；此外在已完成的先古事件（如 Neow）经 GM/其它效果获得 010 后选完 B，原版 Save&Quit 不写档，重启会回滚到发 010 之前。
+- **修复**：
+  - 先完成选择再 `Remove + Obtain`；取消/无选择时保留 010，不再出现“010 没了、B 也没拿到”。
+  - 在本幕海克斯选择进行中选到 010 时，发完 B 后把本幕当前玩家最后一条 `selected=010` 的固定选择记录改写为 `selected=B`，并把 B 补进 `options`（`DeathCertificateChoiceRules` + `HextechInternals.TryRewriteDeathCertificateChoice`）。读档恢复 `ActRecovery` 与 `RuneSelectionJournal` 回退均认实际持有的 B，不再重开选择/重发 010；单机与联机选择流程均适用。
+  - 仅当当前房间是已完成的先古事件（`EventRoom.IsPreFinished`）时，在发完 B 后调用 `PackSave.SaveRunAsync` 补一次安全存档，使 Neow/GM 场景重启后 B 仍保留、010 不在、历史不重复；不在普通事件/战斗/宝箱/商店/休息处内强行存档，保持原版回滚语义，避免重开或污染地图历史。
+  - 在幕选择流程内不提前存档，由上游在 `SetStageResolved` 后统一持久化。
+- **弑神者（093）核对**：`AfterCombatVictory` 发奖发生在战斗结束自动存档之前，奖励自然落盘；待发计数 `SavedPendingKillRewards` 持久化，读档不重复发奖；无需改代码。
+- **离线回归**：Neow 场景发放 B 后自动存档 1 次，重载保留 B、无 010、历史仍 1 条；幕选择进行中存档后，记录由 010 改为 B、`journalFallback` 恢复 B（非 010）、`IsStageResolved` 恢复为真；093 嵌套 010 场景与重载无重复。
+
+【卡牌外观：无色框架 + 一代卡图外框】
+- **新增卡统一无色框架**：26 张新增卡改用新基类 `RzdiyOwnerPoolTokenCard`（`VisualCardPool=TokenCardPool`，`card_frame_colorless` 无色框架/能量图标）；`085 发掘` 由 `Rare + IroncladCardPool` 改为 `Token + TokenCardPool`，不再显示铁甲红框/金色 Rare 横幅；卡池归属（`Pool`）、发掘选牌、升级、费用、关键词保持不变。九张兽药卡同样无色框架。
+- **杂项新增「是否启用一代卡图」**：位于「是否启用火堆诅咒」之后，小字为「为一代的海克斯卡牌添加对应一代稀有度边框」；开关持久化在 `user://HextechRunesrzdiy220/rzdiy220_config.json` 的 `gen1_card_art_enabled`（默认关，旧配置缺字段按关；与火堆诅咒共用保存/取消/重置）。
+- **一代外框**：开启后给 19 张明确的一代（《杀戮尖塔》1）卡牌叠加对应一代稀有度的外框（我方 17 张：Exhume/Pressure Points/Ghostly Armor/Recursion/Fission/Immolate/Phantasmal Killer/Seek/Insight/Consume/Heatsinks/Fasting/Lesson Learned/Deus Ex Machina/Miracle/Necronomicurse/Reaper；本体 2 张：Catalyst、Reprogram）。普通灰 `#C8C8C8`、罕见青 `#64DAE3`、稀有金 `#F6BA43`；实现为 `PortraitBorder` 图框副本 + 5px 整卡外缘描边，插在附魔/异常覆盖层与标题横幅之下，`NCard.UpdatePortrait` 后缀刷新、`OnReturnedFromPool` 后缀隐藏；关闭/非一代/Ancient/材质失败时保持原卡框。九张兽药卡与本体其余 13 张原创卡不套一代框。
+
+【火堆诅咒开关小字与文本一致性】
+- 在「是否启用火堆诅咒」下方补逐字小字：「使诅咒项链的房间类型不可见不可使用右下角便捷框观察，并添加只显示火堆内容的效果」；小字沿用本体 `CreateBooleanOption` 的 description 参数格式。
+- 开启火堆诅咒后，117/169 的火堆版描述与代码对齐为：地图上只保留火堆的房间类型可见，其余房间类型显示为未知；无法使用图例高亮其他房间类型；117 获得时 / 169 选择（激活）时清除本机地图字迹。11 语同步重写。
+- 补齐敌方诅咒项链 169 的 9 个非英语 title/description/flavor/enemyDescription/火堆版译文，标题与 117 各语一致；配置界面、图鉴、选择界面与敌方预览均走 `LocString.GetRawText`，已核对会命中火堆版覆盖。
+
+【验证与兼容】
+- 构建 0 警告 0 错误；离线测试通过（新增 `CheckRound235Rules` 与 `CheckRound234FireFlightRules` 的 UI 路径/IL 回归断言）；`validate_content.py` 通过；PCK verify 通过。
+- 补丁：209 → 211（新增 `ui.gen1-card-art.overlay`、`ui.gen1-card-art.pool` 两个可选后缀；其余补丁目标/种类/顺序不变；models 与 vanilla 方法指纹不变）。
+- 实机仅验证火类修复：072 同排、074 上一排点击进房与休息处预览只读；卡图外观、配置菜单布局/开关保存、010 选择界面均未实机点击验证（已离线测试/结构模拟）。
+
+
 ## 0.1.46
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。

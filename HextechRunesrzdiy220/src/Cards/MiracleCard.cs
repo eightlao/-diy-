@@ -1,7 +1,7 @@
 namespace HextechRunesrzdiy220;
 
 /// <summary>「奇迹」：获得能量。由 <see cref="DeusExMachinaCard"/> 生成，移植自《杀戮尖塔》观者的 Miracle。</summary>
-public sealed class MiracleCard : HextechOwnerPoolTokenCard
+public sealed class MiracleCard : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_miracle_art.png";
 

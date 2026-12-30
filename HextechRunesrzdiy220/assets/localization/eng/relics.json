@@ -288,7 +288,7 @@
   "RZDIY_HEX072_RUNE.description": "While at a Rest Site, you can travel to other locations on the same floor.",
   "RZDIY_HEX072_RUNE.flavor": "Tired of sitting by the fire? Pick another way to go.",
   "RZDIY_HEX073_RUNE.title": "Soaring Fire",
-  "RZDIY_HEX073_RUNE.description": "When leaving a Rest Site, you can ignore paths and travel to any location on the next floor.",
+  "RZDIY_HEX073_RUNE.description": "While at a Rest Site, your next move can ignore the current route.",
   "RZDIY_HEX073_RUNE.flavor": "Once the fire takes off, no line on the map can hold you.",
   "RZDIY_HEX074_RUNE.title": "Backtracking Fire",
   "RZDIY_HEX074_RUNE.description": "While at a Rest Site, you can travel back to unvisited locations on the previous floor.",
@@ -345,7 +345,7 @@
   "RZDIY_HEX091_RUNE.description": "During your turn, draw [blue]1[/blue] card for each Energy you gain.",
   "RZDIY_HEX091_RUNE.flavor": "One gulp, and ideas rise like bubbles.",
   "RZDIY_HEX092_RUNE.title": "Stairway to Ascension",
-  "RZDIY_HEX092_RUNE.description": "Your cards can be [gold]Upgraded[/gold] any number of times. [gold]Armaments[/gold] and cards whose upgrade only adds [gold]Retain[/gold] or [gold]Innate[/gold], or only removes [gold]Exhaust[/gold] or [gold]Ethereal[/gold], can only be upgraded [blue]1[/blue] time. Once a card's cost reaches [blue]0[/blue], further upgrades keep lowering it; playing a negative-cost card grants [gold]Energy[/gold] equal to its absolute value. After winning a normal, Elite, or Boss combat, [gold]Upgrade[/gold] [blue]1[/blue], [blue]2[/blue], or [blue]3[/blue] random cards in your [gold]Deck[/gold].",
+  "RZDIY_HEX092_RUNE.description": "Cards can be Upgraded infinitely. After winning a normal, Elite, or Boss combat, randomly Upgrade 1, 2, or 3 cards.",
   "RZDIY_HEX092_RUNE.flavor": "Climb step by step. Even the altar is only one more stair.",
   "RZDIY_HEX093_RUNE.title": "Godslayer",
   "RZDIY_HEX093_RUNE.description": "When you kill a non-[gold]Minion[/gold] enemy without dealing excess damage, obtain [blue]1[/blue] random Hextech rune at the end of combat.",
@@ -652,7 +652,7 @@
   "RZDIY_HEX188_RUNE.title": "Five War Gods",
   "RZDIY_HEX188_RUNE.description": "At the start of combat, gain one random effect from [gold]Brutality[/gold], [gold]Aggression[/gold], [gold]Study[/gold], [gold]Tools of the Trade[/gold], [gold]Machine Learning[/gold], [gold]Call of the Void[/gold], and [gold]Ennui[/gold]; repeat [blue]5[/blue] more times. Repeated effects stack.",
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
-  "RZDIY_HEX117_RUNE.description_fire_curse": "Gain [blue]1[/blue] additional Energy at the start of each turn. You cannot see room types other than Rest Sites.",
-  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "You cannot see room types other than Rest Sites.",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "You cannot see room types other than Rest Sites."
+  "RZDIY_HEX117_RUNE.description_fire_curse": "Gain [blue]1[/blue] additional Energy at the start of each turn. Only Rest Site room types remain visible on the map; all other room types appear as Unknown. You cannot use the legend to highlight other room types, and your local map drawings are cleared when obtained.",
+  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "Only Rest Site room types remain visible on the map; all other room types appear as Unknown. You cannot use the legend to highlight other room types, and your local map drawings are cleared when selected.",
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "Only Rest Site room types remain visible on the map; all other room types appear as Unknown. You cannot use the legend to highlight other room types, and your local map drawings are cleared when selected."
 }

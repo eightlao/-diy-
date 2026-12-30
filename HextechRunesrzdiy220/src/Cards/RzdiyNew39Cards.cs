@@ -4,7 +4,7 @@ using MegaCrit.Sts2.Core.Localization;
 namespace HextechRunesrzdiy220;
 
 /// <summary>「点穴」：给予一名敌人 8（升级 11）层印记，然后所有带印记的敌人失去等于其印记层数的生命（塔一 Pressure Points）。</summary>
-public sealed class RzdiyAcupointCard : HextechOwnerPoolTokenCard
+public sealed class RzdiyAcupointCard : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_pressurePoints_art.png";
 
@@ -47,7 +47,7 @@ public sealed class RzdiyAcupointCard : HextechOwnerPoolTokenCard
 }
 
 /// <summary>「幽灵铠甲」：获得格挡，虚无。</summary>
-public sealed class RzdiyGhostlyArmorCard : HextechOwnerPoolTokenCard
+public sealed class RzdiyGhostlyArmorCard : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_ghostlyArmor_art.png";
 
@@ -72,7 +72,7 @@ public sealed class RzdiyGhostlyArmorCard : HextechOwnerPoolTokenCard
 }
 
 /// <summary>「递归」（塔一 Recursion）：激发你的下一个充能球，并重新生成刚刚被激发的充能球（保留激发前的数值：暗球累计伤害、玻璃球层数等）。</summary>
-public sealed class RzdiyRecursionCard : HextechOwnerPoolTokenCard
+public sealed class RzdiyRecursionCard : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_recursion_art.png";
 
@@ -108,7 +108,7 @@ public sealed class RzdiyRecursionCard : HextechOwnerPoolTokenCard
 }
 
 /// <summary>「裂变」：激发并存掉你所有充能球，每颗珠抽一张牌并获得一点能量。</summary>
-public sealed class RzdiyFissionCard : HextechOwnerPoolTokenCard
+public sealed class RzdiyFissionCard : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_fission_art.png";
 
@@ -146,7 +146,7 @@ public sealed class RzdiyFissionCard : HextechOwnerPoolTokenCard
 }
 
 /// <summary>「燔祭」：对所有敌人造成伤害，并将一张灼伤放入弃牌堆。</summary>
-public sealed class RzdiyImmolateCard : HextechOwnerPoolTokenCard
+public sealed class RzdiyImmolateCard : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_immolate_art.png";
 
@@ -182,7 +182,7 @@ public sealed class RzdiyImmolateCard : HextechOwnerPoolTokenCard
 }
 
 /// <summary>「幻影杀手」：下个回合，你的攻击伤害翻倍（塔一 Phantasmal Killer）。</summary>
-public sealed class RzdiyPhantomKillerCard : HextechOwnerPoolTokenCard
+public sealed class RzdiyPhantomKillerCard : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_phantasmalKiller_art.png";
 
@@ -203,7 +203,7 @@ public sealed class RzdiyPhantomKillerCard : HextechOwnerPoolTokenCard
 }
 
 /// <summary>「搜寻」（塔一 Seek）：0 费，从抽牌堆选择 1（升级 2）张牌放入手牌。消耗。</summary>
-public sealed class RzdiySeekCard : HextechOwnerPoolTokenCard
+public sealed class RzdiySeekCard : RzdiyOwnerPoolTokenCard
 {
 	private static readonly LocString SelectSeekPrompt = new("card_selection", "RZDIY_HEX184_PICK_SEEK");
 
@@ -250,7 +250,7 @@ public sealed class RzdiySeekCard : HextechOwnerPoolTokenCard
 }
 
 /// <summary>「洞察」（StS1 Insight）：保留、消耗，抽 2 张牌。</summary>
-public sealed class RzdiyInsightCard : HextechOwnerPoolTokenCard
+public sealed class RzdiyInsightCard : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_insight_art.png";
 

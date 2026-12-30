@@ -288,7 +288,7 @@
   "RZDIY_HEX072_RUNE.description": "位于休息处时，你可以移动到同一层的其他节点。",
   "RZDIY_HEX072_RUNE.flavor": "在篝火旁坐腻了，就换个方向再出发。",
   "RZDIY_HEX073_RUNE.title": "飞翔之火",
-  "RZDIY_HEX073_RUNE.description": "离开休息处时，你可以无视路线，前往下一层的任意节点。",
+  "RZDIY_HEX073_RUNE.description": "位于火堆节点时，你下一步行动可以无视当前的路线",
   "RZDIY_HEX073_RUNE.flavor": "火一起来，地图上的线就拦不住你了。",
   "RZDIY_HEX074_RUNE.title": "回溯之火",
   "RZDIY_HEX074_RUNE.description": "位于休息处时，你可以移动到上一层中尚未经过的节点。",
@@ -345,7 +345,7 @@
   "RZDIY_HEX091_RUNE.description": "在你的回合内，每获得[blue]1[/blue]点能量，抽[blue]1[/blue]张牌。",
   "RZDIY_HEX091_RUNE.flavor": "一口下去，思路像气泡一样往上冒。",
   "RZDIY_HEX092_RUNE.title": "登神长阶",
-  "RZDIY_HEX092_RUNE.description": "你的牌可以无限次[gold]升级[/gold]。[gold]武装[/gold]以及升级后只获得[gold]保留[/gold]/[gold]固有[/gold]或只移除[gold]消耗[/gold]/[gold]虚无[/gold]的牌，只会升级[blue]1[/blue]次。耗能降到[blue]0[/blue]后再升级会继续降低，打出负费牌时获得等同其绝对值的[gold]能量[/gold]。赢得普通、精英和Boss战斗时，分别随机[gold]升级[/gold]你[gold]牌组[/gold]中的[blue]1[/blue]、[blue]2[/blue]和[blue]3[/blue]张牌。",
+  "RZDIY_HEX092_RUNE.description": "卡牌可以无限强化，每一场普通/精英/首领战胜利后，随机升级一/二/三张牌。",
   "RZDIY_HEX092_RUNE.flavor": "拾级而上，连神坛也只是一级台阶。",
   "RZDIY_HEX093_RUNE.title": "弑神者",
   "RZDIY_HEX093_RUNE.description": "当你击杀非[gold]爪牙[/gold]敌人且没有造成溢出伤害时，战斗结束后随机获得[blue]1[/blue]个海克斯。",
@@ -652,7 +652,7 @@
   "RZDIY_HEX188_RUNE.title": "五重战神",
   "RZDIY_HEX188_RUNE.description": "战斗开始时，从[gold]残暴[/gold]、[gold]好勇斗狠[/gold]、[gold]研习[/gold]、[gold]必备工具[/gold]、[gold]机器学习[/gold]、[gold]虚空之唤[/gold]、[gold]倦怠[/gold]中随机获得一种效果；再重复[blue]5[/blue]次。重复获得相同效果时会叠加。",
   "RZDIY_HEX188_RUNE.flavor": "五个战神排队上场，嗓门一个比一个大。",
-  "RZDIY_HEX117_RUNE.description_fire_curse": "在每回合开始时，额外获得[blue]1[/blue]点能量。你无法看清火堆以外的房间类型。",
-  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "你无法看清火堆以外的房间类型。",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "你无法看清火堆以外的房间类型。"
+  "RZDIY_HEX117_RUNE.description_fire_curse": "在每回合开始时，额外获得[blue]1[/blue]点能量。地图上只保留火堆的房间类型可见，其余房间类型显示为未知；无法使用图例高亮其他房间类型，获得时清除本机地图字迹。",
+  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "地图上只保留火堆的房间类型可见，其余房间类型显示为未知；无法使用图例高亮其他房间类型，选择时清除本机地图字迹。",
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "地图上只保留火堆的房间类型可见，其余房间类型显示为未知；无法使用图例高亮其他房间类型，选择时清除本机地图字迹。"
 }

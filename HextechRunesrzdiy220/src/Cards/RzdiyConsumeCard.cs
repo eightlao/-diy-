@@ -1,7 +1,7 @@
 namespace HextechRunesrzdiy220;
 
 /// <summary>「耗尽」：获得集中，失去 1 个充能球栏位。移植自《杀戮尖塔》故障机器人的 Consume，耗能比原版少 1。</summary>
-public sealed class RzdiyConsumeCard : HextechOwnerPoolTokenCard
+public sealed class RzdiyConsumeCard : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_consume_art.png";
 

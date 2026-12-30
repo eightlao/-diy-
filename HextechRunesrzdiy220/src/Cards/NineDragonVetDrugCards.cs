@@ -2,7 +2,7 @@ namespace HextechRunesrzdiy220;
 
 /// <summary>「真·九龙之力」随机发放的九张牌：付出生命、最大生命值或属性，换取力量或生命。</summary>
 /// <remarks>升级时正面数值 +2；正面效果是「翻倍」的两张牌改为负面代价 -1。</remarks>
-public abstract class NineDragonVetDrugCardBase : HextechOwnerPoolTokenCard
+public abstract class NineDragonVetDrugCardBase : RzdiyOwnerPoolTokenCard
 {
 	protected NineDragonVetDrugCardBase()
 		: base(0, CardType.Skill, CardRarity.Token, TargetType.Self, shouldShowInCardLibrary: true)

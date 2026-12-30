@@ -1,7 +1,7 @@
 namespace HextechRunesrzdiy220;
 
 /// <summary>「死灵诅咒」：不能被打出，被消耗时回到手牌。移植自《杀戮尖塔》的 Necronomicurse，用永恒表示它无法移除。</summary>
-public sealed class RzdiyNecronomicurseCard : HextechOwnerPoolTokenCard
+public sealed class RzdiyNecronomicurseCard : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_necronomicurse_art.png";
 

@@ -65,6 +65,7 @@ internal static class Program
 		problems.AddRange(CheckRound232Rules());
 		problems.AddRange(CheckRound233EffectsRules());
 		problems.AddRange(CheckRound234FireFlightRules());
+		problems.AddRange(CheckRound235Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -1057,6 +1058,23 @@ internal static class Program
 			{
 				yield return $"round234: fire-flight candidates [{label}] expected {expected}, got {actual}";
 			}
+			// UI 主路径：RecalculateTravelability 后缀直接调用 CollectTravelableForRest，不能再只依赖 MapTravel 后缀。
+			string uiActual = string.Join(',', FireFlightTravel.CollectTravelableForRest(run, rest).Select(static point => $"({point.coord.col}, {point.coord.row})"));
+			if (uiActual != expected)
+			{
+				yield return $"round234: UI fire-flight candidates [{label}] expected {expected}, got {uiActual}";
+			}
+		}
+		// 实机问题回归：MapTravel.GetTravelablePointsFrom 会被 JIT 内联进已补丁的 RecalculateTravelability 包装器，
+		// 因此 UI 后缀必须自己调用 CollectTravelableForRest（而不是依赖挂在 MapTravel 上的后缀）。
+		MethodInfo? recalcPostfix = typeof(LastRowTravelPatch).GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
+		byte[]? recalcIl = recalcPostfix?.GetMethodBody()?.GetILAsByteArray();
+		int helperToken = typeof(FireFlightTravel).GetMethod("CollectTravelableForRest", BindingFlags.Static | BindingFlags.NonPublic)!.MetadataToken;
+		bool callsCollectHelper = recalcIl != null && Enumerable.Range(0, Math.Max(0, recalcIl.Length - 4)).Any(index =>
+			(recalcIl[index] is 0x28 or 0x6F) && BitConverter.ToInt32(recalcIl, index + 1) == helperToken);
+		if (!callsCollectHelper)
+		{
+			yield return "round235: RecalculateTravelability postfix must call FireFlightTravel.CollectTravelableForRest (MapTravel postfix can be inlined away)";
 		}
 		LocalContext.NetId = null;
 
@@ -1160,6 +1178,54 @@ internal static class Program
 		if (FireFlightHistory.NormalizeLegacyAppendOnly(legacy.Take(6).ToList(), legacyVisited.Take(6).ToArray()) != null)
 		{
 			yield return "round234: normal row-indexed history should not be rewritten";
+		}
+	}
+
+	/// <summary>round235：死亡证明 010 的 ChoiceHistory 重写与固定选择记录兼容回归。</summary>
+	private static IEnumerable<string> CheckRound235Rules()
+	{
+		const string history = "[{\"actIndex\":0,\"playerSlot\":0,\"choiceOrdinal\":0,\"rarity\":\"Gold\",\"options\":[\"RZDIY_HEX058_RUNE\",\"LOOP_RUNE\",\"COLOR_DISCOVERY_RUNE\"],\"selected\":\"RZDIY_HEX058_RUNE\",\"rerollCount\":3},{\"actIndex\":1,\"playerSlot\":0,\"choiceOrdinal\":0,\"rarity\":\"Prismatic\",\"options\":[\"RZDIY_HEX010_RUNE\",\"LOOP_RUNE\",\"COLOR_DISCOVERY_RUNE\"],\"selected\":\"RZDIY_HEX010_RUNE\",\"rerollCount\":1}]";
+		if (!DeathCertificateChoiceRules.TryRewriteSelectedChoice(history, 1, 0, "RZDIY_HEX010_RUNE", "RZDIY_HEX074_RUNE", out string updated))
+		{
+			yield return "round235: death certificate choice history rewrite should find act1 selected=010";
+		}
+		else
+		{
+			using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(updated);
+			System.Text.Json.JsonElement[] records = [.. doc.RootElement.EnumerateArray()];
+			System.Text.Json.JsonElement first = records[0];
+			System.Text.Json.JsonElement second = records[1];
+			if (first.GetProperty("selected").GetString() != "RZDIY_HEX058_RUNE")
+			{
+				yield return "round235: other choice records must stay untouched";
+			}
+			if (second.GetProperty("selected").GetString() != "RZDIY_HEX074_RUNE")
+			{
+				yield return "round235: rewritten choice record selected should be the actual granted hex";
+			}
+			string[] options = [.. second.GetProperty("options").EnumerateArray().Select(static item => item.GetString() ?? string.Empty)];
+			if (!options.Contains("RZDIY_HEX074_RUNE") || !options.Contains("RZDIY_HEX010_RUNE") || second.GetProperty("rerollCount").GetInt32() != 1 || second.GetProperty("rarity").GetString() != "Prismatic")
+			{
+				yield return "round235: rewritten choice record should keep original fields and add the granted hex to options";
+			}
+		}
+
+		if (DeathCertificateChoiceRules.TryRewriteSelectedChoice(history, 2, 0, "RZDIY_HEX010_RUNE", "RZDIY_HEX074_RUNE", out _))
+		{
+			yield return "round235: choice history rewrite must ignore missing acts";
+		}
+		if (DeathCertificateChoiceRules.TryRewriteSelectedChoice(history, 1, 1, "RZDIY_HEX010_RUNE", "RZDIY_HEX074_RUNE", out _))
+		{
+			yield return "round235: choice history rewrite must ignore other player slots";
+		}
+		if (DeathCertificateChoiceRules.TryRewriteSelectedChoice("not-json", 1, 0, "RZDIY_HEX010_RUNE", "RZDIY_HEX074_RUNE", out _)
+			|| DeathCertificateChoiceRules.TryRewriteSelectedChoice(null, 1, 0, "RZDIY_HEX010_RUNE", "RZDIY_HEX074_RUNE", out _))
+		{
+			yield return "round235: malformed or empty choice history must be ignored";
+		}
+		if (!HextechInternals.DeathCertificateChoiceBindingAvailable)
+		{
+			yield return "round235: upstream ChoiceHistory/selection journal bindings for death certificate are unavailable";
 		}
 	}
 

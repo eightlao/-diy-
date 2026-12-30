@@ -4,42 +4,51 @@ using Godot;
 namespace HextechRunesrzdiy220;
 
 /// <summary>
-/// 在 HextechRunes 本体配置菜单的「杂项」页追加「是否启用火堆诅咒」开关，沿用本菜单的保存、取消与重置语义。
+/// 在 HextechRunes 本体配置菜单的「杂项」页追加「是否启用火堆诅咒」「是否启用一代卡图」两个开关（各带小字说明），沿用本菜单的保存、取消与重置语义。
 /// </summary>
 /// <remarks>
 /// <para>本体配置菜单是 HextechRunes 的 internal/private 代码，这里不改本体源码，只用 Harmony + 反射接入：</para>
 /// <list type="bullet">
-/// <item>后缀 <c>CreateMiscUiSection</c>：调用本体私有的 <c>CreateBooleanOption</c>，把开关追加到杂项卡片现有开关组末尾；
-/// 外观、整行点击、手柄焦点圈与 <c>BooleanBindings</c> 登记都沿用本体实现；标题固定为「是否启用火堆诅咒」，说明传空串。</item>
-/// <item>前缀 <c>ResetPage</c>：当前页为「杂项」时先把本开关的待保存值改回默认关闭；原方法随后调用
+/// <item>后缀 <c>CreateMiscUiSection</c>：调用本体私有的 <c>CreateBooleanOption</c>，把两个开关（标题 + 小字说明）追加到杂项卡片现有开关组末尾；
+/// 外观、整行点击、手柄焦点圈与 <c>BooleanBindings</c> 登记都沿用本体实现；文案逐字见 <see cref="ToggleTitle"/> 等常量。</item>
+/// <item>前缀 <c>ResetPage</c>：当前页为「杂项」时先把两个开关的待保存值改回默认关闭；原方法随后调用
 /// <c>UpdateBooleanToggles(context.BooleanBindings)</c>，会按绑定把按下态与旋钮位置一并刷新。</item>
-/// <item>后缀 <c>SaveAndClose</c>：与本体保存同一时刻把待保存值交给 <see cref="FireCurseSettings.Save"/> 落盘。</item>
+/// <item>后缀 <c>SaveAndClose</c>：与本体保存同一时刻把两个待保存值交给 <see cref="FireCurseSettings.Save(bool, bool)"/> 落盘。</item>
 /// </list>
-/// <para>待保存值只放在以菜单会话（私有 ConfigMenuContext）为键的弱表里：每次打开菜单都是新会话，从
-/// <see cref="FireCurseSettings.Enabled"/> 初始化；「取消」与 Esc 走本体 <c>CloseWithoutSaving</c>，不调用
-/// <c>SaveAndClose</c>，会话随覆盖层销毁后值被丢弃，既不写盘也不改已保存值。本开关不进入运行配置快照与分享码，
-/// 也不改任何禁用集合。</para>
+/// <para>待保存值只放在以菜单会话（私有 ConfigMenuContext）为键的弱表里：每次打开菜单都是新会话，分别从
+/// <see cref="FireCurseSettings.Enabled"/> 与 <see cref="FireCurseSettings.Gen1CardArtEnabled"/> 初始化；
+/// 「取消」与 Esc 走本体 <c>CloseWithoutSaving</c>，不调用 <c>SaveAndClose</c>，会话随覆盖层销毁后值被丢弃，
+/// 既不写盘也不改已保存值。两个开关都不进入运行配置快照与分享码，也不改任何禁用集合。</para>
 /// <para>缺少目标方法或控件构造器时（本体改版等），补丁按 Optional 跳过且不添加开关，菜单其余内容照常工作；
 /// 缺失的成员会由 <see cref="PackReflection"/> 登记进启动摘要。</para>
-/// <para>按扩展包校验约定，三个注入点各用一个唯一的 [PackPatch] 编号：主注入点为 ui.fire-curse.config-toggle，
-/// 重置与落盘分别为 ui.fire-curse.config-toggle.reset / ui.fire-curse.config-toggle.save。</para>
+/// <para>按扩展包校验约定，三个注入点沿用各自唯一的 [PackPatch] 编号（快照不变）：主注入点为
+/// ui.fire-curse.config-toggle，重置与落盘分别为 ui.fire-curse.config-toggle.reset / ui.fire-curse.config-toggle.save。
+/// 一代卡图开关复用这三个注入点，不新增补丁编号。</para>
 /// </remarks>
 internal static class FireCurseConfigToggle
 {
-	/// <summary>开关在杂项页显示的标题（必须与需求文案逐字一致，不加引号或前后缀）。</summary>
+	/// <summary>火堆诅咒开关在杂项页显示的标题（必须与需求文案逐字一致，不加引号或前后缀）。</summary>
 	internal const string ToggleTitle = "是否启用火堆诅咒";
+	/// <summary>火堆诅咒开关下的小字说明（必须与需求文案逐字一致）。</summary>
+	internal const string ToggleDescription = "使诅咒项链的房间类型不可见不可使用右下角便捷框观察，并添加只显示火堆内容的效果";
+	/// <summary>一代卡图开关在杂项页显示的标题（必须与需求文案逐字一致）。</summary>
+	internal const string Gen1CardArtToggleTitle = "是否启用一代卡图";
+	/// <summary>一代卡图开关下的小字说明（必须与需求文案逐字一致）。</summary>
+	internal const string Gen1CardArtToggleDescription = "为一代的海克斯卡牌添加对应一代稀有度边框";
 
 	private const string LogTag = "FireCurse";
 	private const string HooksTypeName = "HextechRunes.HextechRuneConfigMenuHooks";
 	private const string DetailsPageName = "Details";
 
-	/// <summary>一次配置菜单会话里的待保存值；只有点「保存并关闭」才写盘。</summary>
+	/// <summary>一次配置菜单会话里两个开关的待保存值；只有点「保存并关闭」才写盘。</summary>
 	private sealed class ToggleState
 	{
-		internal bool Value;
+		internal bool FireCurseValue;
+		internal bool Gen1CardArtValue;
 
-		/// <summary>本开关的 Pill 按钮；仅在选中页属性取不到时用于可见性兜底判断。</summary>
-		internal BaseButton? Toggle;
+		/// <summary>两个开关的 Pill 按钮；仅在选中页属性取不到时用于可见性兜底判断。</summary>
+		internal BaseButton? FireCurseToggle;
+		internal BaseButton? Gen1CardArtToggle;
 	}
 
 	// 以 ConfigMenuContext 的引用为键（ConditionalWeakTable 不调用 record 的 Equals），每次打开菜单互不干扰。
@@ -127,7 +136,7 @@ internal static class FireCurseConfigToggle
 		}
 	}
 
-	/// <summary>杂项卡片建好后追加开关；<paramref name="context"/> 是本次菜单会话（本体私有 ConfigMenuContext）。</summary>
+	/// <summary>杂项卡片建好后追加两个开关；<paramref name="context"/> 是本次菜单会话（本体私有 ConfigMenuContext）。</summary>
 	private static void OnSectionCreated(object? context, Control? card)
 	{
 		try
@@ -146,28 +155,74 @@ internal static class FireCurseConfigToggle
 			VBoxContainer? section = FindFirst<VBoxContainer>(card);
 			if (section == null)
 			{
-				PackLog.Warn(LogTag, "misc section layout not recognized; fire curse toggle was not added.");
+				PackLog.Warn(LogTag, "misc section layout not recognized; config toggles were not added.");
 				return;
 			}
 
-			ToggleState state = new() { Value = FireCurseSettings.Enabled };
-			Func<bool> getValue = () => state.Value;
-			Action<bool> setValue = value => state.Value = value;
-			object? created = binding.CreateBooleanOption.Invoke(null, [context, ToggleTitle, string.Empty, getValue, setValue]);
-			if (created is not Control row)
+			// 两个开关各自从已保存值初始化；建行、挂树与 BooleanBindings 登记都交给本体 CreateBooleanOption。
+			ToggleState state = new()
 			{
-				PackLog.Warn(LogTag, "CreateBooleanOption returned no row; fire curse toggle was not added.");
+				FireCurseValue = FireCurseSettings.Enabled,
+				Gen1CardArtValue = FireCurseSettings.Gen1CardArtEnabled
+			};
+			state.FireCurseToggle = TryAddBooleanOption(
+				binding,
+				context,
+				section,
+				ToggleTitle,
+				ToggleDescription,
+				() => state.FireCurseValue,
+				value => state.FireCurseValue = value);
+			state.Gen1CardArtToggle = TryAddBooleanOption(
+				binding,
+				context,
+				section,
+				Gen1CardArtToggleTitle,
+				Gen1CardArtToggleDescription,
+				() => state.Gen1CardArtValue,
+				value => state.Gen1CardArtValue = value);
+			if (state.FireCurseToggle == null && state.Gen1CardArtToggle == null)
+			{
 				return;
 			}
 
-			state.Toggle = FindFirst<BaseButton>(row);
+			// 任一开关建好就登记会话：保存/重置会同时覆盖两个开关（缺失的那个保持初始值，不会误写）。
 			States.Add(context, state);
-			section.AddChild(row);
 		}
 		catch (Exception ex)
 		{
 			Exception cause = ex is TargetInvocationException { InnerException: { } inner } ? inner : ex;
-			PackLog.Warn(LogTag, $"fire curse toggle injection failed: {cause.GetType().Name}: {cause.Message}");
+			PackLog.Warn(LogTag, $"config toggle injection failed: {cause.GetType().Name}: {cause.Message}");
+		}
+	}
+
+	/// <summary>按本体样式追加一行开关（标题 + 小字说明）；失败时记日志并返回 null，不阻断另一个开关。</summary>
+	private static BaseButton? TryAddBooleanOption(
+		MenuBinding binding,
+		object context,
+		VBoxContainer section,
+		string title,
+		string description,
+		Func<bool> getValue,
+		Action<bool> setValue)
+	{
+		try
+		{
+			object? created = binding.CreateBooleanOption.Invoke(null, [context, title, description, getValue, setValue]);
+			if (created is not Control row)
+			{
+				PackLog.Warn(LogTag, $"CreateBooleanOption returned no row; toggle was not added: {title}");
+				return null;
+			}
+
+			section.AddChild(row);
+			return FindFirst<BaseButton>(row);
+		}
+		catch (Exception ex)
+		{
+			Exception cause = ex is TargetInvocationException { InnerException: { } inner } ? inner : ex;
+			PackLog.Warn(LogTag, $"toggle injection failed ({title}): {cause.GetType().Name}: {cause.Message}");
+			return null;
 		}
 	}
 
@@ -187,7 +242,8 @@ internal static class FireCurseConfigToggle
 				return;
 			}
 
-			state.Value = FireCurseSettings.DefaultEnabled;
+			state.FireCurseValue = FireCurseSettings.DefaultEnabled;
+			state.Gen1CardArtValue = FireCurseSettings.DefaultGen1CardArtEnabled;
 		}
 		catch (Exception ex)
 		{
@@ -209,7 +265,8 @@ internal static class FireCurseConfigToggle
 		}
 
 		// 页枚举改名或 SelectedPage 缺失时退回可见性判断：只有当前选中的页签节点可见。
-		return state.Toggle is { } toggle && GodotObject.IsInstanceValid(toggle) && toggle.IsVisibleInTree();
+		BaseButton? toggle = state.FireCurseToggle ?? state.Gen1CardArtToggle;
+		return toggle is { } button && GodotObject.IsInstanceValid(button) && button.IsVisibleInTree();
 	}
 
 	/// <summary>「保存并关闭」后缀：与本体保存同一时刻落盘；取消/关闭覆盖层不经过这里。</summary>
@@ -222,7 +279,7 @@ internal static class FireCurseConfigToggle
 				return;
 			}
 
-			FireCurseSettings.Save(state.Value);
+			FireCurseSettings.Save(state.FireCurseValue, state.Gen1CardArtValue);
 		}
 		catch (Exception ex)
 		{
@@ -265,7 +322,7 @@ internal static class FireCurseConfigToggle
 
 	// 只在创建杂项卡片时追加开关；其它页签不会走到这里。
 	[HarmonyPatch]
-	[PackPatch("ui.fire-curse.config-toggle", "火堆诅咒开关", Optional = true)]
+	[PackPatch("ui.fire-curse.config-toggle", "杂项页：火堆诅咒/一代卡图开关", Optional = true)]
 	private static class MiscUiSectionPatch
 	{
 		[HarmonyTargetMethod]
@@ -282,7 +339,7 @@ internal static class FireCurseConfigToggle
 	// 「重置当前页」：只在杂项页回默认；前缀先改待保存值，原方法的 UpdateBooleanToggles 随即刷新视觉。
 	// validate_content.py 要求 [PackPatch] 编号全局唯一，三个注入点各用一个编号；主注入点仍为约定的 ui.fire-curse.config-toggle。
 	[HarmonyPatch]
-	[PackPatch("ui.fire-curse.config-toggle.reset", "火堆诅咒开关：重置", Optional = true)]
+	[PackPatch("ui.fire-curse.config-toggle.reset", "杂项页开关：重置", Optional = true)]
 	private static class ResetPagePatch
 	{
 		[HarmonyTargetMethod]
@@ -297,7 +354,7 @@ internal static class FireCurseConfigToggle
 
 	// 「保存并关闭」：只有本体保存流程走到这里才落盘；取消/Esc 走 CloseWithoutSaving，不会调用本方法。
 	[HarmonyPatch]
-	[PackPatch("ui.fire-curse.config-toggle.save", "火堆诅咒开关：保存", Optional = true)]
+	[PackPatch("ui.fire-curse.config-toggle.save", "杂项页开关：保存", Optional = true)]
 	private static class SaveAndClosePatch
 	{
 		[HarmonyTargetMethod]

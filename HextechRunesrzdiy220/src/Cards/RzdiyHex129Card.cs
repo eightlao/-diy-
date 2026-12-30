@@ -1,7 +1,7 @@
 namespace HextechRunesrzdiy220;
 
 /// <summary>「散热片」：每当你打出一张能力牌时抽牌。移植自《杀戮尖塔》故障机器人的 Heatsinks，耗能比原版少 1。</summary>
-public sealed class RzdiyHex129Card : HextechOwnerPoolTokenCard
+public sealed class RzdiyHex129Card : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_heatsinks_art.png";
 

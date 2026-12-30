@@ -1,7 +1,7 @@
 namespace HextechRunesrzdiy220;
 
 /// <summary>「斋戒」：获得力量和敏捷，每回合少获得 1 点能量。移植自《杀戮尖塔》观者的 Fasting，耗能比原版少 1。</summary>
-public sealed class RzdiyHex135Card : HextechOwnerPoolTokenCard
+public sealed class RzdiyHex135Card : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "sts1_fasting_art.png";
 

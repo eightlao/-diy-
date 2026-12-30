@@ -1,7 +1,7 @@
 namespace HextechRunesrzdiy220;
 
 /// <summary>「死亡收割」：对所有敌人造成伤害，回复等同于未被格挡伤害的生命。移植自《杀戮尖塔》战士的 Reaper。</summary>
-public sealed class DeathReaperCard : HextechOwnerPoolTokenCard
+public sealed class DeathReaperCard : RzdiyOwnerPoolTokenCard
 {
 	public override string PortraitPath => PackAssets.CardImages + "deathReaperCard.png";
 

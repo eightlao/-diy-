@@ -204,6 +204,8 @@ ui.enemy-hex.rarity-pill | prefix 400 | HextechRunes.HextechRuneSelectionScreen.
 ui.fire-curse.config-toggle | postfix 400 | HextechRunes.HextechRuneConfigMenuHooks.CreateMiscUiSection(ConfigMenuContext)
 ui.fire-curse.config-toggle.reset | prefix 400 | HextechRunes.HextechRuneConfigMenuHooks.ResetPage(ConfigMenuContext)
 ui.fire-curse.config-toggle.save | postfix 400 | HextechRunes.HextechRuneConfigMenuHooks.SaveAndClose(ConfigMenuContext)
+ui.gen1-card-art.overlay | postfix 400 | MegaCrit.Sts2.Core.Nodes.Cards.NCard.UpdatePortrait()
+ui.gen1-card-art.pool | postfix 400 | MegaCrit.Sts2.Core.Nodes.Cards.NCard.OnReturnedFromPool()
 ui.necronomicurse-eternal-first | postfix 400 | MegaCrit.Sts2.Core.Models.CardModel.GetDescriptionForPile(PileType, DescriptionPreviewType, Creature)
 ui.power-big-icon | prefix 200 | MegaCrit.Sts2.Core.Models.PowerModel.get_BigIcon()
 ui.power-icon | prefix 200 | MegaCrit.Sts2.Core.Models.PowerModel.get_Icon()
