@@ -54,8 +54,18 @@ public sealed class RzdiyStudyPower : PowerModel
 /// <summary>五重战神能力的纯规则：层数至少按 1 层结算；重复获得同一效果时按层数叠加。</summary>
 internal static class RzdiyWargodRules
 {
+	/// <summary>五重战神能力施加动画（NPowerAppliedVfx 约 1.25 秒）播放完后再进入首回合结算的额外等待：快速 / 标准模式。</summary>
+	internal const float AnimationSettleFastSeconds = 0.8f;
+	internal const float AnimationSettleStandardSeconds = 1.6f;
+
 	internal static int Stacks(int amount)
 	{
 		return Math.Max(1, amount);
+	}
+
+	/// <summary>至少成功施加一项能力时才等待；全部失败则不需要为动画额外等待。</summary>
+	internal static bool ShouldWaitForAnimation(bool anyPowerApplied)
+	{
+		return anyPowerApplied;
 	}
 }

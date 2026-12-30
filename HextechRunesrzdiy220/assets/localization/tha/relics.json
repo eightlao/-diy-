@@ -652,7 +652,7 @@
   "RZDIY_HEX188_RUNE.title": "Five War Gods",
   "RZDIY_HEX188_RUNE.description": "At the start of combat, gain one random effect from [gold]Brutality[/gold], [gold]Aggression[/gold], [gold]Study[/gold], [gold]Tools of the Trade[/gold], [gold]Machine Learning[/gold], [gold]Call of the Void[/gold], and [gold]Ennui[/gold]; repeat [blue]5[/blue] more times. Repeated effects stack.",
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
-  "RZDIY_HEX117_RUNE.description_fire_curse": "ตอนเริ่มต้นเทิร์น ได้รับพลังงานเพิ่ม [blue]1[/blue] บนแผนที่จะเห็นเฉพาะประเภทของห้องจุดพักเท่านั้น ประเภทของห้องอื่นจะแสดงเป็นไม่ทราบ คุณไม่สามารถใช้คำอธิบายสัญลักษณ์เพื่อไฮไลต์ประเภทของห้องอื่นได้ และลายมือบนแผนที่ของคุณจะถูกลบเมื่อได้รับ",
-  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "บนแผนที่จะเห็นเฉพาะประเภทของห้องจุดพักเท่านั้น ประเภทของห้องอื่นจะแสดงเป็นไม่ทราบ คุณไม่สามารถใช้คำอธิบายสัญลักษณ์เพื่อไฮไลต์ประเภทของห้องอื่นได้ และลายมือบนแผนที่ของคุณจะถูกลบเมื่อเลือก",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "บนแผนที่จะเห็นเฉพาะประเภทของห้องจุดพักเท่านั้น ประเภทของห้องอื่นจะแสดงเป็นไม่ทราบ คุณไม่สามารถใช้คำอธิบายสัญลักษณ์เพื่อไฮไลต์ประเภทของห้องอื่นได้ และลายมือบนแผนที่ของคุณจะถูกลบเมื่อเลือก"
+  "RZDIY_HEX117_RUNE.description_fire_curse": "ตอนเริ่มต้นเทิร์น ได้รับพลังงาน คุณไม่สามารถเห็นประเภทของห้องอื่นนอกจากจุดพัก",
+  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "คุณไม่สามารถเห็นประเภทของห้องอื่นนอกจากจุดพัก",
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "คุณไม่สามารถเห็นประเภทของห้องอื่นนอกจากจุดพัก"
 }

@@ -1,5 +1,30 @@
 # 更新日志
 
+## 0.1.49
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【五重战神：残暴/研习图标与战斗开始动画顺序】
+- **图标**：残暴（`RzdiyBrutalityPower`）与研习（`RzdiyStudyPower`）改用《杀戮尖塔》一代对应能力图标 `Icon_Brutality.png` / `Icon_Study.png`（128×128，来源 slaythespire.wiki.gg），落到 `assets/images/powers/rzdiyBrutalityPower.png` / `rzdiyStudyPower.png`；不再使用死亡收割 / 勤学精进卡图。其余五种能力图标不变。
+- **动画顺序**：战斗开始时仍按稳定随机施加 6 次能力；施加完成后新增动画等待（快速模式 0.8s / 标准模式 1.6s；游戏速度 Instant 或非交互模式跳过）。能力施加的图标/文字动画（`NPowerAppliedVfx`）约持续 1.25 秒，加上本体 `CombatBegan` 后固定等待的 0.5s（快速）/1s（标准），保证最后一项能力动画播完后，首回合的残暴（扣血抽牌）、研习（回合结束塞洞察）、虚空之唤（抽牌前塞虚无牌）、倦怠（塞悲伤）等 buff 才开始结算。若 6 次全部施加失败则不额外等待；等待异常只记日志，不影响战斗开始。
+- 说明：等待在 `BeforeCombatStart` 内、对持有 188 的同一局各端一致执行；`PackLog.Info("RzdiyHex188", ...)` 会记录已施加数量与等待秒数，便于实机核对。
+
+【诅咒项链：控制台/中途获取时地图不刷新修复 + 火堆版文本】
+- **根因**：`NNormalMapPoint.UpdateIcon` 的隐藏后缀只会在节点重新执行 `UpdateIcon` 时生效。正常选海克斯/开局时地图节点随后创建，所以有效；但通过控制台（或其它模组）在**地图已打开后**补发 117 时，已有节点不会自动重跑 `UpdateIcon`，117 的 `AfterObtained` 只清了本机字迹，没有刷新节点图标，于是地图仍显示原房间类型。最新日志中可见 `cleared local player map drawings (player-hex-117-selected)`，但没有对应的图标刷新。
+- **修复**：`FireCurseMap` 新增 `RefreshLocalMapPointVisuals`（调用 `NMapScreen.RefreshAllPointVisuals`，带空引用/异常保护与日志）；117 的 `AfterObtained` 与 `AfterRemoved` 都立即刷新；169 的激活/停用状态变化（`SetMonsterHexesForAct`）时刷新；新增 `shared.fire-curse.map-open-refresh`（`NMapScreen.Open` 后缀），每次打开地图按当前敌我诅咒状态刷新节点图标。覆盖开关开启的火堆诅咒与关闭时的旧「全部未知」规则，也兼容控制台补发/移除、其它模组直接增删遗物。
+- **火堆版文本（开关开启时，11 语同步）**：
+  - 我方诅咒项链（117）：`在回合开始时获得能量，你无法看清火堆以外的房间类型`
+  - 敌方诅咒项链（169，描述与敌方预览）：`你无法看清火堆以外的房间类型`
+  - 不再在小字中展开“其余显示未知/图例不能高亮/清除字迹”等说明；关闭开关时的基础描述（117「无法看到地图上的房间类型」、169「前方 3/2/1 层以外」）保持不变。
+- 说明：新增 `shared.fire-curse.map-open-refresh` 是普通可选后缀；117/169 的原有 `UpdateIcon` 隐藏补丁与图例/字迹逻辑不变。
+
+【验证与兼容性】
+- 构建：0 警告 0 错误；离线测试通过（新增 `CheckRound237Rules`：11 语逐字文案、新图标映射/PNG 128×128/哈希、动画等待常量与 IL 调用、117/169/Open 地图刷新 IL、补丁元数据）；validator 通过；PCK verify 通过（290 plain / 244 image，新增 2 张能力图标）。
+- 补丁：212 → 213（仅新增 `shared.fire-curse.map-open-refresh | postfix 400 | NMapScreen.Open(Boolean)`；models 309 与 vanilla 方法指纹 161 不变）。
+- 本轮未启动游戏实机：控制台补发 117 的刷新路径按用户 15:34 日志定位并通过离线 IL/单元测试验证，未在游戏内点击确认；五重战神动画等待时长（0.8s/1.6s）建议实机确认观感。
+- 发布：GitHub 与创意工坊均上传 0.1.49。
+
+
 ## 0.1.48
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。

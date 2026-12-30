@@ -652,7 +652,7 @@
   "RZDIY_HEX188_RUNE.title": "Five War Gods",
   "RZDIY_HEX188_RUNE.description": "At the start of combat, gain one random effect from [gold]Brutality[/gold], [gold]Aggression[/gold], [gold]Study[/gold], [gold]Tools of the Trade[/gold], [gold]Machine Learning[/gold], [gold]Call of the Void[/gold], and [gold]Ennui[/gold]; repeat [blue]5[/blue] more times. Repeated effects stack.",
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
-  "RZDIY_HEX117_RUNE.description_fire_curse": "Gain [blue]1[/blue] additional Energy at the start of each turn. Only Rest Site room types remain visible on the map; all other room types appear as Unknown. You cannot use the legend to highlight other room types, and your local map drawings are cleared when obtained.",
-  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "Only Rest Site room types remain visible on the map; all other room types appear as Unknown. You cannot use the legend to highlight other room types, and your local map drawings are cleared when selected.",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "Only Rest Site room types remain visible on the map; all other room types appear as Unknown. You cannot use the legend to highlight other room types, and your local map drawings are cleared when selected."
+  "RZDIY_HEX117_RUNE.description_fire_curse": "Gain Energy at the start of each turn. You cannot see room types other than Rest Sites.",
+  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "You cannot see room types other than Rest Sites.",
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "You cannot see room types other than Rest Sites."
 }

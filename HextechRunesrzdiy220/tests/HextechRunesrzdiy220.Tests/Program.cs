@@ -67,6 +67,7 @@ internal static class Program
 		problems.AddRange(CheckRound234FireFlightRules());
 		problems.AddRange(CheckRound235Rules());
 		problems.AddRange(CheckRound236Rules());
+		problems.AddRange(CheckRound237Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -1292,6 +1293,155 @@ internal static class Program
 		}
 	}
 
+	/// <summary>round237 回归：五重战神一代残暴/研习图标与动画等待；控制台诅咒项链地图刷新；火堆版敌我描述 11 语。</summary>
+	private static IEnumerable<string> CheckRound237Rules()
+	{
+		static bool IlCalls(MethodBase? method, MethodBase? target)
+		{
+			if (method == null || target == null)
+			{
+				return false;
+			}
+			byte[]? il = method.GetMethodBody()?.GetILAsByteArray();
+			if (il == null)
+			{
+				return false;
+			}
+			for (int i = 0; i <= il.Length - 5; i++)
+			{
+				if (il[i] is not (0x28 or 0x6F))
+				{
+					continue;
+				}
+				int token = BitConverter.ToInt32(il, i + 1);
+				try
+				{
+					// 跨程序集调用在 IL 里是 MemberRef（0x0A...），应先解析成 MethodInfo 再比较所属模块与 MethodDef。
+					MethodBase? called = method.Module.ResolveMethod(token);
+					if (called != null && called.Module == target.Module && called.MetadataToken == target.MetadataToken)
+					{
+						return true;
+					}
+				}
+				catch (ArgumentException)
+				{
+					// 泛型上下文或无法解析的 token：继续扫描。
+				}
+			}
+			return false;
+		}
+
+		(Type Power, string FileName, string Sha256, int Size)[] iconCases =
+		[
+			(typeof(RzdiyBrutalityPower), "rzdiyBrutalityPower.png", "c14b501b9748a2c9e1850486027a79727d61ebf7ca23b588a56c1a10fa6abcdd", 8507),
+			(typeof(RzdiyStudyPower), "rzdiyStudyPower.png", "c092839f7bc0ebb287c238f9c2021018ff47b9a27bd0c73bf887f95f1d5550e2", 5223),
+		];
+		foreach ((Type power, string fileName, string sha, int size) in iconCases)
+		{
+			string expectedPath = PackAssets.PowerImages + fileName;
+			if (PowerIconPatches.IconPathFor(power) != expectedPath)
+			{
+				yield return $"round237: {power.Name} icon path expected {expectedPath}, got {PowerIconPatches.IconPathFor(power) ?? "(null)"}";
+			}
+			string fullPath = Path.Combine(FindPackageDirectory(), "assets", "images", "powers", fileName);
+			if (!File.Exists(fullPath))
+			{
+				yield return $"round237: missing icon asset {fileName}";
+				continue;
+			}
+			byte[] bytes = File.ReadAllBytes(fullPath);
+			string actualSha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+			if (bytes.Length != size || actualSha != sha)
+			{
+				yield return $"round237: {fileName} expected size={size} sha={sha}, got size={bytes.Length} sha={actualSha}";
+			}
+			if (bytes.Length < 24 || bytes[0] != 0x89 || bytes[1] != 0x50 || bytes[2] != 0x4E || bytes[3] != 0x47)
+			{
+				yield return $"round237: {fileName} is not a PNG";
+			}
+			else
+			{
+				int width = (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
+				int height = (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
+				if (width != 128 || height != 128)
+				{
+					yield return $"round237: {fileName} expected 128x128, got {width}x{height}";
+				}
+			}
+		}
+
+		float settleFast = RzdiyWargodRules.AnimationSettleFastSeconds;
+		float settleStandard = RzdiyWargodRules.AnimationSettleStandardSeconds;
+		if (settleFast != 0.8f || settleStandard != 1.6f || settleStandard < settleFast || settleFast <= 0f)
+		{
+			yield return "round237: wargod animation settle wait constants expected 0.8f fast / 1.6f standard";
+		}
+		if (!RzdiyWargodRules.ShouldWaitForAnimation(true) || RzdiyWargodRules.ShouldWaitForAnimation(false))
+		{
+			yield return "round237: wargod should wait for animation only when at least one power applied";
+		}
+		MethodInfo? settle = typeof(MegaCrit.Sts2.Core.Commands.Cmd).GetMethods(BindingFlags.Static | BindingFlags.Public).FirstOrDefault(static m => m.Name == nameof(MegaCrit.Sts2.Core.Commands.Cmd.CustomScaledWait));
+		MethodInfo? shouldWait = typeof(RzdiyWargodRules).GetMethod(nameof(RzdiyWargodRules.ShouldWaitForAnimation), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+		Type? wargodStateMachine = typeof(RzdiyHex188Rune).GetNestedTypes(BindingFlags.NonPublic).FirstOrDefault(static type => type.Name.Contains("BeforeCombatStart", StringComparison.Ordinal));
+		MethodInfo? wargodMoveNext = wargodStateMachine?.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+		if (!IlCalls(wargodMoveNext, settle))
+		{
+			yield return "round237: RzdiyHex188Rune.BeforeCombatStart must await Cmd.CustomScaledWait after applying its powers";
+		}
+		if (!IlCalls(wargodMoveNext, shouldWait))
+		{
+			yield return "round237: RzdiyHex188Rune.BeforeCombatStart must gate the animation wait on RzdiyWargodRules.ShouldWaitForAnimation";
+		}
+
+		MethodInfo refresh = typeof(FireCurseMap).GetMethod(nameof(FireCurseMap.RefreshLocalMapPointVisuals), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)!;
+		MethodInfo refreshAll = typeof(NMapScreen).GetMethod(nameof(NMapScreen.RefreshAllPointVisuals), BindingFlags.Instance | BindingFlags.Public)!;
+		if (!IlCalls(refresh, refreshAll))
+		{
+			yield return "round237: FireCurseMap.RefreshLocalMapPointVisuals must call NMapScreen.RefreshAllPointVisuals";
+		}
+		if (!IlCalls(typeof(RzdiyHex117Rune).GetMethod(nameof(RzdiyHex117Rune.AfterObtained), BindingFlags.Instance | BindingFlags.Public), refresh))
+		{
+			yield return "round237: RzdiyHex117Rune.AfterObtained must refresh map point visuals (console-added 117)";
+		}
+		if (!IlCalls(typeof(RzdiyHex117Rune).GetMethod(nameof(RzdiyHex117Rune.AfterRemoved), BindingFlags.Instance | BindingFlags.Public), refresh))
+		{
+			yield return "round237: RzdiyHex117Rune.AfterRemoved must refresh map point visuals";
+		}
+		if (!IlCalls(typeof(FireCurseEnemySelectionPatch).GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic), refresh))
+		{
+			yield return "round237: enemy 169 selection patch must refresh map point visuals on active-state change";
+		}
+		if (!IlCalls(typeof(FireCurseMapOpenRefreshPatch).GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic), refresh))
+		{
+			yield return "round237: NMapScreen.Open postfix must refresh map point visuals";
+		}
+		PackPatchAttribute? openPatch = typeof(FireCurseMapOpenRefreshPatch).GetCustomAttribute<PackPatchAttribute>();
+		if (openPatch?.Id != "shared.fire-curse.map-open-refresh" || !openPatch.Optional)
+		{
+			yield return "round237: map open refresh patch metadata expected shared.fire-curse.map-open-refresh (Optional)";
+		}
+
+		foreach (string language in Round237Expectations.Languages)
+		{
+			string path = Path.Combine(FindPackageDirectory(), "assets", "localization", language, "relics.json");
+			using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+			string player = document.RootElement.GetProperty("RZDIY_HEX117_RUNE.description_fire_curse").GetString() ?? "";
+			string enemy = document.RootElement.GetProperty("RZDIY_HEX169_ENEMY_RUNE.description_fire_curse").GetString() ?? "";
+			string enemyPreview = document.RootElement.GetProperty("rzdiyHex169EnemyRune.enemyDescription_fire_curse").GetString() ?? "";
+			if (player != Round237Expectations.Relic117FireCurse[language])
+			{
+				yield return $"round237: 117 fire-curse description {language} mismatch: {player}";
+			}
+			if (enemy != Round237Expectations.Enemy169FireCurse[language])
+			{
+				yield return $"round237: 169 fire-curse description {language} mismatch: {enemy}";
+			}
+			if (enemyPreview != Round237Expectations.Enemy169FireCurse[language])
+			{
+				yield return $"round237: 169 fire-curse enemyDescription {language} mismatch: {enemyPreview}";
+			}
+		}
+	}
 	/// <summary>round227 数值回归：超前消费 5 次、机械动力金/故障机器人、压片战争 2 点、农夫乐事随机一半与奖励至多 2 张。</summary>
 	private static IEnumerable<string> CheckRound227Rules()
 	{

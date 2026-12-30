@@ -652,7 +652,7 @@
   "RZDIY_HEX188_RUNE.title": "五重战神",
   "RZDIY_HEX188_RUNE.description": "战斗开始时，从[gold]残暴[/gold]、[gold]好勇斗狠[/gold]、[gold]研习[/gold]、[gold]必备工具[/gold]、[gold]机器学习[/gold]、[gold]虚空之唤[/gold]、[gold]倦怠[/gold]中随机获得一种效果；再重复[blue]5[/blue]次。重复获得相同效果时会叠加。",
   "RZDIY_HEX188_RUNE.flavor": "五个战神排队上场，嗓门一个比一个大。",
-  "RZDIY_HEX117_RUNE.description_fire_curse": "在每回合开始时，额外获得[blue]1[/blue]点能量。地图上只保留火堆的房间类型可见，其余房间类型显示为未知；无法使用图例高亮其他房间类型，获得时清除本机地图字迹。",
-  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "地图上只保留火堆的房间类型可见，其余房间类型显示为未知；无法使用图例高亮其他房间类型，选择时清除本机地图字迹。",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "地图上只保留火堆的房间类型可见，其余房间类型显示为未知；无法使用图例高亮其他房间类型，选择时清除本机地图字迹。"
+  "RZDIY_HEX117_RUNE.description_fire_curse": "在回合开始时获得能量，你无法看清火堆以外的房间类型",
+  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "你无法看清火堆以外的房间类型",
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "你无法看清火堆以外的房间类型"
 }

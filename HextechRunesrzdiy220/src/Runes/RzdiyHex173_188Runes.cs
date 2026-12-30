@@ -640,6 +640,7 @@ public sealed class RzdiyHex188Rune : PackHexRune
 {
 	public override async Task BeforeCombatStart()
 	{
+		int applied = 0;
 		try
 		{
 			for (int i = 0; i < 6; i++)
@@ -649,6 +650,7 @@ public sealed class RzdiyHex188Rune : PackHexRune
 				try
 				{
 					await ApplyPick(pick);
+					applied++;
 				}
 				catch (Exception ex)
 				{
@@ -660,6 +662,22 @@ public sealed class RzdiyHex188Rune : PackHexRune
 		catch (Exception ex)
 		{
 			PackLog.Warn("RzdiyHex188", $"五重战神 apply failed: {ex.GetType().Name}: {ex.Message}");
+		}
+
+		// 能力施加的图标/文字动画约持续 1.25 秒（NPowerAppliedVfx）。先留出完整播放时间，再让首回合的
+		// 残暴/研习/虚空之唤/倦怠等 buff 开始结算；CombatBegan 之后本体还会再等 0.5s（快速）/1s（标准）才进首回合。
+		if (RzdiyWargodRules.ShouldWaitForAnimation(applied > 0) && Owner.Creature.IsAlive)
+		{
+			try
+			{
+				PackLog.Info("RzdiyHex188", $"五重战神：已施加 {applied} 项能力，等待动画 {RzdiyWargodRules.AnimationSettleFastSeconds:0.0}/{RzdiyWargodRules.AnimationSettleStandardSeconds:0.0}s 后再进入首回合结算");
+				await Cmd.CustomScaledWait(RzdiyWargodRules.AnimationSettleFastSeconds, RzdiyWargodRules.AnimationSettleStandardSeconds);
+			}
+			catch (Exception ex)
+			{
+				// 动画等待不能影响战斗继续开始（例如战斗在等待期间结束）。
+				PackLog.Warn("RzdiyHex188", $"五重战神 animation settle wait failed: {ex.GetType().Name}: {ex.Message}");
+			}
 		}
 	}
 

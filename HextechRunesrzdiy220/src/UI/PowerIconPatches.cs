@@ -23,14 +23,21 @@ internal static class PowerIconPatches
 		[typeof(RzdiyHex129Power)] = PackAssets.CardImages + "sts1_heatsinks_art.png",
 		[typeof(RzdiyHex135Power)] = PackAssets.PowerImages + "rzdiyFastingPower.png",
 		[typeof(RzdiyPhantomKillerPower)] = PackAssets.PowerImages + "rzdiyPhantomKillerPower.png",
-		[typeof(RzdiyBrutalityPower)] = PackAssets.CardImages + "deathReaperCard.png",
-		[typeof(RzdiyStudyPower)] = PackAssets.CardImages + "sts1_lessonLearned_art.png",
+		// 一代「残暴」「研习」的能力图标（slaythespire.wiki.gg Icon_Brutality.png / Icon_Study.png，128×128）
+		[typeof(RzdiyBrutalityPower)] = PackAssets.PowerImages + "rzdiyBrutalityPower.png",
+		[typeof(RzdiyStudyPower)] = PackAssets.PowerImages + "rzdiyStudyPower.png",
 		[typeof(RzdiyHex186EnemyPower)] = PackAssets.PowerImages + "rzdiyHex186LifeLinkPower.png",
 		[typeof(RzdiyMarkPower)] = PackAssets.PowerImages + "rzdiyMarkPower.png",
 	};
 
 	// 保留引用，避免贴图在界面切换时被释放后反复载入。
 	private static readonly Dictionary<string, Texture2D> Textures = new(StringComparer.Ordinal);
+
+	/// <summary>供离线回归核对能力 → 图标路径映射（仅本包能力）。</summary>
+	internal static string? IconPathFor(Type powerType)
+	{
+		return IconPaths.GetValueOrDefault(powerType);
+	}
 
 	/// <summary>本包能力的图标；其他能力返回 null。</summary>
 	private static Texture2D? GetIcon(PowerModel power, bool big)

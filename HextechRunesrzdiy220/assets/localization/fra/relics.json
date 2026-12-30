@@ -652,7 +652,7 @@
   "RZDIY_HEX188_RUNE.title": "Five War Gods",
   "RZDIY_HEX188_RUNE.description": "At the start of combat, gain one random effect from [gold]Brutality[/gold], [gold]Aggression[/gold], [gold]Study[/gold], [gold]Tools of the Trade[/gold], [gold]Machine Learning[/gold], [gold]Call of the Void[/gold], and [gold]Ennui[/gold]; repeat [blue]5[/blue] more times. Repeated effects stack.",
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
-  "RZDIY_HEX117_RUNE.description_fire_curse": "Gagnez [blue]1[/blue] d'Énergie supplémentaire au début de chaque tour. Seuls les types de salle des Sites de repos restent visibles sur la carte ; les autres types de salle s'affichent comme inconnus. Vous ne pouvez pas utiliser la légende pour surligner les autres types de salle, et vos tracés sur la carte sont effacés lorsque vous l'obtenez.",
-  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "Seuls les types de salle des Sites de repos restent visibles sur la carte ; les autres types de salle s'affichent comme inconnus. Vous ne pouvez pas utiliser la légende pour surligner les autres types de salle, et vos tracés sur la carte sont effacés lorsqu'il est sélectionné.",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "Seuls les types de salle des Sites de repos restent visibles sur la carte ; les autres types de salle s'affichent comme inconnus. Vous ne pouvez pas utiliser la légende pour surligner les autres types de salle, et vos tracés sur la carte sont effacés lorsqu'il est sélectionné."
+  "RZDIY_HEX117_RUNE.description_fire_curse": "Gagnez de l'Énergie au début de chaque tour. Vous ne pouvez pas voir les types de salle autres que les Sites de repos.",
+  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "Vous ne pouvez pas voir les types de salle autres que les Sites de repos.",
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "Vous ne pouvez pas voir les types de salle autres que les Sites de repos."
 }

@@ -10,10 +10,10 @@ namespace HextechRunesrzdiy220;
 /// <remarks>只影响本机画面/本机玩家字迹，不改变能量上限等战斗效果，也不写入运行配置快照。</remarks>
 internal static class FireCurseMap
 {
-	/// <summary>本机是否处于火堆诅咒变体：开关开启，且本机有我方 117 或本局有敌方 169。</summary>
-	internal static bool IsCampfireCurseActive(IRunState? runState)
+	/// <summary>本机是否有我方 117 或敌方 169（不看火堆诅咒开关；旧规则下也隐藏房间类型）。</summary>
+	internal static bool IsAnyCurseNecklaceActive(IRunState? runState)
 	{
-		if (!FireCurseSettings.Enabled || runState == null)
+		if (runState == null)
 		{
 			return false;
 		}
@@ -23,12 +23,42 @@ internal static class FireCurseMap
 			|| EnemyHexState.IsActive<RzdiyHex169EnemyRune>(runState);
 	}
 
+	/// <summary>本机是否处于火堆诅咒变体：开关开启，且本机有我方 117 或本局有敌方 169。</summary>
+	internal static bool IsCampfireCurseActive(IRunState? runState)
+	{
+		return FireCurseSettings.Enabled && IsAnyCurseNecklaceActive(runState);
+	}
+
 	/// <summary>仅在火堆诅咒开关开启时，清除本机玩家在地图上画的字迹（含联机同步）。</summary>
 	internal static void ClearLocalDrawingsIfEnabled(string source)
 	{
 		if (FireCurseSettings.Enabled)
 		{
 			ClearLocalDrawings(source);
+		}
+	}
+
+	/// <summary>
+	/// 立即刷新地图上已创建节点的图标/状态。控制台或其它模组在打开地图时补发/移除诅咒项链时，
+	/// 节点不会自动重跑 UpdateIcon；这里主动重算，使「只保留火堆可见 / 全部未知」立刻生效。
+	/// </summary>
+	internal static void RefreshLocalMapPointVisuals(string source)
+	{
+		try
+		{
+			NMapScreen? screen = NMapScreen.Instance;
+			if (screen == null || !GodotObject.IsInstanceValid(screen))
+			{
+				PackLog.Info("FireCurse", $"refresh map point visuals skipped ({source}): map screen not ready");
+				return;
+			}
+
+			screen.RefreshAllPointVisuals();
+			PackLog.Info("FireCurse", $"refreshed local map point visuals ({source})");
+		}
+		catch (Exception ex)
+		{
+			PackLog.Warn("FireCurse", $"refresh map point visuals failed ({source}): {ex.GetType().Name}: {ex.Message}");
 		}
 	}
 

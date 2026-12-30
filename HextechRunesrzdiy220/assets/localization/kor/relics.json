@@ -652,7 +652,7 @@
   "RZDIY_HEX188_RUNE.title": "Five War Gods",
   "RZDIY_HEX188_RUNE.description": "At the start of combat, gain one random effect from [gold]Brutality[/gold], [gold]Aggression[/gold], [gold]Study[/gold], [gold]Tools of the Trade[/gold], [gold]Machine Learning[/gold], [gold]Call of the Void[/gold], and [gold]Ennui[/gold]; repeat [blue]5[/blue] more times. Repeated effects stack.",
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
-  "RZDIY_HEX117_RUNE.description_fire_curse": "매 턴 시작 시, 에너지를 추가로 [blue]1[/blue] 얻습니다. 지도에는 휴식 장소의 방 종류만 보이고, 다른 방 종류는 알 수 없음으로 표시됩니다. 범례로 다른 방 종류를 강조할 수 없으며, 획득 시 자신이 지도에 그린 표시가 지워집니다.",
-  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "지도에는 휴식 장소의 방 종류만 보이고, 다른 방 종류는 알 수 없음으로 표시됩니다. 범례로 다른 방 종류를 강조할 수 없으며, 선택 시 자신이 지도에 그린 표시가 지워집니다.",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "지도에는 휴식 장소의 방 종류만 보이고, 다른 방 종류는 알 수 없음으로 표시됩니다. 범례로 다른 방 종류를 강조할 수 없으며, 선택 시 자신이 지도에 그린 표시가 지워집니다."
+  "RZDIY_HEX117_RUNE.description_fire_curse": "턴 시작 시 에너지를 얻습니다. 휴식 장소 이외의 방 종류는 볼 수 없습니다.",
+  "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "휴식 장소 이외의 방 종류는 볼 수 없습니다.",
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "휴식 장소 이외의 방 종류는 볼 수 없습니다."
 }

@@ -24,6 +24,15 @@ public sealed class RzdiyHex117Rune : PackHexRune
 	{
 		// 火堆诅咒开启时：选择我方诅咒项链后，清掉本机玩家在地图上画的字迹。
 		FireCurseMap.ClearLocalDrawingsIfEnabled("player-hex-117-selected");
+		// 控制台/其它模组在打开地图时补发：已创建的地图节点不会自动重跑 UpdateIcon，主动刷新一次。
+		FireCurseMap.RefreshLocalMapPointVisuals("player-hex-117-selected");
+		return Task.CompletedTask;
+	}
+
+	public override Task AfterRemoved()
+	{
+		// 控制台/替换移除时，把已绘制的地图图标恢复为正常房间类型。
+		FireCurseMap.RefreshLocalMapPointVisuals("player-hex-117-removed");
 		return Task.CompletedTask;
 	}
 

@@ -38,8 +38,7 @@ internal static class FireCurseEnemySelectionPatch
 	[HarmonyPrefix]
 	private static void Prefix(out bool __state)
 	{
-		__state = FireCurseSettings.Enabled
-			&& EnemyHexState.IsActive<RzdiyHex169EnemyRune>(RunManager.Instance?.DebugOnlyGetState());
+		__state = EnemyHexState.IsActive<RzdiyHex169EnemyRune>(RunManager.Instance?.DebugOnlyGetState());
 	}
 
 	[HarmonyPostfix]
@@ -53,10 +52,38 @@ internal static class FireCurseEnemySelectionPatch
 			{
 				FireCurseMap.ClearLocalDrawings("enemy-hex-169-selected");
 			}
+			if (__state != isActiveAfter)
+			{
+				// 控制台/事件切换敌方诅咒项链时，让已打开的地图立刻按新状态重绘。
+				FireCurseMap.RefreshLocalMapPointVisuals("enemy-hex-169-changed");
+			}
 		}
 		catch (Exception ex)
 		{
 			PackLog.Warn("FireCurse", $"enemy curse selection clear failed: {ex.GetType().Name}: {ex.Message}");
+		}
+	}
+}
+
+/// <summary>火堆诅咒/诅咒项链：每次打开地图时按当前敌我诅咒状态刷新节点图标，兼容控制台或其它模组补发/移除遗物。</summary>
+[HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Open))]
+[PackPatch("shared.fire-curse.map-open-refresh", "火堆诅咒/诅咒项链：打开地图时刷新房间图标", Optional = true)]
+internal static class FireCurseMapOpenRefreshPatch
+{
+	[HarmonyPostfix]
+	private static void Postfix()
+	{
+		try
+		{
+			IRunState? runState = RunManager.Instance?.DebugOnlyGetState();
+			if (FireCurseMap.IsAnyCurseNecklaceActive(runState))
+			{
+				FireCurseMap.RefreshLocalMapPointVisuals("map-open");
+			}
+		}
+		catch (Exception ex)
+		{
+			PackLog.Warn("FireCurse", $"map open refresh failed: {ex.GetType().Name}: {ex.Message}");
 		}
 	}
 }
