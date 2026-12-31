@@ -6,10 +6,11 @@ using System.Runtime.CompilerServices;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>敌方「炸弹人」：敌人每累计净损失最大生命的 50%/25%/15%（即层数）记一次，满一次召唤一只气态炸弹；场上同时最多一只。
-/// 触发后扣掉这一段并继续累计，可反复填满（不是固定 25%/50%/75% 档位只兑现一次）；治疗会连同未兑现/已记满未兑现的进度一起回退，按当前实际净缺口记账。
-/// 同一段掉血内炸弹被清掉不会重复召唤；一次大伤害跨过多段、或跨段时炸弹仍占位，会把进度留到后续掉血兑现（不设每场战斗总次数硬上限）；GainMaxHp+Heal 同增时不会重复扣减进度。
-/// 与「仆从大师」/「同生共死」共存时：带幻像或生命链接的气态炸弹死亡后仍占位（等复活），不再召唤新炸弹（避免多只并存/重叠），改为给它加一只气态炸弹的生命上限（只加上限，不复活）。</summary>
+/// <summary>敌方「炸弹人」：敌人每累计净损失最大生命的 50%/25%/15% 召唤一只气态炸弹；场上同时最多一只。
+/// 累计按当前净缺口滚动记账：存活气态炸弹在场时暂停累计，清掉后重新累计；每次召唤只兑现一段，多出的整段丢弃（不保留多段欠账）。
+/// 因此清掉炸弹后必须重新累计满一段才会再召，不会因炸弹在场期间的大量伤害在清掉后每次 1 点伤害连续补召；可反复填满、反复触发，不是固定 25%/50%/75 档位只兑现一次。
+/// 回血/上限缩小按当前实际净缺口回退；GainMaxHp+Heal 同增时不会重复扣减进度。
+/// 与「仆从大师」/「同生共死」共存时：待复活炸弹占位期间仍按旧兼容继续累计，满段改为给它加一只气态炸弹的生命上限（只加上限，不复活、不召新炸弹）。</summary>
 public sealed class BombardierEnemyPower : EnemyHexPower
 {
 	private const string LogTag = "Bombardier";
@@ -38,13 +39,34 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 			return;
 		}
 
-		// 回血/上限变化也会进这里：Observe 按实际缺口变化更新净进度，回血会连同已记满未兑现的部分一起回退。
-		decimal actualChange = _state.Observe(creature.MaxHp, creature.CurrentHp, delta);
+		// 先看占位：存活炸弹在场时暂停累计；待复活（幻像/同生共死）炸弹按旧兼容允许继续累计（满段改为加生命上限）；
+		// 其它死亡中炸弹短暂占位时也暂停。这样清掉炸弹后必须重新累计满一段，不会把在场期间的伤害当欠账连续补召。
+		bool hasLiveGasBomb = combatState.Enemies.Any(static enemy => enemy is { IsAlive: true, Monster: GasBomb });
+		List<Creature> dyingGasBombs = combatState.Enemies
+			.Where(static enemy => !enemy.IsAlive && enemy.Monster is GasBomb)
+			.ToList();
+		// 仆从大师的幻像、同生共死的生命链接都会让死掉的气态炸弹留在场上（等它自己复活）。此时不能再召新炸弹——
+		// 那会与死亡中的炸弹同时存在，站位也会重叠。改为给死亡中的炸弹加“一只气态炸弹的生命上限”：
+		// 只加上限、不动当前生命、不复活；之后它照 Illusion 的 ReviveMove / 生命链接的 50% 复活按新上限回血。
+		List<Creature> dyingRevivingBombs = dyingGasBombs
+			.Where(static enemy => enemy.HasPower<IllusionPower>() || enemy.HasPower<RzdiyHex186EnemyPower>())
+			.ToList();
+		bool hasAnyDyingGasBomb = !hasLiveGasBomb && dyingGasBombs.Count > 0;
+		bool onlyDyingReviving = hasAnyDyingGasBomb && dyingRevivingBombs.Count == dyingGasBombs.Count;
+		// 回血/上限变化也会进这里：Observe 按实际缺口变化更新净进度；占位期间暂停掉血累计，但回血/上限缩小仍会回退进度。
+		bool accumulateDamage = !hasLiveGasBomb && (!hasAnyDyingGasBomb || onlyDyingReviving);
+		decimal actualChange = _state.Observe(creature.MaxHp, creature.CurrentHp, delta, accumulateDamage);
+		if (!accumulateDamage)
+		{
+			// 兜底：即使旧状态/异常路径留下了多段待兑现，占位期间也丢弃多余整段，只留不足下一段的余量。
+			_state.CapBelowThreshold(creature.MaxHp, Amount);
+		}
 		int ready = _state.ReadyTriggers(creature.MaxHp, Amount);
 		decimal threshold = BombardierChargeState.ThresholdHp(creature.MaxHp, Amount);
 		if (actualChange < 0m)
 		{
-			PackLog.Info(LogTag, $"炸弹人：{creature.CurrentHp}/{creature.MaxHp} 生命，实际掉血 {-actualChange}；未兑现进度 {_state.ProgressHp:F2}/{threshold:F2} HP（{_state.ProgressPercent(creature.MaxHp):F2}%/{Amount}%），可兑现 {ready} 次。");
+			string pausedNote = accumulateDamage ? string.Empty : "炸弹占位中，本次掉血不计入下一段累计；";
+			PackLog.Info(LogTag, $"炸弹人：{creature.CurrentHp}/{creature.MaxHp} 生命，实际掉血 {-actualChange}；{pausedNote}未兑现进度 {_state.ProgressHp:F2}/{threshold:F2} HP（{_state.ProgressPercent(creature.MaxHp):F2}%/{Amount}%），可兑现 {ready} 次。");
 		}
 		else if (delta > 0m || actualChange > 0m)
 		{
@@ -57,21 +79,12 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 			return;
 		}
 
-		bool hasLiveGasBomb = combatState.Enemies.Any(static enemy => enemy is { IsAlive: true, Monster: GasBomb });
-		// 仆从大师的幻像、同生共死的生命链接都会让死掉的气态炸弹留在场上（等它自己复活）。此时不能再召新炸弹——
-		// 那会与死亡中的炸弹同时存在，站位也会重叠。改为给死亡中的炸弹加“一只气态炸弹的生命上限”：
-		// 只加上限、不动当前生命、不复活；之后它照 Illusion 的 ReviveMove / 生命链接的 50% 复活按新上限回血。
-		List<Creature> dyingRevivingBombs = combatState.Enemies
-			.Where(static enemy => !enemy.IsAlive && enemy.Monster is GasBomb
-				&& (enemy.HasPower<IllusionPower>() || enemy.HasPower<RzdiyHex186EnemyPower>()))
-			.ToList();
-		bool hasAnyDyingGasBomb = !hasLiveGasBomb && combatState.Enemies.Any(static enemy => enemy.Monster is GasBomb);
 		BombardierAction action = BombardierRules.DecideAction(hasLiveGasBomb, dyingRevivingBombs.Count > 0, hasAnyDyingGasBomb, ready);
 		switch (action)
 		{
 			case BombardierAction.None:
 			case BombardierAction.Wait:
-				// 本次掉血日志已记录“可兑现 X 次”；占位时保留进度，等后续掉血再兑现。
+				// 占位时只保留不足一段的余量（正常路径下占位期间已暂停累计），等后续有效掉血再判定。
 				return;
 			case BombardierAction.BuffDyingBombs:
 				if (!_state.TryConsumeTrigger(creature.MaxHp, Amount))
