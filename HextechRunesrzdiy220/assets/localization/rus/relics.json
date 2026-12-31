@@ -54,7 +54,7 @@
   "CHAMPION_BELT_RUNE.description": "Когда вы накладываете [gold]уязвимость[/gold], также накладывает [blue]1[/blue] [gold]слабости[/gold].",
   "CHAMPION_BELT_RUNE.flavor": "С поясом сильные становятся только сильнее.",
   "goldRichesRune.enemyDescription": "Игроки получают на [blue]25%[/blue]/[blue]40%[/blue]/[blue]60%[/blue] меньше [gold]золота[/gold].",
-  "bombardierRune.enemyDescription": "Каждый враг, потерявший [blue]50%[/blue]/[blue]25%[/blue]/[blue]15%[/blue] своих ОЗ, призывает [blue]1[/blue] [gold]газовую бомбу[/gold]. На поле боя может быть не больше [blue]1[/blue] [gold]газовой бомбы[/gold] одновременно.",
+  "bombardierRune.enemyDescription": "Каждый враг, потерявший [blue]50%[/blue]/[blue]25%[/blue]/[blue]15%[/blue] своих ОЗ, призывает [blue]1[/blue] [gold]газовую бомбу[/gold]. На поле боя может быть не больше [blue]1[/blue] [gold]газовой бомбы[/gold] одновременно. Потеря ОЗ врагами-[gold]прислужниками[/gold] не учитывается в накоплении.",
   "RARE_TREASURE_RUNE.title": "Редкое сокровище",
   "RARE_TREASURE_RUNE.description": "Заменяет [blue]18[/blue] случайных мест на карте каждого акта сокровищницами. Каждая сокровищница с шансом [blue]65%[/blue] содержит [blue]1[/blue] дополнительную реликвию.",
   "RARE_TREASURE_RUNE.flavor": "Настоящий коллекционер никогда не открывает только один сундук.",

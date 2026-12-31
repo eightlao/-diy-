@@ -54,7 +54,7 @@
   "CHAMPION_BELT_RUNE.description": "[gold]취약[/gold]을 부여할 때마다, [gold]약화[/gold]도 [blue]1[/blue] 부여합니다.",
   "CHAMPION_BELT_RUNE.flavor": "벨트를 두르면, 강자는 더욱 강해진다.",
   "goldRichesRune.enemyDescription": "플레이어가 얻는 [gold]골드[/gold]가 [blue]25%[/blue]/[blue]40%[/blue]/[blue]60%[/blue] 감소합니다.",
-  "bombardierRune.enemyDescription": "각 적이 체력의 [blue]50%[/blue]/[blue]25%[/blue]/[blue]15%[/blue]를 잃으면 [gold]가스 폭탄[/gold]을 [blue]1[/blue]개 소환합니다. [gold]가스 폭탄[/gold]은 동시에 [blue]1[/blue]개까지만 존재할 수 있습니다.",
+  "bombardierRune.enemyDescription": "각 적이 체력의 [blue]50%[/blue]/[blue]25%[/blue]/[blue]15%[/blue]를 잃으면 [gold]가스 폭탄[/gold]을 [blue]1[/blue]개 소환합니다. [gold]가스 폭탄[/gold]은 동시에 [blue]1[/blue]개까지만 존재할 수 있습니다. [gold]하수인[/gold] 적이 잃은 체력은 누적에 포함되지 않습니다.",
   "RARE_TREASURE_RUNE.title": "희귀한 보물",
   "RARE_TREASURE_RUNE.description": "각 막의 지도에서 무작위 장소 [blue]18[/blue]곳을 보물 방으로 교체합니다. 각 보물 방에는 [blue]65%[/blue] 확률로 유물이 [blue]1[/blue]개 추가로 들어 있습니다.",
   "RARE_TREASURE_RUNE.flavor": "진정한 수집가는 상자 하나로 그치지 않는다.",

@@ -54,7 +54,7 @@
   "CHAMPION_BELT_RUNE.description": "ทุกครั้งที่คุณสร้าง[gold]จุดอ่อน[/gold] จะสร้าง [blue]1[/blue] [gold]ความอ่อนแอ[/gold]ด้วย",
   "CHAMPION_BELT_RUNE.flavor": "เมื่อคาดเข็มขัด ผู้แข็งแกร่งก็ยิ่งแข็งแกร่ง",
   "goldRichesRune.enemyDescription": "ผู้เล่นได้รับ[gold]ทอง[/gold]น้อยลง [blue]25%[/blue]/[blue]40%[/blue]/[blue]60%[/blue]",
-  "bombardierRune.enemyDescription": "ศัตรูแต่ละตัวที่เสีย HP ไป [blue]50%[/blue]/[blue]25%[/blue]/[blue]15%[/blue] จะเรียก [gold]Gas Bomb[/gold] ออกมา [blue]1[/blue] ตัว มี [gold]Gas Bomb[/gold] พร้อมกันได้เพียง [blue]1[/blue] ตัว",
+  "bombardierRune.enemyDescription": "ศัตรูแต่ละตัวที่เสีย HP ไป [blue]50%[/blue]/[blue]25%[/blue]/[blue]15%[/blue] จะเรียก [gold]Gas Bomb[/gold] ออกมา [blue]1[/blue] ตัว มี [gold]Gas Bomb[/gold] พร้อมกันได้เพียง [blue]1[/blue] ตัว การเสีย HP ของศัตรูประเภท[gold]ลูกน้อง[/gold]จะไม่ถูกนับรวม",
   "RARE_TREASURE_RUNE.title": "สมบัติหายาก",
   "RARE_TREASURE_RUNE.description": "เปลี่ยนตำแหน่งแบบสุ่ม [blue]18[/blue] แห่งบนแผนที่ของแต่ละองก์ให้เป็นห้องสมบัติ ห้องสมบัติแต่ละห้องมีโอกาส [blue]65%[/blue] ที่จะมีเครื่องรางเพิ่มอีก [blue]1[/blue] ชิ้น",
   "RARE_TREASURE_RUNE.flavor": "นักสะสมตัวจริงไม่เคยเปิดแค่กล่องเดียว",

@@ -54,7 +54,7 @@
   "CHAMPION_BELT_RUNE.description": "Cada vez que aplicas [gold]vulnerabilidad[/gold], también aplicas [blue]1[/blue] de [gold]debilitamiento[/gold].",
   "CHAMPION_BELT_RUNE.flavor": "Con el cinturón puesto, los fuertes solo se hacen más fuertes.",
   "goldRichesRune.enemyDescription": "Los jugadores obtienen un [blue]25 %[/blue]/[blue]40 %[/blue]/[blue]60 %[/blue] menos de [gold]oro[/gold].",
-  "bombardierRune.enemyDescription": "Cada enemigo que haya perdido un [blue]50 %[/blue]/[blue]25 %[/blue]/[blue]15 %[/blue] de sus PV invoca [blue]1[/blue] [gold]Núcleo gaseoso[/gold]. Solo puede haber [blue]1[/blue] [gold]Núcleo gaseoso[/gold] a la vez.",
+  "bombardierRune.enemyDescription": "Cada enemigo que haya perdido un [blue]50 %[/blue]/[blue]25 %[/blue]/[blue]15 %[/blue] de sus PV invoca [blue]1[/blue] [gold]Núcleo gaseoso[/gold]. Solo puede haber [blue]1[/blue] [gold]Núcleo gaseoso[/gold] a la vez. La pérdida de PV de los enemigos [gold]esbirro[/gold] no cuenta para la acumulación.",
   "RARE_TREASURE_RUNE.title": "Tesoro insólito",
   "RARE_TREASURE_RUNE.description": "En el mapa de cada acto, [blue]18[/blue] lugares al azar se reemplazan por salas del tesoro. Cada sala del tesoro tiene un [blue]65 %[/blue] de probabilidad de contener [blue]1[/blue] reliquia adicional.",
   "RARE_TREASURE_RUNE.flavor": "Un verdadero coleccionista nunca abre un solo cofre.",

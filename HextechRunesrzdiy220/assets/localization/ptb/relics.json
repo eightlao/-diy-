@@ -54,7 +54,7 @@
   "CHAMPION_BELT_RUNE.description": "Sempre que você aplicar [gold]Vulnerável[/gold], aplique também [blue]1[/blue] de [gold]Fraqueza[/gold].",
   "CHAMPION_BELT_RUNE.flavor": "Com o cinturão, os fortes só ficam mais fortes.",
   "goldRichesRune.enemyDescription": "Os jogadores recebem [blue]25%[/blue]/[blue]40%[/blue]/[blue]60%[/blue] menos [gold]Ouro[/gold].",
-  "bombardierRune.enemyDescription": "Cada inimigo que tiver perdido [blue]50%[/blue]/[blue]25%[/blue]/[blue]15%[/blue] dos seus PV invoca [blue]1[/blue] [gold]Bomba Gasosa[/gold]. Só pode haver [blue]1[/blue] [gold]Bomba Gasosa[/gold] presente por vez.",
+  "bombardierRune.enemyDescription": "Cada inimigo que tiver perdido [blue]50%[/blue]/[blue]25%[/blue]/[blue]15%[/blue] dos seus PV invoca [blue]1[/blue] [gold]Bomba Gasosa[/gold]. Só pode haver [blue]1[/blue] [gold]Bomba Gasosa[/gold] presente por vez. A perda de PV de inimigos [gold]Lacaio[/gold] não conta para o acúmulo.",
   "RARE_TREASURE_RUNE.title": "Tesouro Raro",
   "RARE_TREASURE_RUNE.description": "Substitua [blue]18[/blue] locais aleatórios no mapa de cada Ato por Salas de Tesouro. Cada Sala de Tesouro tem [blue]65%[/blue] de chance de conter [blue]1[/blue] relíquia adicional.",
   "RARE_TREASURE_RUNE.flavor": "Um verdadeiro colecionador nunca abre um baú só.",

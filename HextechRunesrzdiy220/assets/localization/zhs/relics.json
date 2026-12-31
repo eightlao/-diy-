@@ -54,7 +54,7 @@
   "CHAMPION_BELT_RUNE.description": "每当你给予[gold]易伤[/gold]时，同时给予[blue]1[/blue]层[gold]虚弱[/gold]。",
   "CHAMPION_BELT_RUNE.flavor": "腰带加身，强者愈强。",
   "goldRichesRune.enemyDescription": "玩家获得的[gold]金币[/gold]减少[blue]25%[/blue]/[blue]40%[/blue]/[blue]60%[/blue]。",
-  "bombardierRune.enemyDescription": "每名敌人在损失[blue]50%[/blue]/[blue]25%[/blue]/[blue]15%[/blue]的生命值后，召唤[blue]1[/blue]个[gold]气态炸弹[/gold]。场上最多同时存在[blue]1[/blue]个[gold]气态炸弹[/gold]。",
+  "bombardierRune.enemyDescription": "每名敌人在损失[blue]50%[/blue]/[blue]25%[/blue]/[blue]15%[/blue]的生命值后，召唤[blue]1[/blue]个[gold]气态炸弹[/gold]。场上最多同时存在[blue]1[/blue]个[gold]气态炸弹[/gold]。[gold]爪牙[/gold]敌人的掉血不计入累计。",
   "RARE_TREASURE_RUNE.title": "稀世珍宝",
   "RARE_TREASURE_RUNE.description": "将每个阶段地图上的[blue]18[/blue]个随机节点替换为宝箱房。每个宝箱房有[blue]65%[/blue]的概率额外提供[blue]1[/blue]个遗物。",
   "RARE_TREASURE_RUNE.flavor": "真正的收藏家，从不只开一只箱子。",

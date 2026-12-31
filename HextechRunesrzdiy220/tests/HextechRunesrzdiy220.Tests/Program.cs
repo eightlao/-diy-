@@ -34,7 +34,7 @@ namespace HextechRunesrzdiy220.Tests;
 /// 只能证明装载成功、身份没变，不能代替实机、联机和存档验证。
 /// </summary>
 /// <remarks>带 <c>--update</c> 运行会用当前结果改写清单，改写前先弄清每一行差异。</remarks>
-internal static class Program
+internal static partial class Program
 {
 	/// <summary>「尖端发明家」照这些遗物数满时的效果补发，它没有补丁可以声明 <c>CopiesVanillaLogic</c>，只能在这里列出。</summary>
 	private static readonly Type[] CopiedCounterRelics =
@@ -75,6 +75,7 @@ internal static class Program
 		problems.AddRange(CheckRound238Rules());
 		problems.AddRange(CheckRound242Rules());
 		problems.AddRange(CheckRound244Rules());
+		problems.AddRange(CheckRound245Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -1855,12 +1856,12 @@ internal static class Program
 			}
 		}
 
-		// 3) 0.1.54：单次 100→50 虽可兑现 2 段，但一次只兑现 1 段并丢弃多出的整段（不保留 25 HP 欠账）；回血 50→80 后净缺口只剩 20，再掉 1 点不得二召。
+		// 3) 回血回退：单次 100→50 记 2 段，先召 1 只后回血 50→80；待兑现进度应随净缺口一起清零，再掉 1 点不得二召。
 		var healCancel = default(BombardierChargeState);
 		_ = healCancel.Observe(100, 50, -50m);
-		if (healCancel.ReadyTriggers(100, 25) != 2 || !healCancel.TryConsumeTrigger(100, 25) || healCancel.ProgressHp != 0m || healCancel.ReadyTriggers(100, 25) != 0)
+		if (healCancel.ReadyTriggers(100, 25) != 2 || !healCancel.TryConsumeTrigger(100, 25) || healCancel.ProgressHp != 25m)
 		{
-			yield return $"round242: 100->50 should have 2 ready triggers, consume one must discard overflow and leave 0 HP, got progress={healCancel.ProgressHp} ready={healCancel.ReadyTriggers(100, 25)}";
+			yield return $"round242: 100->50 should have 2 ready triggers, consume one leave 25 HP, got progress={healCancel.ProgressHp} ready={healCancel.ReadyTriggers(100, 25)}";
 		}
 		decimal healChange = healCancel.Observe(100, 80, 30m);
 		if (healChange != 30m || healCancel.ProgressHp != 0m || healCancel.ReadyTriggers(100, 25) != 0)
@@ -1873,29 +1874,24 @@ internal static class Program
 			yield return $"round242: 1 damage after heal to 80 (net 21% lost) must not trigger, got progress={healCancel.ProgressHp} ready={healCancel.ReadyTriggers(100, 25)}";
 		}
 
-		// 4) 余量回退：100→72 召 1 只后只余 3 HP（不足 25 的一段）；回血 72→76 使净缺口 28→24，余量随之回退到 0；
-		//    之后必须重新累计满 25 点净掉血才会再召，回血后的 24 点缺口不得触发。
+		// 4) 小额回血按净缺口回退：100→50 召 1 只后回 10 血（待兑现 25→15），再掉 10 点才重新满 25%。
 		var partialHeal = default(BombardierChargeState);
-		_ = partialHeal.Observe(100, 72, -28m);
+		_ = partialHeal.Observe(100, 50, -50m);
 		_ = partialHeal.TryConsumeTrigger(100, 25);
-		if (partialHeal.ProgressHp != 3m || partialHeal.ReadyTriggers(100, 25) != 0)
+		_ = partialHeal.Observe(100, 60, 10m);
+		if (partialHeal.ProgressHp != 15m || partialHeal.ReadyTriggers(100, 25) != 0)
 		{
-			yield return $"round242: 100->72 after consume should retain only 3 HP remainder, got {partialHeal.ProgressHp}";
+			yield return $"round242: heal 50->60 should leave 15 HP progress, got {partialHeal.ProgressHp}";
 		}
-		_ = partialHeal.Observe(100, 76, 4m);
-		if (partialHeal.ProgressHp != 0m || partialHeal.ReadyTriggers(100, 25) != 0)
+		_ = partialHeal.Observe(100, 55, -5m);
+		if (partialHeal.ReadyTriggers(100, 25) != 0)
 		{
-			yield return $"round242: heal 72->76 (missing 28->24) must roll back 3 HP remainder to 0, got progress={partialHeal.ProgressHp}";
+			yield return "round242: 5 damage after partial heal should not yet trigger";
 		}
-		_ = partialHeal.Observe(100, 52, -24m);
-		if (partialHeal.ProgressHp != 24m || partialHeal.ReadyTriggers(100, 25) != 0)
+		_ = partialHeal.Observe(100, 50, -5m);
+		if (partialHeal.ReadyTriggers(100, 25) != 1)
 		{
-			yield return $"round242: 24 damage after heal should only reach 24/25 progress, got progress={partialHeal.ProgressHp} ready={partialHeal.ReadyTriggers(100, 25)}";
-		}
-		_ = partialHeal.Observe(100, 51, -1m);
-		if (partialHeal.ProgressHp != 25m || partialHeal.ReadyTriggers(100, 25) != 1)
-		{
-			yield return $"round242: another 1 damage should fill the 25 HP band after heal, got progress={partialHeal.ProgressHp}";
+			yield return "round242: another 5 damage should fill the band after partial heal";
 		}
 
 		// 5) 不是固定档位一次性：回满血后再掉 25% 仍可再次触发。
@@ -1963,37 +1959,27 @@ internal static class Program
 			yield return "round242: 1 damage at full 80/80 must give only 1 HP progress";
 		}
 
-		// 8) 大伤害跨多段（0.1.54）：100→50 可兑现 2 次，但一次事件只召 1 只，多出的整段丢弃，只余不足一段的 0 HP；
-		//    后续必须重新累计 25 点才可再召；RefundTrigger 只退本次消费的 1 段，不恢复已丢弃的溢出段。
+		// 8) 大伤害跨多段：进度 50 可兑现 2 次，一次事件只消费 1 段，余量继续；异常回退可把一段还回。
 		var burst = default(BombardierChargeState);
 		_ = burst.Observe(100, 50, -50m);
-		if (burst.ReadyTriggers(100, 25) != 2 || !burst.TryConsumeTrigger(100, 25) || burst.ProgressHp != 0m)
+		if (burst.ReadyTriggers(100, 25) != 2 || !burst.TryConsumeTrigger(100, 25) || burst.ProgressHp != 25m)
 		{
-			yield return $"round242: 100->50 should leave 0 HP progress after one summon (overflow discarded), got {burst.ProgressHp}";
+			yield return $"round242: 100->50 should leave 25 HP progress after one summon, got {burst.ProgressHp}";
 		}
 		_ = burst.Observe(100, 45, -5m);
-		if (burst.ProgressHp != 5m || burst.ReadyTriggers(100, 25) != 0)
+		if (burst.ProgressHp != 30m || burst.ReadyTriggers(100, 25) != 1)
 		{
-			yield return "round242: 5 damage after burst must not make a second trigger ready";
-		}
-		_ = burst.Observe(100, 25, -20m);
-		if (burst.ProgressHp != 25m || burst.ReadyTriggers(100, 25) != 1)
-		{
-			yield return "round242: 20 more damage after burst should fill a fresh 25 HP band";
+			yield return "round242: 5 damage after burst should make second trigger ready";
 		}
 		_ = burst.TryConsumeTrigger(100, 25);
-		burst.RefundTrigger(100, 25);
-		if (burst.ProgressHp != 25m || burst.ReadyTriggers(100, 25) != 1)
+		if (burst.ProgressHp != 5m || burst.ReadyTriggers(100, 25) != 0)
 		{
-			yield return "round242: RefundTrigger should restore exactly the consumed band, not discarded overflow";
+			yield return "round242: second consume should leave 5 HP progress";
 		}
-		var burstRefund = default(BombardierChargeState);
-		_ = burstRefund.Observe(100, 50, -50m);
-		_ = burstRefund.TryConsumeTrigger(100, 25);
-		burstRefund.RefundTrigger(100, 25);
-		if (burstRefund.ProgressHp != 25m || burstRefund.ReadyTriggers(100, 25) != 1)
+		burst.RefundTrigger(100, 25);
+		if (burst.ProgressHp != 30m || burst.ReadyTriggers(100, 25) != 1)
 		{
-			yield return $"round242: refund after a multi-band burst should restore only one band (25), not overflow (50), got {burstRefund.ProgressHp}";
+			yield return "round242: RefundTrigger should restore the consumed band";
 		}
 
 		// 9) 占位/复活炸弹行动矩阵保持不变。
@@ -2052,11 +2038,7 @@ internal static class Program
 			"internal struct BombardierChargeState",
 			"private decimal _progressHp;",
 			"internal decimal Observe(decimal maxHp, decimal currentHp, decimal delta)",
-			"internal decimal Observe(decimal maxHp, decimal currentHp, decimal delta, bool accumulateDamage)",
-			"if (accumulateDamage)",
 			"_progressHp += previousRaw - cur;",
-			"_progressHp %= threshold;",
-			"CapBelowThreshold",
 			"oldMissing > newMissing",
 			"_progressHp = Math.Max(0m, _progressHp - (oldMissing - newMissing));",
 			"TryConsumeTrigger",
@@ -2081,9 +2063,6 @@ internal static class Program
 		foreach (string marker in new[]
 		{
 			"_state.Observe(",
-			"bool accumulateDamage = !hasLiveGasBomb && (!hasAnyDyingGasBomb || onlyDyingReviving);",
-			"_state.CapBelowThreshold(creature.MaxHp, Amount);",
-			"炸弹占位中，本次掉血不计入下一段累计；",
 			"_state.ReadyTriggers(",
 			"_state.TryConsumeTrigger(",
 			"_state.RefundTrigger(",
@@ -2110,220 +2089,18 @@ internal static class Program
 		}
 		Type? stateMachine = typeof(BombardierEnemyPower).GetNestedTypes(BindingFlags.NonPublic).FirstOrDefault(static type => type.Name.Contains("AfterCurrentHpChanged", StringComparison.Ordinal));
 		MethodInfo? moveNext = stateMachine?.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-		MethodInfo? observeMethod = typeof(BombardierChargeState).GetMethod("Observe", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(decimal), typeof(decimal), typeof(decimal), typeof(bool) }, null);
+		MethodInfo? observeMethod = typeof(BombardierChargeState).GetMethod("Observe", BindingFlags.Instance | BindingFlags.NonPublic);
 		MethodInfo? decideMethod = typeof(BombardierRules).GetMethod(nameof(BombardierRules.DecideAction), BindingFlags.Static | BindingFlags.NonPublic);
 		MethodInfo? consumeMethod = typeof(BombardierChargeState).GetMethod("TryConsumeTrigger", BindingFlags.Instance | BindingFlags.NonPublic);
 		MethodInfo? refundMethod = typeof(BombardierChargeState).GetMethod("RefundTrigger", BindingFlags.Instance | BindingFlags.NonPublic);
-		MethodInfo? capMethod = typeof(BombardierChargeState).GetMethod("CapBelowThreshold", BindingFlags.Instance | BindingFlags.NonPublic);
-		if (!IlCalls(moveNext, observeMethod) || !IlCalls(moveNext, capMethod) || !IlCalls(moveNext, decideMethod) || !IlCalls(moveNext, consumeMethod) || !IlCalls(moveNext, refundMethod))
+		if (!IlCalls(moveNext, observeMethod) || !IlCalls(moveNext, decideMethod) || !IlCalls(moveNext, consumeMethod) || !IlCalls(moveNext, refundMethod))
 		{
-			yield return "round242: AfterCurrentHpChanged IL must call 4-arg Observe/CapBelowThreshold/DecideAction/TryConsumeTrigger/RefundTrigger";
+			yield return "round242: AfterCurrentHpChanged IL must call Observe/DecideAction/TryConsumeTrigger/RefundTrigger";
 		}
 		string zhs = File.ReadAllText(Path.Combine(root, "assets", "localization", "zhs", "relics.json"));
 		if (!zhs.Contains("bombardierRune.enemyDescription", StringComparison.Ordinal) || !zhs.Contains("50%", StringComparison.Ordinal) || !zhs.Contains("气态炸弹", StringComparison.Ordinal))
 		{
 			yield return "round242: zh localization for bombardierRune.enemyDescription changed unexpectedly";
-		}
-	}
-
-	/// <summary>round244 回归：玩家实机复现——存活气态炸弹在场期间仍继续累计并保留多段待兑现欠账，清掉炸弹后每次 1 点小伤害都补召一只。
-	/// 0.1.54 起：存活/普通死亡占位期间暂停掉血累计，每次兑现只保留不足下一段的余量（溢出整段丢弃）；待复活炸弹保留旧兼容累计与加生命上限。
-	/// 仍满足原始要求：按累计掉血触发、非固定 25/50/75 一次性档位、同时最多一只、可反复触发、无每场硬上限。</summary>
-	private static IEnumerable<string> CheckRound244Rules()
-	{
-		const int maxHp = 321;
-		const int amount = 25;
-
-		// 1) 实机时间线：321 血，首段 100 伤害召第 1 只（余 19.75）；炸弹存活时再掉 141，进度必须暂停；
-		//    清掉炸弹后 6 点打击只到 25.75/80.25，绝不能立即召第 2 只；必须再累计满 80.25 才召。
-		var live = default(BombardierChargeState);
-		_ = live.Observe(maxHp, 221, -100m);
-		if (live.ReadyTriggers(maxHp, amount) != 1 || !live.TryConsumeTrigger(maxHp, amount) || live.ProgressHp != 19.75m)
-		{
-			yield return $"round244: 321->221 first trigger should consume one band and leave 19.75 HP, got progress={live.ProgressHp} ready={live.ReadyTriggers(maxHp, amount)}";
-		}
-		_ = live.Observe(maxHp, 80, -141m, accumulateDamage: false);
-		if (live.ProgressHp != 19.75m || live.ReadyTriggers(maxHp, amount) != 0)
-		{
-			yield return $"round244: 141 damage while gas bomb is alive must be paused (progress stays 19.75), got progress={live.ProgressHp} ready={live.ReadyTriggers(maxHp, amount)}";
-		}
-		live.CapBelowThreshold(maxHp, amount);
-		if (live.ProgressHp != 19.75m)
-		{
-			yield return $"round244: CapBelowThreshold must keep sub-threshold remainder 19.75, got {live.ProgressHp}";
-		}
-		_ = live.Observe(maxHp, 74, -6m);
-		if (live.ProgressHp != 25.75m || live.ReadyTriggers(maxHp, amount) != 0)
-		{
-			yield return $"round244: 6-point strike after killing the bomb must not re-summon (25.75/80.25), got progress={live.ProgressHp} ready={live.ReadyTriggers(maxHp, amount)}";
-		}
-		_ = live.Observe(maxHp, 20, -54m);
-		if (live.ProgressHp != 79.75m || live.ReadyTriggers(maxHp, amount) != 0)
-		{
-			yield return $"round244: 54 more damage should stop one point short (79.75/80.25), got progress={live.ProgressHp} ready={live.ReadyTriggers(maxHp, amount)}";
-		}
-		_ = live.Observe(maxHp, 19, -1m);
-		if (live.ProgressHp != 80.75m || live.ReadyTriggers(maxHp, amount) != 1 || !live.TryConsumeTrigger(maxHp, amount) || live.ProgressHp != 0.5m)
-		{
-			yield return $"round244: next 1 damage should fill the fresh band and summon once leaving 0.5 HP, got progress={live.ProgressHp} ready={live.ReadyTriggers(maxHp, amount)}";
-		}
-
-		// 2) 存活炸弹期间 120 次 1 点伤害全都不得累计；清掉炸弹后的第 1 点伤害只记 1 HP，不得直接补召。
-		var chip = default(BombardierChargeState);
-		for (int hp = maxHp - 1; hp >= 200; hp--)
-		{
-			_ = chip.Observe(maxHp, hp, -1m, accumulateDamage: false);
-		}
-		if (chip.ProgressHp != 0m || chip.ReadyTriggers(maxHp, amount) != 0)
-		{
-			yield return $"round244: 121 one-point hits while gas bomb is alive must not accumulate, got progress={chip.ProgressHp}";
-		}
-		_ = chip.Observe(maxHp, 199, -1m);
-		if (chip.ProgressHp != 1m || chip.ReadyTriggers(maxHp, amount) != 0)
-		{
-			yield return $"round244: first 1-point hit after clearing the bomb must only carry 1 HP, got progress={chip.ProgressHp} ready={chip.ReadyTriggers(maxHp, amount)}";
-		}
-
-		// 3) 单次大伤害跨多段：321→80 有 241 HP（3 段），一次事件只召 1 只并丢弃溢出整段，只余 0.25 HP。
-		var burst = default(BombardierChargeState);
-		_ = burst.Observe(maxHp, 80, -241m);
-		if (burst.ReadyTriggers(maxHp, amount) != 3 || !burst.TryConsumeTrigger(maxHp, amount) || burst.ProgressHp != 0.25m || burst.ReadyTriggers(maxHp, amount) != 0)
-		{
-			yield return $"round244: 321->80 burst must consume one of 3 bands and discard overflow, leaving 0.25 HP, got progress={burst.ProgressHp} ready={burst.ReadyTriggers(maxHp, amount)}";
-		}
-		_ = burst.Observe(maxHp, 79, -1m);
-		if (burst.ProgressHp != 1.25m || burst.ReadyTriggers(maxHp, amount) != 0)
-		{
-			yield return $"round244: 1-point chip after burst must not trigger from discarded overflow, got progress={burst.ProgressHp}";
-		}
-
-		// 4) CapBelowThreshold：旧状态/异常路径遗留下多段欠账时，占位期间只保留不足一段的余量。
-		var carried = default(BombardierChargeState);
-		_ = carried.Observe(100, 30, -70m);
-		if (carried.ReadyTriggers(100, 25) != 2)
-		{
-			yield return "round244: setup 100->30 should hold 2 bands";
-		}
-		carried.CapBelowThreshold(100, 25);
-		if (carried.ProgressHp != 20m || carried.ReadyTriggers(100, 25) != 0)
-		{
-			yield return $"round244: CapBelowThreshold should drop 2 full bands and keep 20 HP remainder, got {carried.ProgressHp}";
-		}
-
-		// 5) 待复活（幻像/同生共死）炸弹占位期间保留旧兼容：允许继续累计，满段用于加生命上限，且同样不保留多段。
-		var reviving = default(BombardierChargeState);
-		_ = reviving.Observe(maxHp, 221, -100m);
-		_ = reviving.TryConsumeTrigger(maxHp, amount);
-		_ = reviving.Observe(maxHp, 80, -141m, accumulateDamage: true);
-		if (reviving.ReadyTriggers(maxHp, amount) != 2 || !reviving.TryConsumeTrigger(maxHp, amount) || reviving.ProgressHp != 0.25m)
-		{
-			yield return $"round244: reviving-bomb path should keep accumulating (19.75+141=160.75, 2 ready) and consume one band leaving 0.25 HP, got progress={reviving.ProgressHp} ready={reviving.ReadyTriggers(maxHp, amount)}";
-		}
-
-		// 6) 仍可反复触发、不是固定 25/50/75 档位一次性：每次 27 点掉血在 27%、54%、81% 各触发 1 次，只留余量。
-		var cycles = default(BombardierChargeState);
-		int[] cycleHp = [100, 73, 46, 19];
-		decimal[] cycleRemainders = [2m, 4m, 6m];
-		int cycleSummons = 0;
-		for (int i = 1; i < cycleHp.Length; i++)
-		{
-			_ = cycles.Observe(100, cycleHp[i], cycleHp[i] - cycleHp[i - 1]);
-			bool consumed = cycles.ReadyTriggers(100, 25) >= 1 && cycles.TryConsumeTrigger(100, 25);
-			if (!consumed || cycles.ProgressHp != cycleRemainders[i - 1] || cycles.ReadyTriggers(100, 25) != 0)
-			{
-				yield return $"round244: rolling cycle {i} at -27 HP should trigger once and leave {cycleRemainders[i - 1]} HP, got progress={cycles.ProgressHp} ready={cycles.ReadyTriggers(100, 25)}";
-			}
-			else
-			{
-				cycleSummons++;
-			}
-		}
-		if (cycleSummons != 3)
-		{
-			yield return $"round244: expected 3 repeatable rolling summons at 27/54/81% lost, got {cycleSummons}";
-		}
-
-		// 7) 占位暂停期间回血仍会按净缺口回退余量（占位只暂停掉血累计，不冻结治疗回退）。
-		var pausedHeal = default(BombardierChargeState);
-		_ = pausedHeal.Observe(100, 72, -28m);
-		_ = pausedHeal.TryConsumeTrigger(100, 25);
-		_ = pausedHeal.Observe(100, 60, -12m, accumulateDamage: false);
-		if (pausedHeal.ProgressHp != 3m)
-		{
-			yield return $"round244: paused 12 damage must keep 3 HP remainder, got {pausedHeal.ProgressHp}";
-		}
-		_ = pausedHeal.Observe(100, 64, 4m);
-		if (pausedHeal.ProgressHp != 0m)
-		{
-			yield return $"round244: healing 60->64 (missing 40->36) during pause must roll back remainder 3 to 0, got {pausedHeal.ProgressHp}";
-		}
-
-		// 8) 源码/IL：Power 必须把占位判定传给 4 参 Observe，并在暂停时夹紧进度；规则必须用 modulo 丢弃溢出整段；旧 3 参重载保留。
-		MethodInfo? observe4 = typeof(BombardierChargeState).GetMethod("Observe", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(decimal), typeof(decimal), typeof(decimal), typeof(bool) }, null);
-		MethodInfo? observe3 = typeof(BombardierChargeState).GetMethod("Observe", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(decimal), typeof(decimal), typeof(decimal) }, null);
-		MethodInfo? cap = typeof(BombardierChargeState).GetMethod("CapBelowThreshold", BindingFlags.Instance | BindingFlags.NonPublic);
-		Type? stateMachine = typeof(BombardierEnemyPower).GetNestedTypes(BindingFlags.NonPublic).FirstOrDefault(static type => type.Name.Contains("AfterCurrentHpChanged", StringComparison.Ordinal));
-		MethodInfo? moveNext = stateMachine?.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-		if (observe4 == null || observe3 == null || cap == null || moveNext == null)
-		{
-			yield return "round244: missing Observe(..., bool) / legacy Observe / CapBelowThreshold / AfterCurrentHpChanged state machine";
-		}
-		else
-		{
-			bool callsObserve4 = false;
-			bool callsCap = false;
-			byte[]? il = moveNext.GetMethodBody()?.GetILAsByteArray();
-			if (il != null)
-			{
-				for (int i = 0; i <= il.Length - 5; i++)
-				{
-					if (il[i] is not (0x28 or 0x6F))
-					{
-						continue;
-					}
-					int token = BitConverter.ToInt32(il, i + 1);
-					try
-					{
-						MethodBase? called = moveNext.Module.ResolveMethod(token);
-						if (called != null && called.Module == observe4.Module && called.MetadataToken == observe4.MetadataToken)
-						{
-							callsObserve4 = true;
-						}
-						if (called != null && called.Module == cap.Module && called.MetadataToken == cap.MetadataToken)
-						{
-							callsCap = true;
-						}
-					}
-					catch (ArgumentException)
-					{
-					}
-				}
-			}
-			if (!callsObserve4 || !callsCap)
-			{
-				yield return "round244: AfterCurrentHpChanged IL must call 4-arg Observe and CapBelowThreshold";
-			}
-		}
-		string root = FindPackageDirectory();
-		string rulesSource = File.ReadAllText(Path.Combine(root, "src", "EnemyHexes", "BombardierRules.cs"));
-		string powerSource = File.ReadAllText(Path.Combine(root, "src", "EnemyHexes", "BombardierEnemyHex.cs"));
-		foreach (string marker in new[] { "if (accumulateDamage)", "_progressHp %= threshold;", "internal void CapBelowThreshold" })
-		{
-			if (!rulesSource.Contains(marker, StringComparison.Ordinal))
-			{
-				yield return $"round244: BombardierRules source missing marker {marker}";
-			}
-		}
-		foreach (string marker in new[] { "bool accumulateDamage = !hasLiveGasBomb && (!hasAnyDyingGasBomb || onlyDyingReviving);", "_state.Observe(creature.MaxHp, creature.CurrentHp, delta, accumulateDamage);", "_state.CapBelowThreshold(creature.MaxHp, Amount);", "炸弹占位中，本次掉血不计入下一段累计；" })
-		{
-			if (!powerSource.Contains(marker, StringComparison.Ordinal))
-			{
-				yield return $"round244: BombardierEnemyHex source missing marker {marker}";
-			}
-		}
-		if (rulesSource.Contains("_progressHp -= threshold;", StringComparison.Ordinal))
-		{
-			yield return "round244: old subtract-one-band consume returned; it banks overflow as repeated summons";
 		}
 	}
 

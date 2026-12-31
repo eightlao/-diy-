@@ -54,7 +54,7 @@
   "CHAMPION_BELT_RUNE.description": "Siempre que apliques [gold]Vulnerabilidad[/gold], aplica también [blue]1[/blue] de [gold]Debilidad[/gold].",
   "CHAMPION_BELT_RUNE.flavor": "Con el cinturón puesto, el fuerte no hace más que crecer.",
   "goldRichesRune.enemyDescription": "Los jugadores ganan un [blue]25 %[/blue]/[blue]40 %[/blue]/[blue]60 %[/blue] menos de [gold]Oro[/gold].",
-  "bombardierRune.enemyDescription": "Cada enemigo que haya perdido un [blue]50 %[/blue]/[blue]25 %[/blue]/[blue]15 %[/blue] de sus PV invoca [blue]1[/blue] [gold]Bomba de gas[/gold]. Solo puede haber [blue]1[/blue] [gold]Bomba de gas[/gold] al mismo tiempo.",
+  "bombardierRune.enemyDescription": "Cada enemigo que haya perdido un [blue]50 %[/blue]/[blue]25 %[/blue]/[blue]15 %[/blue] de sus PV invoca [blue]1[/blue] [gold]Bomba de gas[/gold]. Solo puede haber [blue]1[/blue] [gold]Bomba de gas[/gold] al mismo tiempo. La pérdida de PV de los enemigos [gold]Esbirro[/gold] no cuenta para la acumulación.",
   "RARE_TREASURE_RUNE.title": "Tesoro singular",
   "RARE_TREASURE_RUNE.description": "Sustituye [blue]18[/blue] ubicaciones aleatorias del mapa de cada Acto por Salas del tesoro. Cada Sala del tesoro tiene un [blue]65 %[/blue] de probabilidad de contener [blue]1[/blue] reliquia adicional.",
   "RARE_TREASURE_RUNE.flavor": "Un auténtico coleccionista jamás abre un solo cofre.",

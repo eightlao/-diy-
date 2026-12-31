@@ -54,7 +54,7 @@
   "CHAMPION_BELT_RUNE.description": "Chaque fois que vous appliquez [gold]Vulnérable[/gold], appliquez aussi [gold]Affaibli[/gold] ([blue]1[/blue]).",
   "CHAMPION_BELT_RUNE.flavor": "La ceinture bouclée, les forts ne font que gagner en force.",
   "goldRichesRune.enemyDescription": "Les joueurs gagnent [blue]25%[/blue]/[blue]40%[/blue]/[blue]60%[/blue] de [gold]Pièces d'or[/gold] en moins.",
-  "bombardierRune.enemyDescription": "Chaque ennemi ayant perdu [blue]50%[/blue]/[blue]25%[/blue]/[blue]15%[/blue] de ses PV invoque [blue]1[/blue] [gold]Bombe à gaz[/gold]. Il ne peut y avoir que [blue]1[/blue] [gold]Bombe à gaz[/gold] à la fois.",
+  "bombardierRune.enemyDescription": "Chaque ennemi ayant perdu [blue]50%[/blue]/[blue]25%[/blue]/[blue]15%[/blue] de ses PV invoque [blue]1[/blue] [gold]Bombe à gaz[/gold]. Il ne peut y avoir que [blue]1[/blue] [gold]Bombe à gaz[/gold] à la fois. Les PV perdus par les ennemis [gold]Sbire[/gold] ne comptent pas dans le cumul.",
   "RARE_TREASURE_RUNE.title": "Trésor rare",
   "RARE_TREASURE_RUNE.description": "Remplacez [blue]18[/blue] salles aléatoires de la carte de chaque Acte par des Salles au trésor. Chaque Salle au trésor a [blue]65%[/blue] de chances de contenir [blue]1[/blue] relique supplémentaire.",
   "RARE_TREASURE_RUNE.flavor": "Un vrai collectionneur ne se contente jamais d'un seul coffre.",
