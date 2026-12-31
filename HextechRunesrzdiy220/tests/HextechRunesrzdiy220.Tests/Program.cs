@@ -73,6 +73,7 @@ internal static class Program
 		problems.AddRange(CheckRound236Rules());
 		problems.AddRange(CheckRound237Rules());
 		problems.AddRange(CheckRound238Rules());
+		problems.AddRange(CheckRound241Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -1987,11 +1988,14 @@ internal static class Program
 		{
 			yield return "round241: old total-loss threshold condition returned; it re-summons inside the same 25% band";
 		}
+		Type? stateMachine = typeof(BombardierEnemyPower).GetNestedTypes(BindingFlags.NonPublic).FirstOrDefault(static type => type.Name.Contains("AfterCurrentHpChanged", StringComparison.Ordinal));
+		MethodInfo? moveNext = stateMachine?.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 		MethodInfo? observeMethod = typeof(BombardierChargeState).GetMethod("Observe", BindingFlags.Instance | BindingFlags.NonPublic);
-		MethodInfo? afterHpChanged = typeof(BombardierEnemyPower).GetMethod(nameof(BombardierEnemyPower.AfterCurrentHpChanged), BindingFlags.Instance | BindingFlags.Public);
-		if (!IlCalls(afterHpChanged, observeMethod))
+		MethodInfo? decideMethod = typeof(BombardierRules).GetMethod(nameof(BombardierRules.DecideAction), BindingFlags.Static | BindingFlags.NonPublic);
+		MethodInfo? consumeMethod = typeof(BombardierChargeState).GetMethod("TryConsumePending", BindingFlags.Instance | BindingFlags.NonPublic);
+		if (!IlCalls(moveNext, observeMethod) || !IlCalls(moveNext, decideMethod) || !IlCalls(moveNext, consumeMethod))
 		{
-			yield return "round241: AfterCurrentHpChanged must call BombardierChargeState.Observe";
+			yield return "round241: AfterCurrentHpChanged IL must call Observe/DecideAction/TryConsumePending";
 		}
 		string zhs = File.ReadAllText(Path.Combine(root, "assets", "localization", "zhs", "relics.json"));
 		if (!zhs.Contains("bombardierRune.enemyDescription", StringComparison.Ordinal) || !zhs.Contains("50%", StringComparison.Ordinal) || !zhs.Contains("气态炸弹", StringComparison.Ordinal))
