@@ -76,6 +76,9 @@ internal static partial class Program
 		foreach (string marker in new[]
 		{
 			"CompleteAfterObtainAsync(__result, __state)", "ClearVisitedMapCoordsDebug()", "ActFloor = plan.TargetFloor",
+			"int nextRoomId = runState.NextRoomId", "while (runState.NextRoomId < nextRoomId)",
+			"runState.CurrentActIndex != state.ActIndex", "!ReferenceEquals(runState.CurrentRoom, state.Room)",
+			"GoldenCompassObtainState.Capture(runState, GoldenCompassMapRules.Capture(runState))",
 			"currentPoint.PointType = plan.Source.PointType",
 			"manager.MapSelectionSynchronizer?.OnLocationChanged(runState.MapLocation)",
 			"manager.RunLocationTargetedBuffer?.OnLocationChanged(runState.RunLocation)",
@@ -226,11 +229,17 @@ internal static partial class Program
 		applyRun.Map = golden;
 		applyRun.AddVisitedMapCoord(new MapCoord(0, 5));
 		applyRun.ActFloor = 6;
+		for (int i = 0; i < 3; i++)
+		{
+			applyRun.GetAndIncrementNextRoomId();
+		}
+		int nextRoomBefore = applyRun.NextRoomId;
 		GoldenCompassSourcePosition applySource = GoldenCompassMapRules.Capture(applyRun);
 		GoldenCompassMapPlan applyPlan = GoldenCompassMapRules.CreatePlan(applySource, golden);
 		GoldenCompassMapRules.Apply(applyRun, applyPlan);
 		Check(applyRun.VisitedMapCoords.Select(static coord => $"{coord.col},{coord.row}").SequenceEqual(new[] { "3,0", "3,1", "3,2", "3,3", "3,4", "3,5" }), "apply regular: visited path must be (3,0)..(3,5)");
 		Check(applyRun.CurrentMapCoord is { } applyCurrent && applyCurrent.Equals(new MapCoord(3, 5)) && applyRun.ActFloor == 6, "apply regular: current (3,5), floor 6");
+		Check(nextRoomBefore == 3 && applyRun.NextRoomId == nextRoomBefore, "apply must restore NextRoomId (3) instead of resetting it to 0 for same-node child rooms");
 		Check(applyRun.Map.GetPoint(3, 5)!.Children.Count == 1 && applyRun.Map.GetPoint(3, 5)!.Children.Single().coord.Equals(new MapCoord(3, 6)), "apply regular: next travelable node must be (3,6)");
 
 		RunState bossApplyRun = CreateGoldenCompassRun(1, secondBoss: true);
@@ -251,7 +260,9 @@ internal static partial class Program
 		completeRun.Map = golden;
 		completeRun.AddVisitedMapCoord(new MapCoord(1, 5));
 		completeRun.ActFloor = 6;
-		GoldenCompassObtainState obtainState = new(completeRun, GoldenCompassMapRules.Capture(completeRun));
+		GoldenCompassSourcePosition completeSource = GoldenCompassMapRules.Capture(completeRun);
+		GoldenCompassObtainState obtainState = GoldenCompassObtainState.Capture(completeRun, completeSource);
+		Check(obtainState.ActIndex == completeRun.CurrentActIndex && ReferenceEquals(obtainState.Room, completeRun.CurrentRoom), "state must capture current act and room for late-remap guard");
 		GoldenCompassMapRules.CompleteAfterObtainAsync(Task.CompletedTask, obtainState).GetAwaiter().GetResult();
 		Check(completeRun.CurrentMapCoord is { } completeCurrent && completeCurrent.Equals(new MapCoord(3, 5)) && completeRun.ActFloor == 6 && completeRun.VisitedMapCoords.Count == 6, "CompleteAfterObtainAsync must remap old visited to golden row 5 after vanilla generation");
 
@@ -266,7 +277,7 @@ internal static partial class Program
 		restRun.ActFloor = 8;
 		GoldenCompassSourcePosition restSource = GoldenCompassMapRules.Capture(restRun);
 		Check(restSource.Kind == GoldenCompassNodeKind.Regular && restSource.Row == 7 && restSource.PointType == MapPointType.RestSite, "capture old rest site current type");
-		GoldenCompassObtainState restState = new(restRun, restSource);
+		GoldenCompassObtainState restState = GoldenCompassObtainState.Capture(restRun, restSource);
 		restRun.Map = golden;
 		GoldenCompassMapRules.CompleteAfterObtainAsync(Task.CompletedTask, restState).GetAwaiter().GetResult();
 		Check(restRun.CurrentMapCoord is { } restCurrent && restCurrent.Equals(new MapCoord(3, 7)) && restRun.ActFloor == 8 && restRun.CurrentMapPoint?.PointType == MapPointType.RestSite, "current node (3,7) must keep RestSite type for top bar and 072/073/074");

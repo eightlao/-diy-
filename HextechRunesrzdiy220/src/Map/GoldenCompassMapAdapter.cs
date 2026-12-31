@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace HextechRunesrzdiy220;
@@ -46,7 +47,22 @@ internal readonly record struct GoldenCompassMapPlan(
 }
 
 /// <summary>获得黄金罗盘前的快照，经 Harmony <c>__state</c> 从原版前/后缀之间传递。</summary>
-internal sealed record GoldenCompassObtainState(RunState RunState, GoldenCompassSourcePosition Source);
+internal sealed record GoldenCompassObtainState(RunState RunState, GoldenCompassSourcePosition Source)
+{
+	internal int ActIndex { get; init; }
+
+	internal AbstractRoom? Room { get; init; }
+
+	/// <summary>同时记下领取时的幕与房间，供后缀确认异步完成后仍处于同一位置。</summary>
+	internal static GoldenCompassObtainState Capture(RunState runState, GoldenCompassSourcePosition source)
+	{
+		return new(runState, source)
+		{
+			ActIndex = runState.CurrentActIndex,
+			Room = runState.CurrentRoom
+		};
+	}
+}
 
 /// <summary>
 /// 黄金罗盘的地图重建规则。原版 <c>AfterObtained</c> 会调用 <c>GenerateMap()</c>，新图只有第 3 列的一条路径，
@@ -170,11 +186,19 @@ internal static class GoldenCompassMapRules
 	/// <summary>把重建后的访问路径、所在楼层与标记写回。调用前由原版 GenerateMap 完成地图替换。</summary>
 	internal static void Apply(RunState runState, GoldenCompassMapPlan plan)
 	{
+		// AddVisitedMapCoord 每次都会把 NextRoomId 归零；同一地图节点内可能有事件→战斗等子房间，
+		// 直接重放整条路径会把当前节点已用掉的房间 ID 重置，导致后续子房间 ID 与父房间冲突。先记下再补回。
+		int nextRoomId = runState.NextRoomId;
+
 		// ClearVisitedMapCoordsDebug 会同时把 ActFloor 归零；随后逐项补回并设定正确楼层。
 		runState.ClearVisitedMapCoordsDebug();
 		foreach (MapCoord coord in plan.Visited)
 		{
 			runState.AddVisitedMapCoord(coord);
+		}
+		while (runState.NextRoomId < nextRoomId)
+		{
+			runState.GetAndIncrementNextRoomId();
 		}
 		runState.ActFloor = plan.TargetFloor;
 
@@ -215,6 +239,20 @@ internal static class GoldenCompassMapRules
 	{
 		await original;
 		RunState runState = state.RunState;
+
+		// 联机时远端奖励重放是 fire-and-forget，可能在原版 GenerateMap 期间已经推进房间/换幕。
+		// 这种迟到任务不能再重写新地图的访问记录/位置同步，否则会与移动或下一幕生成交错；跳过并记日志。
+		RunManager manager = RunManager.Instance;
+		bool tracksRun = manager.DebugOnlyGetState() != null;
+		if ((tracksRun && !ReferenceEquals(manager.DebugOnlyGetState(), runState))
+			|| runState.CurrentActIndex != state.ActIndex
+			|| !ReferenceEquals(runState.CurrentRoom, state.Room)
+			|| (tracksRun && (manager.IsChangingRooms || manager.IsCleaningUp)))
+		{
+			PackLog.Warn(LogTag, $"skip golden compass remap because the run/room moved while the original AfterObtained was running (act {state.ActIndex}->{runState.CurrentActIndex}, changingRooms={manager.IsChangingRooms}).");
+			return;
+		}
+
 		ActMap map = runState.Map;
 		if (!IsGoldenPathMap(map))
 		{
@@ -264,7 +302,7 @@ internal static class GoldenCompassMapAdapter
 			{
 				if (__instance.Owner?.RunState is RunState runState)
 				{
-					__state = new GoldenCompassObtainState(runState, GoldenCompassMapRules.Capture(runState));
+					__state = GoldenCompassObtainState.Capture(runState, GoldenCompassMapRules.Capture(runState));
 				}
 			}
 			catch (Exception ex)
