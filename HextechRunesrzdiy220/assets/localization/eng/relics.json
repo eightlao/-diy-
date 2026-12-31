@@ -654,5 +654,6 @@
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
   "RZDIY_HEX117_RUNE.description_fire_curse": "Gain Energy at the start of each turn. You cannot see room types other than Rest Sites.",
   "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "You cannot see room types other than Rest Sites.",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "You cannot see room types other than Rest Sites."
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "You cannot see room types other than Rest Sites.",
+  "rzdiyHex161Rune.selectionFooter": "When obtained, add 3 [gold]{CardName}[/gold] to your deck."
 }

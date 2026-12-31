@@ -654,5 +654,6 @@
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
   "RZDIY_HEX117_RUNE.description_fire_curse": "Ganhe Energia no início de cada turno. Você não pode ver tipos de sala além de Locais de Descanso.",
   "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "Você não pode ver tipos de sala além de Locais de Descanso.",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "Você não pode ver tipos de sala além de Locais de Descanso."
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "Você não pode ver tipos de sala além de Locais de Descanso.",
+  "rzdiyHex161Rune.selectionFooter": "Ao obter, adicione 3 [gold]{CardName}[/gold] ao seu deck."
 }

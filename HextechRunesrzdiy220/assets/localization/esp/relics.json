@@ -654,5 +654,6 @@
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
   "RZDIY_HEX117_RUNE.description_fire_curse": "Obtienes Energía al inicio de cada turno. No puedes ver los tipos de sala que no sean los puntos de descanso.",
   "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "No puedes ver los tipos de sala que no sean los puntos de descanso.",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "No puedes ver los tipos de sala que no sean los puntos de descanso."
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "No puedes ver los tipos de sala que no sean los puntos de descanso.",
+  "rzdiyHex161Rune.selectionFooter": "Al obtenerlo, añade 3 [gold]{CardName}[/gold] a tu mazo."
 }

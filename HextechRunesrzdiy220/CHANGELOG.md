@@ -1,4 +1,16 @@
 # 更新日志
+## 0.1.55
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【升级：完美打击：拾起补牌 1→3（选牌 footer 同步 3 张；描述不显示括号内容）】
+- **需求同步**：工作簿 E194 已改为「你的完美打击现在会将你的所有卡判定为打击（拾起时，获得三张完美打击，括号内容不显示）」。
+- **实现**：`RzdiyHex161Rune` 覆写 `AfterObtained`，直接 `AddCardCopiesToDeckOrHand<PerfectedStrike>(3)`，不再调用基类固定补 1 张；`HasUponPickupEffect` 仍为 true。选牌界面底部补卡小字由基类默认“1 张”改为新 key `rzdiyHex161Rune.selectionFooter` 的“3 张”（11 语同步），保证界面显示与实际发放一致。
+- **文本（括号内容不显示）**：H194、「图标与描述」B196、11 语 `RZDIY_HEX161_RUNE.description` 保持原文，不把“拾起时获得三张完美打击”写进游戏内描述；仅在选牌 footer 小字中显示 3 张。
+- **兼容**：完美打击“你的所有牌视为打击”的标签补丁不变；其他升级类海克斯仍走基类补 1 张；无模型/补丁/原版方法清单变化。
+- **验证**：build 0 警告 0 错误；tests 通过（新增 `CheckRound246Rules`：补牌常量 3、`AfterObtained` IL 调用 `AddCardCopiesToDeckOrHand<PerfectedStrike>` 且不调用基类、footer 覆写、11 语 footer 与描述检查）；validator 通过；PCK 因新增 11 语 footer 重打包并 verify 通过；补丁/模型/原版方法快照不变。未实机。
+- **版本与发布**：版本号 0.1.55；0.1.54 归档到旧版本；本轮同步 GitHub 与创意工坊。
+
 ## 0.1.54
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。

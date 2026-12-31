@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.CardSelection;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Monsters;
@@ -329,15 +330,34 @@ public sealed class RzdiyHex160Rune : PackHexRune
 	}
 }
 
-/// <summary>「升级：完美打击」（铁甲战士，彩）：获得时补 1 张完美打击（原版 CardUpgradeRuneBase 的 footer 小字）；你的所有牌都视为打击。</summary>
+/// <summary>「升级：完美打击」（铁甲战士，彩）：拾起时补 3 张完美打击（E194 括号内容不显示，H194/游戏内描述保持原文；选牌 footer 同步显示 3 张）；你的所有牌都视为打击。</summary>
 public sealed class RzdiyHex161Rune : CardUpgradeRuneBase<PerfectedStrike>
 {
+	internal const int PickupCardCopies = 3;
+
 	protected override bool IsAvailableForCharacter(Player player) => PackHexRune.IsCharacterAllowed(GetType(), player);
 
 	public override async Task AfterObtained()
 	{
-		await base.AfterObtained();
+		// E194：拾起时获得三张完美打击。父类固定只补 1 张，这里直接按三张发放，不能再走基类实现。
+		await AddCardCopiesToDeckOrHand<PerfectedStrike>(PickupCardCopies);
 		Flash();
+	}
+
+	// E194 括号内容不进入遗物描述（H194 保持原文）；选牌界面底部原有补卡小字按实际数量显示 3 张。
+	public override string? GetSelectionFooterText()
+	{
+		try
+		{
+			LocString footer = new("relics", "rzdiyHex161Rune.selectionFooter");
+			footer.Add("CardName", ModelDb.Card<PerfectedStrike>().Title);
+			return footer.GetFormattedText();
+		}
+		catch (LocException ex)
+		{
+			PackLog.Warn("RzdiyHex161", $"Selection footer skipped: {ex.Message}");
+			return null;
+		}
 	}
 }
 

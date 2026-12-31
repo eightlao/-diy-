@@ -654,5 +654,6 @@
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
   "RZDIY_HEX117_RUNE.description_fire_curse": "В начале хода получите энергию. Вы не можете видеть типы комнат, кроме лагерей.",
   "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "Вы не можете видеть типы комнат, кроме лагерей.",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "Вы не можете видеть типы комнат, кроме лагерей."
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "Вы не можете видеть типы комнат, кроме лагерей.",
+  "rzdiyHex161Rune.selectionFooter": "При получении добавьте 3 карты [gold]{CardName}[/gold] в колоду."
 }

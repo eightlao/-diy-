@@ -654,5 +654,6 @@
   "RZDIY_HEX188_RUNE.flavor": "五个战神排队上场，嗓门一个比一个大。",
   "RZDIY_HEX117_RUNE.description_fire_curse": "在回合开始时获得能量，你无法看清火堆以外的房间类型",
   "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "你无法看清火堆以外的房间类型",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "你无法看清火堆以外的房间类型"
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "你无法看清火堆以外的房间类型",
+  "rzdiyHex161Rune.selectionFooter": "获得时，将3张[gold]{CardName}[/gold]加入你的牌组。"
 }

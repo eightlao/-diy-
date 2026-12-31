@@ -654,5 +654,6 @@
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
   "RZDIY_HEX117_RUNE.description_fire_curse": "턴 시작 시 에너지를 얻습니다. 휴식 장소 이외의 방 종류는 볼 수 없습니다.",
   "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "휴식 장소 이외의 방 종류는 볼 수 없습니다.",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "휴식 장소 이외의 방 종류는 볼 수 없습니다."
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "휴식 장소 이외의 방 종류는 볼 수 없습니다.",
+  "rzdiyHex161Rune.selectionFooter": "획득 시, [gold]{CardName}[/gold] 카드 3장을 덱에 추가합니다."
 }

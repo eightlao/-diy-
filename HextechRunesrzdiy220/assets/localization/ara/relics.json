@@ -654,5 +654,6 @@
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
   "RZDIY_HEX117_RUNE.description_fire_curse": "اكسب طاقة في بداية كل دور. لا يمكنك رؤية أنواع الغرف غير مواقع الراحة.",
   "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "لا يمكنك رؤية أنواع الغرف غير مواقع الراحة.",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "لا يمكنك رؤية أنواع الغرف غير مواقع الراحة."
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "لا يمكنك رؤية أنواع الغرف غير مواقع الراحة.",
+  "rzdiyHex161Rune.selectionFooter": "عند الحصول عليه، أضف 3 [gold]{CardName}[/gold] إلى مجموعتك."
 }

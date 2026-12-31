@@ -654,5 +654,6 @@
   "RZDIY_HEX188_RUNE.flavor": "Five war gods queue up, each louder than the last.",
   "RZDIY_HEX117_RUNE.description_fire_curse": "ตอนเริ่มต้นเทิร์น ได้รับพลังงาน คุณไม่สามารถเห็นประเภทของห้องอื่นนอกจากจุดพัก",
   "RZDIY_HEX169_ENEMY_RUNE.description_fire_curse": "คุณไม่สามารถเห็นประเภทของห้องอื่นนอกจากจุดพัก",
-  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "คุณไม่สามารถเห็นประเภทของห้องอื่นนอกจากจุดพัก"
+  "rzdiyHex169EnemyRune.enemyDescription_fire_curse": "คุณไม่สามารถเห็นประเภทของห้องอื่นนอกจากจุดพัก",
+  "rzdiyHex161Rune.selectionFooter": "เมื่อได้รับ เพิ่ม [gold]{CardName}[/gold] 3 ใบลงในกองการ์ดของคุณ"
 }
