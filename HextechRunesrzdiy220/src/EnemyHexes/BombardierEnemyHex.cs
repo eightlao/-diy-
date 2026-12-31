@@ -6,9 +6,8 @@ using System.Runtime.CompilerServices;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>敌方「炸弹人」：敌人每累计损失最大生命的 50%/25%/15%（即层数）为一档，每档召唤一只气态炸弹；场上同时最多一只。
-/// 同一档内不会因炸弹消失而重复召唤；一次大伤害跨过多档、或跨档时炸弹仍占位，会把已跨过的档位保留到后续掉血再兑现（不设每场战斗总次数硬上限）。
-/// 与「仆从大师」/「同生共死」共存时：带幻像或生命链接的气态炸弹死亡后仍占位（等复活），不再召唤新炸弹（避免多只并存/重叠），改为给它加一只气态炸弹的生命上限（只加上限，不复活）。</summary>
+/// <summary>敌方「炸弹人」：敌人已损失生命达到最大生命的 50%/25%/15%（即层数）时，召唤一只气态炸弹；场上同时最多一只，炸弹消失后再次失血可再召唤（不设每场战斗一次的硬上限）。
+/// 与「仆从大师」共存时：带幻像的气态炸弹死亡后仍占位（等复活），不再召唤新炸弹（避免多只并存/重叠），改为给它加一只气态炸弹的生命上限（只加上限，不复活）。</summary>
 public sealed class BombardierEnemyPower : EnemyHexPower
 {
 	private const string LogTag = "Bombardier";
@@ -16,9 +15,6 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 	// 气态炸弹召唤完成时（已含多人、敌方海克斯的生命上限加成）的上限快照。
 	// 幻像炸弹死亡后再“加一个气态炸弹的生命上限”时用它做基础值，避免把已经加过的上限再滚雪球。
 	private static readonly ConditionalWeakTable<Creature, StrongBox<int>> BombBaseMaxHp = new();
-
-	// 每个能力实例（每名敌人）各自记账；值类型随 Model 浅克隆复制，避免多个敌人共享档位进度。
-	private BombardierThresholdState _thresholds;
 
 	public override async Task AfterCurrentHpChanged(Creature creature, decimal delta)
 	{
@@ -28,99 +24,49 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 			|| creature.MaxHp <= 0
 			|| Amount <= 0
 			|| creature.Monster is GasBomb
-			|| creature.CombatState is not { } combatState)
+			|| (creature.MaxHp - creature.CurrentHp) * 100m / creature.MaxHp < Amount
+			|| creature.CombatState is not { } combatState
+
+			// 场上已有活着的气态炸弹时跳过；等它消失后，下一次失去生命再判定召唤（不设每场一次上限）。
+			|| combatState.Enemies.Any(static enemy => enemy is { IsAlive: true, Monster: GasBomb }))
 		{
 			return;
 		}
 
-		// 掉血前的生命（delta 是本次当前生命变化量，掉血时为负）。按累计失血每 Amount% 记一档，
-		// 而不是“到达阈值后每次掉血都触发”：后者会在炸弹被清掉后、同一 25% 区间内反复召唤。
-		decimal previousHp = creature.CurrentHp - delta;
-		int newlyReached = _thresholds.Observe(creature.MaxHp, creature.CurrentHp, previousHp, Amount);
-		if (newlyReached > 0)
-		{
-			PackLog.Info(LogTag, $"炸弹人：{creature.CurrentHp}/{creature.MaxHp} 生命，按 {Amount}% 档位新增 {newlyReached} 次待结算（当前积压 {_thresholds.Pending}）。");
-		}
-
-		if (_thresholds.Pending <= 0)
-		{
-			return;
-		}
-
-		bool hasLiveGasBomb = combatState.Enemies.Any(static enemy => enemy is { IsAlive: true, Monster: GasBomb });
+		// 仆从大师的幻像、同生共死的生命链接都会让死掉的气态炸弹留在场上（等它自己复活）。此时不能再召新炸弹——
+		// 那会与死亡中的炸弹同时存在，站位也会重叠。改为给死亡中的炸弹加“一只气态炸弹的生命上限”：
+		// 只加上限、不动当前生命、不复活；之后它照 Illusion 的 ReviveMove / 生命链接的 50% 复活按新上限回血。
+		// 同生共死与炸弹人共存就用同款逻辑（和仆从大师+炸弹人一致）。
 		List<Creature> dyingRevivingBombs = combatState.Enemies
 			.Where(static enemy => !enemy.IsAlive && enemy.Monster is GasBomb
 				&& (enemy.HasPower<IllusionPower>() || enemy.HasPower<RzdiyHex186EnemyPower>()))
 			.ToList();
-		bool hasAnyDyingGasBomb = !hasLiveGasBomb && combatState.Enemies.Any(static enemy => enemy.Monster is GasBomb);
-		BombardierAction action = BombardierRules.DecideAction(hasLiveGasBomb, dyingRevivingBombs.Count > 0, hasAnyDyingGasBomb, _thresholds.Pending);
-		switch (action)
+		if (dyingRevivingBombs.Count > 0)
 		{
-			case BombardierAction.None:
-				return;
-			case BombardierAction.Wait:
-				if (newlyReached > 0)
-				{
-					PackLog.Info(LogTag, hasLiveGasBomb
-						? $"已有存活的气态炸弹，保留 {_thresholds.Pending} 次待结算，不在同一档位重复召唤。"
-						: $"死亡中的气态炸弹仍占位，保留 {_thresholds.Pending} 次待结算。");
-				}
+			foreach (Creature dyingBomb in dyingRevivingBombs)
+			{
+				int baseMaxHp = Math.Max(1, BombBaseMaxHp.TryGetValue(dyingBomb, out StrongBox<int>? baseHp) ? baseHp.Value : dyingBomb.MaxHp);
+				await CreatureCmd.SetMaxHp(dyingBomb, dyingBomb.MaxHp + baseMaxHp);
+			}
 
-				return;
-			case BombardierAction.BuffDyingBombs:
-				if (!_thresholds.TryConsumePending())
-				{
-					return;
-				}
-
-				int applied = 0;
-				try
-				{
-					foreach (Creature dyingBomb in dyingRevivingBombs)
-					{
-						int baseMaxHp = Math.Max(1, BombBaseMaxHp.TryGetValue(dyingBomb, out StrongBox<int>? baseHp) ? baseHp.Value : dyingBomb.MaxHp);
-						await CreatureCmd.SetMaxHp(dyingBomb, dyingBomb.MaxHp + baseMaxHp);
-						applied++;
-					}
-				}
-				catch (Exception ex)
-				{
-					if (applied == 0)
-					{
-						_thresholds.RefundPending();
-					}
-
-					PackLog.Warn(LogTag, $"增加待复活气态炸弹上限失败：{ex.GetType().Name}: {ex.Message}");
-				}
-
-				return;
-			case BombardierAction.Summon:
-				if (!_thresholds.TryConsumePending())
-				{
-					return;
-				}
-
-				try
-				{
-					string? slot = combatState.Encounter?.GetNextSlot(combatState);
-					bool hasSlot = !string.IsNullOrEmpty(slot);
-					Creature bomb = await CreatureCmd.Add<GasBomb>(combatState, hasSlot ? slot : null);
-					if (!hasSlot)
-					{
-						BombLayout.Place(combatState, bomb);
-					}
-
-					BombBaseMaxHp.AddOrUpdate(bomb, new StrongBox<int>(Math.Max(1, bomb.MaxHp)));
-					PackLog.Info(LogTag, $"已按掉血档位召唤气态炸弹（剩余待结算 {_thresholds.Pending} 次）。");
-				}
-				catch (Exception ex)
-				{
-					_thresholds.RefundPending();
-					PackLog.Warn(LogTag, $"召唤气态炸弹失败，已保留待结算档位：{ex.GetType().Name}: {ex.Message}");
-				}
-
-				return;
+			return;
 		}
+
+		// 其它“死亡中但还没从 Enemies 里移走”的气态炸弹也占位：本次不召唤，下次失血再判定。
+		if (combatState.Enemies.Any(static enemy => enemy.Monster is GasBomb))
+		{
+			return;
+		}
+
+		string? slot = combatState.Encounter?.GetNextSlot(combatState);
+		bool hasSlot = !string.IsNullOrEmpty(slot);
+		Creature bomb = await CreatureCmd.Add<GasBomb>(combatState, hasSlot ? slot : null);
+		if (!hasSlot)
+		{
+			BombLayout.Place(combatState, bomb);
+		}
+
+		BombBaseMaxHp.AddOrUpdate(bomb, new StrongBox<int>(Math.Max(1, bomb.MaxHp)));
 	}
 
 	public override Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature, CardModel? source, bool wasRemovalPrevented, float deathAnimLength)
