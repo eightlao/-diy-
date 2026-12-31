@@ -1,7 +1,7 @@
+using Godot;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
-using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace HextechRunesrzdiy220;
@@ -51,15 +51,12 @@ internal sealed record GoldenCompassObtainState(RunState RunState, GoldenCompass
 {
 	internal int ActIndex { get; init; }
 
-	internal AbstractRoom? Room { get; init; }
-
-	/// <summary>同时记下领取时的幕与房间，供后缀确认异步完成后仍处于同一位置。</summary>
+	/// <summary>记下领取时的幕；迟到重放若已换幕就不再改写新一幕的地图。</summary>
 	internal static GoldenCompassObtainState Capture(RunState runState, GoldenCompassSourcePosition source)
 	{
 		return new(runState, source)
 		{
-			ActIndex = runState.CurrentActIndex,
-			Room = runState.CurrentRoom
+			ActIndex = runState.CurrentActIndex
 		};
 	}
 }
@@ -183,42 +180,91 @@ internal static class GoldenCompassMapRules
 		return plan.Visited.All(map.HasPoint);
 	}
 
-	/// <summary>把重建后的访问路径、所在楼层与标记写回。调用前由原版 GenerateMap 完成地图替换。</summary>
+	/// <summary>把重建后的访问路径、所在楼层、当前节点类型写回；位置通知立即更新，地图界面刷新在换房期间延后到下一帧。</summary>
 	internal static void Apply(RunState runState, GoldenCompassMapPlan plan)
 	{
-		// AddVisitedMapCoord 每次都会把 NextRoomId 归零；同一地图节点内可能有事件→战斗等子房间，
-		// 直接重放整条路径会把当前节点已用掉的房间 ID 重置，导致后续子房间 ID 与父房间冲突。先记下再补回。
-		int nextRoomId = runState.NextRoomId;
-
-		// ClearVisitedMapCoordsDebug 会同时把 ActFloor 归零；随后逐项补回并设定正确楼层。
-		runState.ClearVisitedMapCoordsDebug();
-		foreach (MapCoord coord in plan.Visited)
+		bool alreadyApplied = IsPlanCurrent(runState, plan);
+		if (!alreadyApplied)
 		{
-			runState.AddVisitedMapCoord(coord);
-		}
-		while (runState.NextRoomId < nextRoomId)
-		{
-			runState.GetAndIncrementNextRoomId();
-		}
-		runState.ActFloor = plan.TargetFloor;
+			// AddVisitedMapCoord 每次都会把 NextRoomId 归零；同一地图节点内可能有事件→战斗等子房间，
+			// 直接重放整条路径会把当前节点已用掉的房间 ID 重置，导致后续子房间 ID 与父房间冲突。先记下再补回。
+			int nextRoomId = runState.NextRoomId;
 
-		// 当前节点保留旧房间的类型（只影响这一个已访问节点，后续节点仍全部是黄金路径节点）：
-		// 否则当前实际房间与地图节点类型不一致，会带错顶栏图标，并让休息处上的 072/073/074 判定失效。
-		if (plan.Source.PointType != MapPointType.Unassigned
-			&& plan.CurrentCoord is { } currentCoord
-			&& runState.Map.GetPoint(currentCoord) is { } currentPoint)
-		{
-			currentPoint.PointType = plan.Source.PointType;
+			// ClearVisitedMapCoordsDebug 会同时把 ActFloor 归零；随后逐项补回并设定正确楼层。
+			runState.ClearVisitedMapCoordsDebug();
+			foreach (MapCoord coord in plan.Visited)
+			{
+				runState.AddVisitedMapCoord(coord);
+			}
+			if (VanillaMembers.NextRoomId != null)
+			{
+				VanillaMembers.NextRoomId.SetValue(runState, nextRoomId);
+			}
+			else
+			{
+				while (runState.NextRoomId < nextRoomId)
+				{
+					runState.GetAndIncrementNextRoomId();
+				}
+			}
+			runState.ActFloor = plan.TargetFloor;
+
+			// 当前节点保留旧房间的类型（只影响这一个已访问节点，后续节点仍全部是黄金路径节点）：
+			// 否则当前实际房间与地图节点类型不一致，会带错顶栏图标，并让休息处上的 072/073/074 判定失效。
+			if (plan.Source.PointType != MapPointType.Unassigned
+				&& plan.CurrentCoord is { } currentCoord
+				&& runState.Map.GetPoint(currentCoord) is { } currentPoint)
+			{
+				currentPoint.PointType = plan.Source.PointType;
+			}
 		}
 
-		// 位置已经改变，必须像原版 AfterMapLocationChanged 一样通知选点与位置消息缓冲：
-		// 否则 MapSelectionSynchronizer 仍按旧坐标接受投票，新节点会“亮但点不动”；
-		// RunLocationTargetedBuffer 也会把发往新位置的奖励/事件消息一直挂起。
+		// 位置已经改变，需要像原版 AfterMapLocationChanged 一样更新选点来源；否则新图票会按旧坐标被拒绝。
+		// 注意：不在这里调用 RunLocationTargetedBuffer.OnLocationChanged。所有网络消息都用该缓冲自己的
+		// CurrentLocation 作为目标，它应在真正进入房间时由原版统一更新；提前更新会造成单端提前前进/重入。
 		RunManager manager = RunManager.Instance;
 		manager.MapSelectionSynchronizer?.OnLocationChanged(runState.MapLocation);
-		manager.RunLocationTargetedBuffer?.OnLocationChanged(runState.RunLocation);
 
-		RunManager.Instance.InvokeMapChanged(clearDrawings: true);
+		if (manager.IsChangingRooms)
+		{
+			// 正在进入房间时可能处于消息派发/换房流程中，地图界面重建与缓冲票回放延后到本帧末；
+			// 状态已立即写入，EnterMapPointInternal 末尾还会再调用一次原版位置通知。
+			Callable.From(() => FinishMapRefresh(runState, plan)).CallDeferred();
+			return;
+		}
+
+		FinishMapRefresh(runState, plan);
+	}
+
+	/// <summary>当前地图访问记录、楼层、当前节点类型是否已经是这个计划的结果（用于幂等和并发多次重建时只让最后一次刷新界面）。</summary>
+	private static bool IsPlanCurrent(RunState runState, GoldenCompassMapPlan plan)
+	{
+		return runState.ActFloor == plan.TargetFloor
+			&& runState.VisitedMapCoords.SequenceEqual(plan.Visited)
+			&& (plan.Source.PointType == MapPointType.Unassigned
+				|| (plan.CurrentCoord is { } current && runState.Map.GetPoint(current)?.PointType == plan.Source.PointType));
+	}
+
+	private static void FinishMapRefresh(RunState runState, GoldenCompassMapPlan plan)
+	{
+
+		if (!IsPlanCurrent(runState, plan))
+		{
+			return;
+		}
+		RunManager manager = RunManager.Instance;
+		if (!ReferenceEquals(manager.DebugOnlyGetState(), runState) || manager.IsCleaningUp)
+		{
+			return;
+		}
+
+		ActMap map = runState.Map;
+		if (!IsGoldenPathMap(map) || !PlanFitsMap(plan, map))
+		{
+			return;
+		}
+
+		manager.InvokeMapChanged(clearDrawings: true);
 
 		// 起点行与首领行在打开地图时不会由原版补放 marker（Open 中按 row 跳过），这里统一放好；
 		// 普通行原版 Open 会再设一次，提前设置也能覆盖“地图当前可见”的情况。
@@ -233,23 +279,28 @@ internal static class GoldenCompassMapRules
 				PackLog.Warn(LogTag, $"marker restore skipped: {ex.GetType().Name}: {ex.Message}");
 			}
 		}
-	}
 
+		// 远端重放时，主机可能在本端生成新图/更新来源前就收到了新图票；这里在来源更新后把暂存票送回。
+		GoldenCompassMpGate.ReplayBufferedVotes(manager.MapSelectionSynchronizer, runState);
+	}
 	internal static async Task CompleteAfterObtainAsync(Task original, GoldenCompassObtainState state)
 	{
 		await original;
 		RunState runState = state.RunState;
 
-		// 联机时远端奖励重放是 fire-and-forget，可能在原版 GenerateMap 期间已经推进房间/换幕。
-		// 这种迟到任务不能再重写新地图的访问记录/位置同步，否则会与移动或下一幕生成交错；跳过并记日志。
+		// 联机时远端奖励重放是 fire-and-forget，可能在本端生成期间处于换房流程；此时不能跳过，
+		// 否则会一端应用、一端不应用导致永久分叉。换房期间只在 Apply 中延后地图刷新，状态仍立即写回。
+		// 只有 RunManager 已切到别的 run / 正在清理，或已换幕（旧幕计划不能套到新幕）时才放弃。
 		RunManager manager = RunManager.Instance;
 		bool tracksRun = manager.DebugOnlyGetState() != null;
-		if ((tracksRun && !ReferenceEquals(manager.DebugOnlyGetState(), runState))
-			|| runState.CurrentActIndex != state.ActIndex
-			|| !ReferenceEquals(runState.CurrentRoom, state.Room)
-			|| (tracksRun && (manager.IsChangingRooms || manager.IsCleaningUp)))
+		if ((tracksRun && !ReferenceEquals(manager.DebugOnlyGetState(), runState)) || manager.IsCleaningUp)
 		{
-			PackLog.Warn(LogTag, $"skip golden compass remap because the run/room moved while the original AfterObtained was running (act {state.ActIndex}->{runState.CurrentActIndex}, changingRooms={manager.IsChangingRooms}).");
+			PackLog.Warn(LogTag, "skip golden compass remap because the run ended or another run is active.");
+			return;
+		}
+		if (runState.CurrentActIndex != state.ActIndex)
+		{
+			PackLog.Warn(LogTag, $"skip golden compass remap because the act changed while AfterObtained was running (act {state.ActIndex}->{runState.CurrentActIndex}).");
 			return;
 		}
 
@@ -322,6 +373,7 @@ internal static class GoldenCompassMapAdapter
 			try
 			{
 				__result = GoldenCompassMapRules.CompleteAfterObtainAsync(__result, __state);
+				GoldenCompassMpGate.RegisterPending(__state.RunState, __result);
 			}
 			catch (Exception ex)
 			{

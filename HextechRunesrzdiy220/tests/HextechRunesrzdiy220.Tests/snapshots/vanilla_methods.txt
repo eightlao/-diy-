@@ -155,6 +155,10 @@ MegaCrit.Sts2.Core.Models.Relics.TuningFork.NotifySkillPlayed() abec0ce293354db2
 MegaCrit.Sts2.Core.Models.Relics.TuningFork.UpdateDisplay() 22c0065846cfb69e3c1cd55cb555c2ab224e4368
 MegaCrit.Sts2.Core.Models.Relics.Wuppy+<AfterObtained>d__28.MoveNext() 291d3ea4949bb3bbf921c1d9724a7a2cd01d258e
 MegaCrit.Sts2.Core.Models.Relics.Wuppy.AfterObtained() 48ceef884be68b3fc96dd7666311a573a3fd69c7
+MegaCrit.Sts2.Core.Multiplayer.Game.ActChangeSynchronizer.MoveToNextAct() 4a9d1ee067b40e0ad7b14a2fcb059af1a42874f7
+MegaCrit.Sts2.Core.Multiplayer.Game.ActChangeSynchronizer.SetLocalPlayerReady() 26a3e2fc9bc976eb39335f591b37b1a264cec2ac
+MegaCrit.Sts2.Core.Multiplayer.Game.MapSelectionSynchronizer.OnLocalPlayerVotedFor(MapCoord) dd86fb045cd0812604027c5e9c1cf3b3b4e6bfbc
+MegaCrit.Sts2.Core.Multiplayer.Game.MapSelectionSynchronizer.PlayerVotedForMapCoord(Player, MapLocation, Nullable`1) cee10b32df8c13827c8c10f63905e767bcd30c56
 MegaCrit.Sts2.Core.Nodes.Combat.NIntent.OnHovered() c638539fb318cf2e60e6be37321907a8192ab533
 MegaCrit.Sts2.Core.Nodes.Potions.NPotionPopup.OnDiscardButtonPressed(NButton) dddacb093183e96b97bdc35435605fd9fc2a056e
 MegaCrit.Sts2.Core.Nodes.Screens.Map.NMapScreen.HighlightPointType(MapPointType) 31bc1587660a0171be68d4572505f3391f1623fb

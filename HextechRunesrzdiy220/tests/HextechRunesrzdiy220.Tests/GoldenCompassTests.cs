@@ -75,13 +75,15 @@ internal static partial class Program
 		string adapterSource = File.ReadAllText(Path.Combine(root, "src", "Map", "GoldenCompassMapAdapter.cs"));
 		foreach (string marker in new[]
 		{
-			"CompleteAfterObtainAsync(__result, __state)", "ClearVisitedMapCoordsDebug()", "ActFloor = plan.TargetFloor",
-			"int nextRoomId = runState.NextRoomId", "while (runState.NextRoomId < nextRoomId)",
-			"runState.CurrentActIndex != state.ActIndex", "!ReferenceEquals(runState.CurrentRoom, state.Room)",
+			"CompleteAfterObtainAsync(__result, __state)", "RegisterPending(__state.RunState, __result)",
+			"ClearVisitedMapCoordsDebug()", "ActFloor = plan.TargetFloor",
+			"int nextRoomId = runState.NextRoomId", "VanillaMembers.NextRoomId.SetValue(runState, nextRoomId)", "while (runState.NextRoomId < nextRoomId)",
+			"runState.CurrentActIndex != state.ActIndex",
 			"GoldenCompassObtainState.Capture(runState, GoldenCompassMapRules.Capture(runState))",
 			"currentPoint.PointType = plan.Source.PointType",
 			"manager.MapSelectionSynchronizer?.OnLocationChanged(runState.MapLocation)",
-			"manager.RunLocationTargetedBuffer?.OnLocationChanged(runState.RunLocation)",
+			"manager.IsChangingRooms", "Callable.From(() => FinishMapRefresh(runState, plan)).CallDeferred()",
+			"ReplayBufferedVotes(manager.MapSelectionSynchronizer, runState)",
 			"InvokeMapChanged(clearDrawings: true)", "InitMarker(current)", "case GoldenCompassNodeKind.Boss:",
 			"case GoldenCompassNodeKind.SecondBoss when target.SecondBossMapPoint is { } secondBoss:",
 			"GoldenPathActMap or GoldenCompassActMap", "new GoldenCompassActMap(runState)"
@@ -89,6 +91,7 @@ internal static partial class Program
 		{
 			Check(adapterSource.Contains(marker, StringComparison.Ordinal), $"adapter source missing marker: {marker}");
 		}
+		Check(!adapterSource.Contains("manager.RunLocationTargetedBuffer?.OnLocationChanged", StringComparison.Ordinal), "adapter must not advance RunLocationTargetedMessageBuffer ahead of actual room entry");
 		int locationSyncIndex = adapterSource.IndexOf("manager.MapSelectionSynchronizer?.OnLocationChanged", StringComparison.Ordinal);
 		int mapRefreshIndex = adapterSource.IndexOf("InvokeMapChanged(clearDrawings: true)", StringComparison.Ordinal);
 		Check(locationSyncIndex >= 0 && mapRefreshIndex > locationSyncIndex, "location-change notifications must happen before map refresh (otherwise vote source stays stale)");
@@ -262,7 +265,7 @@ internal static partial class Program
 		completeRun.ActFloor = 6;
 		GoldenCompassSourcePosition completeSource = GoldenCompassMapRules.Capture(completeRun);
 		GoldenCompassObtainState obtainState = GoldenCompassObtainState.Capture(completeRun, completeSource);
-		Check(obtainState.ActIndex == completeRun.CurrentActIndex && ReferenceEquals(obtainState.Room, completeRun.CurrentRoom), "state must capture current act and room for late-remap guard");
+		Check(obtainState.ActIndex == completeRun.CurrentActIndex, "state must capture current act for late-remap guard");
 		GoldenCompassMapRules.CompleteAfterObtainAsync(Task.CompletedTask, obtainState).GetAwaiter().GetResult();
 		Check(completeRun.CurrentMapCoord is { } completeCurrent && completeCurrent.Equals(new MapCoord(3, 5)) && completeRun.ActFloor == 6 && completeRun.VisitedMapCoords.Count == 6, "CompleteAfterObtainAsync must remap old visited to golden row 5 after vanilla generation");
 
