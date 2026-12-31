@@ -73,7 +73,7 @@ internal static class Program
 		problems.AddRange(CheckRound236Rules());
 		problems.AddRange(CheckRound237Rules());
 		problems.AddRange(CheckRound238Rules());
-		problems.AddRange(CheckRound241Rules());
+		problems.AddRange(CheckRound242Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -1762,8 +1762,8 @@ internal static class Program
 		}
 	}
 
-	/// <summary>round241 回归：敌炸弹人按“累计净掉血满一段记一次、可反复填满”触发；Hunter Killer 半血前不重复召唤；治疗/跨多段/占位/复活炸弹/读档/上限变化兼容。</summary>
-	private static IEnumerable<string> CheckRound241Rules()
+	/// <summary>round242 回归：敌炸弹人严格按当前净缺口滚动累计（回血含已满未兑现一起回退、GainMaxHp+Heal 不重复扣减、整数 HP 阈值无 decimal 误差）；Hunter Killer 半血前不重复召唤。</summary>
+	private static IEnumerable<string> CheckRound242Rules()
 	{
 		static bool IlCalls(MethodBase? method, MethodBase? target)
 		{
@@ -1798,148 +1798,235 @@ internal static class Program
 			return false;
 		}
 
-		// 1) 现场：第二幕 Amount=25，Hunter Killer 121 血；炸弹每次被清掉后再受击。旧版在 90→84 会因总失血仍≥25% 再召；
-		//    新版累计一段扣一段，90→84 只累计 6/121，不会二召；之后累计满下一段才在 60 血再召。
+		// 1) 现场：121 血 / 第二幕 25%，炸弹每次清掉。旧版 90→84 会再召；新版 90→84 只累计 6 HP，不召；84→60 才满下一段。
 		var hk = default(BombardierChargeState);
 		int[] hpPath = [121, 90, 84, 60, 59, 30, 29];
 		int[] expectedSummons = [1, 1, 2, 2, 3, 3];
+		decimal[] expectedProgress = [0.75m, 6.75m, 0.5m, 1.5m, 0.25m, 1.25m];
 		int summons = 0;
 		for (int i = 1; i < hpPath.Length; i++)
 		{
 			int previous = hpPath[i - 1];
 			int current = hpPath[i];
-			int stepBanked = hk.Observe(121, previous, current, 25);
-			if (hk.Pending > 0)
+			decimal change = hk.Observe(121, current, current - previous);
+			int ready = hk.ReadyTriggers(121, 25);
+			BombardierAction action = BombardierRules.DecideAction(hasLiveGasBomb: false, hasDyingRevivingBomb: false, hasAnyDyingGasBomb: false, ready);
+			bool summoned = false;
+			if (action == BombardierAction.Summon && hk.TryConsumeTrigger(121, 25))
 			{
-				BombardierAction action = BombardierRules.DecideAction(hasLiveGasBomb: false, hasDyingRevivingBomb: false, hasAnyDyingGasBomb: false, hk.Pending);
-				if (action != BombardierAction.Summon || !hk.TryConsumePending())
-				{
-					yield return $"round241: Hunter Killer {previous}->{current} expected Summon, got {action} pending={hk.Pending}";
-				}
-				else
-				{
-					summons++;
-				}
+				summons++;
+				summoned = true;
+			}
+			if (change != current - previous)
+			{
+				yield return $"round242: Hunter Killer {previous}->{current} actual change expected {current - previous}, got {change}";
 			}
 			if (summons != expectedSummons[i - 1])
 			{
-				yield return $"round241: Hunter Killer {previous}->{current} expected {expectedSummons[i - 1]} summons, got {summons} (banked={stepBanked}, pending={hk.Pending})";
+				yield return $"round242: Hunter Killer {previous}->{current} expected {expectedSummons[i - 1]} summons, got {summons} (ready={ready}, progress={hk.ProgressHp})";
+			}
+			if (hk.ProgressHp != expectedProgress[i - 1])
+			{
+				yield return $"round242: Hunter Killer {previous}->{current} expected progress {expectedProgress[i - 1]} HP, got {hk.ProgressHp}";
+			}
+			if (current == 84 && summoned)
+			{
+				yield return "round242: 84/121 (30.6% lost) must not summon a second bomb";
 			}
 		}
-		if (hk.Pending != 0)
+
+		// 2) 精确阈值：120 血 30 次 1 点、300 血 75 次、84 血 21 次、121 血 31 次；整数 HP 进度不得因 decimal 累计晚 1 点。
+		foreach ((int maxHp, int amountPercent, int expectedStep) in new[] { (120, 25, 30), (300, 25, 75), (84, 25, 21), (121, 25, 31) })
 		{
-			yield return $"round241: no leftover pending after Hunter Killer path, got {hk.Pending}";
+			var threshold = default(BombardierChargeState);
+			int first = -1;
+			for (int step = 1; step <= expectedStep + 2; step++)
+			{
+				threshold.Observe(maxHp, maxHp - step, -1m);
+				if (first < 0 && threshold.ReadyTriggers(maxHp, amountPercent) > 0)
+				{
+					first = step;
+				}
+			}
+			if (first != expectedStep)
+			{
+				yield return $"round242: {maxHp} HP with 1-damage steps should reach {amountPercent}% at step {expectedStep}, got {first} (progress={threshold.ProgressHp})";
+			}
 		}
 
-		// 2) 阈值按当前最大生命的百分比计算：121 血 25% 是 30.25，损失 30 不触发、31 触发。
-		var threshold = default(BombardierChargeState);
-		if (threshold.Observe(121, 121, 91, 25) != 0 || threshold.Pending != 0)
+		// 3) 回血回退：单次 100→50 记 2 段，先召 1 只后回血 50→80；待兑现进度应随净缺口一起清零，再掉 1 点不得二召。
+		var healCancel = default(BombardierChargeState);
+		_ = healCancel.Observe(100, 50, -50m);
+		if (healCancel.ReadyTriggers(100, 25) != 2 || !healCancel.TryConsumeTrigger(100, 25) || healCancel.ProgressHp != 25m)
 		{
-			yield return "round241: 30/121 (24.79%) must not bank a trigger";
+			yield return $"round242: 100->50 should have 2 ready triggers, consume one leave 25 HP, got progress={healCancel.ProgressHp} ready={healCancel.ReadyTriggers(100, 25)}";
 		}
-		if (threshold.Observe(121, 91, 90, 25) != 1 || threshold.Pending != 1)
+		decimal healChange = healCancel.Observe(100, 80, 30m);
+		if (healChange != 30m || healCancel.ProgressHp != 0m || healCancel.ReadyTriggers(100, 25) != 0)
 		{
-			yield return "round241: 31/121 (25.62%) must bank exactly one trigger";
+			yield return $"round242: heal 50->80 must roll back banked second trigger, got change={healChange} progress={healCancel.ProgressHp} ready={healCancel.ReadyTriggers(100, 25)}";
 		}
-
-		// 3) 治疗回退未兑现进度：70/100 触发后剩 5%；回 5 血 → 进度 0；再掉 10 + 15 才重新满 25%。
-		var healed = default(BombardierChargeState);
-		_ = healed.Observe(100, 100, 70, 25);
-		_ = healed.TryConsumePending();
-		if (healed.Observe(100, 70, 75, 25) != 0 || healed.Pending != 0 || healed.Charge != 0m)
+		_ = healCancel.Observe(100, 79, -1m);
+		if (healCancel.ProgressHp != 1m || healCancel.ReadyTriggers(100, 25) != 0)
 		{
-			yield return $"round241: heal should reduce unspent charge to 0, got charge={healed.Charge} pending={healed.Pending}";
-		}
-		if (healed.Observe(100, 75, 65, 25) != 0 || healed.Pending != 0)
-		{
-			yield return "round241: 10 damage after heal should not refill 25%";
-		}
-		if (healed.Observe(100, 65, 50, 25) != 1 || healed.Pending != 1)
-		{
-			yield return "round241: 25 net damage after heal should bank one trigger";
+			yield return $"round242: 1 damage after heal to 80 (net 21% lost) must not trigger, got progress={healCancel.ProgressHp} ready={healCancel.ReadyTriggers(100, 25)}";
 		}
 
-		// 4) 不是固定档位一次性：回满血后再掉 25% 仍要能再次触发（0.1.51 的固定档位方案会在这里漏召）。
+		// 4) 小额回血按净缺口回退：100→50 召 1 只后回 10 血（待兑现 25→15），再掉 10 点才重新满 25%。
+		var partialHeal = default(BombardierChargeState);
+		_ = partialHeal.Observe(100, 50, -50m);
+		_ = partialHeal.TryConsumeTrigger(100, 25);
+		_ = partialHeal.Observe(100, 60, 10m);
+		if (partialHeal.ProgressHp != 15m || partialHeal.ReadyTriggers(100, 25) != 0)
+		{
+			yield return $"round242: heal 50->60 should leave 15 HP progress, got {partialHeal.ProgressHp}";
+		}
+		_ = partialHeal.Observe(100, 55, -5m);
+		if (partialHeal.ReadyTriggers(100, 25) != 0)
+		{
+			yield return "round242: 5 damage after partial heal should not yet trigger";
+		}
+		_ = partialHeal.Observe(100, 50, -5m);
+		if (partialHeal.ReadyTriggers(100, 25) != 1)
+		{
+			yield return "round242: another 5 damage should fill the band after partial heal";
+		}
+
+		// 5) 不是固定档位一次性：回满血后再掉 25% 仍可再次触发。
 		var repeat = default(BombardierChargeState);
-		if (repeat.Observe(100, 100, 75, 25) != 1 || !repeat.TryConsumePending())
+		_ = repeat.Observe(100, 75, -25m);
+		if (!repeat.TryConsumeTrigger(100, 25))
 		{
-			yield return "round241: first 25% loss should bank and consume one trigger";
+			yield return "round242: first 25% loss should produce a trigger";
 		}
-		if (repeat.Observe(100, 75, 100, 25) != 0 || repeat.Pending != 0)
+		_ = repeat.Observe(100, 100, 25m);
+		if (repeat.ProgressHp != 0m || repeat.ReadyTriggers(100, 25) != 0)
 		{
-			yield return "round241: heal to full must not trigger or keep pending";
+			yield return "round242: heal to full must clear progress and readiness";
 		}
-		if (repeat.Observe(100, 100, 75, 25) != 1)
+		_ = repeat.Observe(100, 75, -25m);
+		if (repeat.ReadyTriggers(100, 25) != 1)
 		{
-			yield return "round241: losing 25% again after healing to full must be able to trigger again";
-		}
-
-		// 5) 单次大伤害跨多段：先记满多段，一次只召一只；待结算次数不因治疗消失。
-		var pendingState = default(BombardierChargeState);
-		if (pendingState.Observe(100, 100, 50, 25) != 2 || pendingState.Pending != 2)
-		{
-			yield return "round241: 100->50 should bank two triggers";
-		}
-		if (!pendingState.TryConsumePending() || pendingState.Pending != 1)
-		{
-			yield return "round241: first consume should leave one pending";
-		}
-		if (pendingState.Observe(100, 50, 80, 25) != 0 || pendingState.Pending != 1)
-		{
-			yield return "round241: healing after banking must keep the pending trigger";
+			yield return "round242: losing 25% again after healing to full must be able to trigger again";
 		}
 
-		// 6) 占位/复活炸弹行动矩阵保持不变。
+		// 6) GainMaxHp + Heal（SoulEater）：上限 +20 且回血 +20 时实际缺口不变（76/100→96/120 仍缺 24），旧进度应保持 24 HP，而不是被当成净回血扣掉。
+		var soulEater = default(BombardierChargeState);
+		_ = soulEater.Observe(100, 76, -24m);
+		decimal soulChange = soulEater.Observe(120, 96, 20m);
+		if (soulChange != 20m || soulEater.ProgressHp != 24m || soulEater.ReadyTriggers(120, 25) != 0)
+		{
+			yield return $"round242: GainMaxHp(+20)+Heal(20) at 76/100 should keep 24 HP progress (not reduce it), got change={soulChange} progress={soulEater.ProgressHp} ready={soulEater.ReadyTriggers(120, 25)}";
+		}
+		_ = soulEater.Observe(120, 90, -6m);
+		if (soulEater.ProgressHp != 30m || soulEater.ReadyTriggers(120, 25) != 1)
+		{
+			yield return $"round242: after max/current 96/120, 6 more loss should reach 30 HP (25% of 120), got progress={soulEater.ProgressHp}";
+		}
+		var fullGain = default(BombardierChargeState);
+		_ = fullGain.Observe(100, 80, -20m);
+		_ = fullGain.Observe(120, 100, 20m);
+		if (fullGain.ProgressHp != 20m || fullGain.ReadyTriggers(120, 25) != 0)
+		{
+			yield return $"round242: 80/100 -> 100/120 should keep 20 HP progress, got {fullGain.ProgressHp}";
+		}
+		_ = fullGain.Observe(120, 90, -10m);
+		if (fullGain.ReadyTriggers(120, 25) != 1)
+		{
+			yield return "round242: 20 HP progress + 10 damage at max 120 should reach 30 HP threshold";
+		}
+
+		// 7) 纯回血按实际缺口回退；上限下降使缺口缩小时清掉幽灵进度。
+		var pureHeal = default(BombardierChargeState);
+		_ = pureHeal.Observe(100, 76, -24m);
+		decimal pureChange = pureHeal.Observe(100, 80, 4m);
+		if (pureChange != 4m || pureHeal.ProgressHp != 20m)
+		{
+			yield return $"round242: pure heal 76->80 should reduce progress 24->20, got change={pureChange} progress={pureHeal.ProgressHp}";
+		}
+		var maxDrop = default(BombardierChargeState);
+		_ = maxDrop.Observe(100, 80, -20m);
+		decimal dropChange = maxDrop.Observe(80, 80, 0m);
+		if (dropChange != 0m || maxDrop.ProgressHp != 0m || maxDrop.ReadyTriggers(80, 25) != 0)
+		{
+			yield return $"round242: max HP drop 100->80 at current 80 must clear ghost progress, got change={dropChange} progress={maxDrop.ProgressHp}";
+		}
+		_ = maxDrop.Observe(80, 79, -1m);
+		if (maxDrop.ProgressHp != 1m || maxDrop.ReadyTriggers(80, 25) != 0)
+		{
+			yield return "round242: 1 damage at full 80/80 must give only 1 HP progress";
+		}
+
+		// 8) 大伤害跨多段：进度 50 可兑现 2 次，一次事件只消费 1 段，余量继续；异常回退可把一段还回。
+		var burst = default(BombardierChargeState);
+		_ = burst.Observe(100, 50, -50m);
+		if (burst.ReadyTriggers(100, 25) != 2 || !burst.TryConsumeTrigger(100, 25) || burst.ProgressHp != 25m)
+		{
+			yield return $"round242: 100->50 should leave 25 HP progress after one summon, got {burst.ProgressHp}";
+		}
+		_ = burst.Observe(100, 45, -5m);
+		if (burst.ProgressHp != 30m || burst.ReadyTriggers(100, 25) != 1)
+		{
+			yield return "round242: 5 damage after burst should make second trigger ready";
+		}
+		_ = burst.TryConsumeTrigger(100, 25);
+		if (burst.ProgressHp != 5m || burst.ReadyTriggers(100, 25) != 0)
+		{
+			yield return "round242: second consume should leave 5 HP progress";
+		}
+		burst.RefundTrigger(100, 25);
+		if (burst.ProgressHp != 30m || burst.ReadyTriggers(100, 25) != 1)
+		{
+			yield return "round242: RefundTrigger should restore the consumed band";
+		}
+
+		// 9) 占位/复活炸弹行动矩阵保持不变。
 		if (BombardierRules.DecideAction(true, false, false, 1) != BombardierAction.Wait
 			|| BombardierRules.DecideAction(false, true, true, 1) != BombardierAction.BuffDyingBombs
 			|| BombardierRules.DecideAction(false, false, true, 1) != BombardierAction.Wait
 			|| BombardierRules.DecideAction(false, false, false, 0) != BombardierAction.None)
 		{
-			yield return "round241: BombardierRules.DecideAction occupancy/revive matrix changed";
+			yield return "round242: BombardierRules.DecideAction occupancy/revive matrix changed";
 		}
 
-		// 7) 读档/重连：新实例从 0 开始，不追溯旧血量；从 60 血起只统计之后的新掉血，满一段才再触发。
+		// 10) 读档/重连/重新施加：新实例从 0 开始，不追溯旧血量；首次事件是回血时不猜测旧血。
 		var loaded = default(BombardierChargeState);
-		if (loaded.Observe(121, 60, 59, 25) != 0 || loaded.Pending != 0)
+		_ = loaded.Observe(121, 59, -1m);
+		if (loaded.ProgressHp != 1m || loaded.ReadyTriggers(121, 25) != 0)
 		{
-			yield return "round241: first observation after load at 60->59 must not replay old loss";
+			yield return $"round242: loaded fresh state at 60->59 should carry only 1 new HP, got {loaded.ProgressHp}";
 		}
-		if (loaded.Observe(121, 59, 30, 25) != 0)
+		_ = loaded.Observe(121, 30, -29m);
+		if (loaded.ProgressHp != 30m || loaded.ReadyTriggers(121, 25) != 0)
 		{
-			yield return "round241: only 30 new HP loss after load (below 30.25) must not trigger";
+			yield return "round242: 30 new HP loss after load is below 30.25, must not trigger";
 		}
-		if (loaded.Observe(121, 30, 29, 25) != 1 || loaded.Pending != 1)
+		_ = loaded.Observe(121, 29, -1m);
+		if (loaded.ProgressHp != 31m || loaded.ReadyTriggers(121, 25) != 1)
 		{
-			yield return "round241: fresh 31 HP loss after load must trigger";
+			yield return "round242: fresh 31 HP loss after load should trigger";
 		}
-
-		// 8) 最大生命变化不凭旧进度误触发：100->80 的 20% 进度在最大生命降到 80 且满血后应被夹回实际缺口。
-		var maxDrop = default(BombardierChargeState);
-		_ = maxDrop.Observe(100, 100, 80, 25);
-		if (maxDrop.Observe(80, 80, 79, 25) != 0 || maxDrop.Pending != 0)
+		var loadedHeal = default(BombardierChargeState);
+		decimal firstHeal = loadedHeal.Observe(100, 80, 10m);
+		if (firstHeal != 0m || loadedHeal.ProgressHp != 0m)
 		{
-			yield return "round241: max-HP drop to current HP must not leave ghost charge that triggers on 1 damage";
-		}
-		var maxGain = default(BombardierChargeState);
-		_ = maxGain.Observe(100, 100, 80, 25);
-		if (maxGain.Observe(120, 80, 100, 25) != 0 || maxGain.Pending != 0 || maxGain.Charge >= 0.25m)
-		{
-			yield return $"round241: max-HP gain + heal should not trigger and should reduce charge, got charge={maxGain.Charge}";
+			yield return $"round242: first event after load as heal must be conservative no-op, got change={firstHeal} progress={loadedHeal.ProgressHp}";
 		}
 
-		// 9) 幕数档位变化（Amount 50/25/15）：按当前 Amount 计算阈值，进度不丢；15% 下 20%+5% = 25% 记一次。
+		// 11) Amount 变化（25%→15%）：按当前阈值计算，进度保留；25 HP 在 15% 下只可兑现 1 次，扣 15 余 10。
 		var amountChanged = default(BombardierChargeState);
-		_ = amountChanged.Observe(100, 100, 80, 25);
-		if (amountChanged.Observe(100, 80, 75, 15) != 1 || amountChanged.Pending != 1)
+		_ = amountChanged.Observe(100, 80, -20m);
+		_ = amountChanged.Observe(100, 75, -5m);
+		if (amountChanged.ReadyTriggers(100, 15) != 1 || !amountChanged.TryConsumeTrigger(100, 15) || amountChanged.ProgressHp != 10m)
 		{
-			yield return "round241: amount change to 15% should bank when charge reaches 25%";
+			yield return $"round242: Amount 25->15 at 25 HP should consume 15 leaving 10, got progress={amountChanged.ProgressHp}";
 		}
 
-		// 10) 结构：进度必须是值类型实例字段（随能力克隆按值复制），每段扣减、可反复填满；旧固定档位/旧总失血条件不得回归。
+		// 12) 结构：进度必须是值类型实例字段；使用实际 HP 点数/缺口回退，不得回到 0.1.51 固定档位或 0.1.52 的待结算欠账。
 		FieldInfo? stateField = typeof(BombardierEnemyPower).GetField("_state", BindingFlags.Instance | BindingFlags.NonPublic);
 		if (stateField == null || stateField.FieldType != typeof(BombardierChargeState) || !stateField.FieldType.IsValueType || stateField.IsStatic)
 		{
-			yield return "round241: BombardierEnemyPower must hold a per-instance value-type BombardierChargeState _state";
+			yield return "round242: BombardierEnemyPower must hold a per-instance value-type BombardierChargeState _state";
 		}
 		string root = FindPackageDirectory();
 		string rulesSource = File.ReadAllText(Path.Combine(root, "src", "EnemyHexes", "BombardierRules.cs"));
@@ -1947,60 +2034,71 @@ internal static class Program
 		foreach (string marker in new[]
 		{
 			"internal struct BombardierChargeState",
-			"while (_charge >= threshold)",
-			"_charge -= threshold",
-			"_pending++",
-			"if (cur > prev)",
-			"Math.Max(0m, _charge - (cur - prev) / maxHp)",
-			"if (_charge > missingBefore)",
+			"private decimal _progressHp;",
+			"internal decimal Observe(decimal maxHp, decimal currentHp, decimal delta)",
+			"_progressHp += previousRaw - cur;",
+			"oldMissing > newMissing",
+			"_progressHp = Math.Max(0m, _progressHp - (oldMissing - newMissing));",
+			"TryConsumeTrigger",
+			"RefundTrigger",
+			"ReadyTriggers",
+			"ThresholdHp",
 			"DecideAction"
 		})
 		{
 			if (!rulesSource.Contains(marker, StringComparison.Ordinal))
 			{
-				yield return $"round241: BombardierRules source missing rolling/charge marker {marker}";
+				yield return $"round242: BombardierRules source missing net-progress marker {marker}";
 			}
 		}
-		foreach (string forbidden in new[] { "CrossedMilestones", "AccountedMilestones", "_accounted" })
+		foreach (string forbidden in new[] { "CrossedMilestones", "AccountedMilestones", "_accounted", "_pending", "TryConsumePending", "RefundPending" })
 		{
 			if (rulesSource.Contains(forbidden, StringComparison.Ordinal) || powerSource.Contains(forbidden, StringComparison.Ordinal))
 			{
-				yield return $"round241: old fixed-milestone symbol still present: {forbidden}";
+				yield return $"round242: old fixed/pending symbol still present: {forbidden}";
 			}
 		}
 		foreach (string marker in new[]
 		{
 			"_state.Observe(",
-			"delta > 0m",
-			"creature.CurrentHp < previousHp",
+			"_state.ReadyTriggers(",
+			"_state.TryConsumeTrigger(",
+			"_state.RefundTrigger(",
+			"actualChange < 0m",
+			"实际掉血",
+			"实际回血",
+			"治疗请求",
 			"BombardierRules.DecideAction",
-			"_state.TryConsumePending()",
-			"_state.RefundPending()",
 			"private BombardierChargeState _state;"
 		})
 		{
 			if (!powerSource.Contains(marker, StringComparison.Ordinal))
 			{
-				yield return $"round241: BombardierEnemyHex source missing rolling/heal/pending marker {marker}";
+				yield return $"round242: BombardierEnemyHex source missing net-progress/log marker {marker}";
 			}
 		}
 		if (powerSource.Contains("(creature.MaxHp - creature.CurrentHp) * 100m / creature.MaxHp < Amount", StringComparison.Ordinal))
 		{
-			yield return "round241: old total-loss threshold condition returned; it re-summons inside the same 25% band";
+			yield return "round242: old total-loss threshold condition returned; it re-summons inside the same band";
+		}
+		if (powerSource.Contains("if (delta >= 0m", StringComparison.Ordinal))
+		{
+			yield return "round242: early delta>=0 return would skip heal progress rollback";
 		}
 		Type? stateMachine = typeof(BombardierEnemyPower).GetNestedTypes(BindingFlags.NonPublic).FirstOrDefault(static type => type.Name.Contains("AfterCurrentHpChanged", StringComparison.Ordinal));
 		MethodInfo? moveNext = stateMachine?.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 		MethodInfo? observeMethod = typeof(BombardierChargeState).GetMethod("Observe", BindingFlags.Instance | BindingFlags.NonPublic);
 		MethodInfo? decideMethod = typeof(BombardierRules).GetMethod(nameof(BombardierRules.DecideAction), BindingFlags.Static | BindingFlags.NonPublic);
-		MethodInfo? consumeMethod = typeof(BombardierChargeState).GetMethod("TryConsumePending", BindingFlags.Instance | BindingFlags.NonPublic);
-		if (!IlCalls(moveNext, observeMethod) || !IlCalls(moveNext, decideMethod) || !IlCalls(moveNext, consumeMethod))
+		MethodInfo? consumeMethod = typeof(BombardierChargeState).GetMethod("TryConsumeTrigger", BindingFlags.Instance | BindingFlags.NonPublic);
+		MethodInfo? refundMethod = typeof(BombardierChargeState).GetMethod("RefundTrigger", BindingFlags.Instance | BindingFlags.NonPublic);
+		if (!IlCalls(moveNext, observeMethod) || !IlCalls(moveNext, decideMethod) || !IlCalls(moveNext, consumeMethod) || !IlCalls(moveNext, refundMethod))
 		{
-			yield return "round241: AfterCurrentHpChanged IL must call Observe/DecideAction/TryConsumePending";
+			yield return "round242: AfterCurrentHpChanged IL must call Observe/DecideAction/TryConsumeTrigger/RefundTrigger";
 		}
 		string zhs = File.ReadAllText(Path.Combine(root, "assets", "localization", "zhs", "relics.json"));
 		if (!zhs.Contains("bombardierRune.enemyDescription", StringComparison.Ordinal) || !zhs.Contains("50%", StringComparison.Ordinal) || !zhs.Contains("气态炸弹", StringComparison.Ordinal))
 		{
-			yield return "round241: zh localization for bombardierRune.enemyDescription changed unexpectedly";
+			yield return "round242: zh localization for bombardierRune.enemyDescription changed unexpectedly";
 		}
 	}
 

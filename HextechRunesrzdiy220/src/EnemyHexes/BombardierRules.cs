@@ -3,29 +3,29 @@ namespace HextechRunesrzdiy220;
 /// <summary>炸弹人在一次掉血后应执行的动作。</summary>
 internal enum BombardierAction
 {
-	/// <summary>没有新增/积压的待结算次数。</summary>
+	/// <summary>没有可兑现的累计进度。</summary>
 	None,
 
-	/// <summary>有积压次数，但场上有存活或死亡中的气态炸弹占位；保留到下一次掉血。</summary>
+	/// <summary>进度已满，但场上有存活或死亡中的气态炸弹占位；保留到下一次掉血。</summary>
 	Wait,
 
-	/// <summary>有积压次数且场上是带幻像/同生共死的待复活气态炸弹：改为给它加一只炸弹的生命上限。</summary>
+	/// <summary>进度已满且场上是带幻像/同生共死的待复活气态炸弹：改为给它加一只炸弹的生命上限。</summary>
 	BuffDyingBombs,
 
-	/// <summary>有积压次数且场上没有气态炸弹：召唤一只。</summary>
+	/// <summary>进度已满且场上没有气态炸弹：召唤一只。</summary>
 	Summon
 }
 
-/// <summary>炸弹人掉血累计与行动选择的纯函数规则（便于离线覆盖 Hunter Killer、治疗、跨多段等边界）。</summary>
+/// <summary>炸弹人净掉血累计与行动选择的纯函数规则（便于离线覆盖 Hunter Killer、治疗、跨多段等边界）。</summary>
 internal static class BombardierRules
 {
 	/// <summary>
-	/// 行动优先级：有积压次数时，先看存活炸弹（占位，保留次数），再看带复活能力的待复活炸弹（消耗一次加生命上限），
-	/// 再看其它死亡中炸弹（占位，保留次数），最后才召唤。保证同一段掉血内不会连续补召，也不丢失已累计的次数。
+	/// 行动优先级：有可兑现进度时，先看存活炸弹（占位，保留进度），再看带复活能力的待复活炸弹（消耗一段加生命上限），
+	/// 再看其它死亡中炸弹（占位，保留进度），最后才召唤。保证同一次掉血不会连续补召，也不丢失已累计的净掉血。
 	/// </summary>
-	internal static BombardierAction DecideAction(bool hasLiveGasBomb, bool hasDyingRevivingBomb, bool hasAnyDyingGasBomb, int pendingSummons)
+	internal static BombardierAction DecideAction(bool hasLiveGasBomb, bool hasDyingRevivingBomb, bool hasAnyDyingGasBomb, int readyTriggers)
 	{
-		if (pendingSummons <= 0)
+		if (readyTriggers <= 0)
 		{
 			return BombardierAction.None;
 		}
@@ -45,102 +45,132 @@ internal static class BombardierRules
 }
 
 /// <summary>
-/// 单个炸弹人能力实例的累计掉血进度（值类型，随 PowerModel 克隆按值复制，避免多个敌人共享同一份状态）。
-/// 每次掉血按当前最大生命的比例累加，每满 Amount% 记一次待结算并扣除该段，溢出保留到下一轮；
-/// 因此触发后可以继续累计、反复填满，不是固定 25%/50%/75% 档位只兑现一次。
-/// 治疗会回退尚未兑现的进度，但已记入待结算的次数不会被治疗抹掉；读档/重连/重新施加后从 0 开始，
-/// 只统计之后的新掉血，不追溯旧血量或旧进度，避免重载后补召。
+/// 单个炸弹人能力实例的累计净掉血进度（值类型，随 PowerModel 克隆按值复制，避免多个敌人共享同一份状态）。
+/// 进度按实际 HP 点数记账：掉血累加、净回血/实际缺口缩小回退；每满当前最大生命的 Amount% 兑现一段并扣除，
+/// 余量继续保留，因此可以反复填满、反复触发，不是固定 25%/50%/75% 档位只兑现一次。
+/// 回血会连同已记满但尚未兑现的部分一起回退（严格按当前净缺口），不会留下“回血后 1 点伤害就补召”的欠账。
+/// GainMaxHp 同时回血时（如 SoulEater）：当前生命与最大生命同增，实际缺口不变，旧进度不变；不会把这次回血重复扣减。
+/// 读档/重连/重新施加后新实例从 0 开始，只统计之后的新掉血，不追溯旧血量或旧进度。
 /// </summary>
 internal struct BombardierChargeState
 {
-	// 尚未兑现的累计掉血，按当前最大生命的比例记账；始终小于当前 Amount%，避免固定档位化。
-	private decimal _charge;
+	// 尚未兑现的净掉血，单位是实际 HP 点数；始终 <= 当前实际缺口，且按整数 HP 累加，避免 decimal 分数累计误差。
+	private decimal _progressHp;
 
-	// 已累计满 Amount%、但因为场上炸弹占位或单次掉血跨过多段尚未兑现的次数。
-	private int _pending;
+	// 上一次观测到的当前/最大生命；0 表示尚未观测（新实例/读档/重连）。
+	private decimal _lastHp;
+	private decimal _lastMaxHp;
 
-	/// <summary>尚未兑现的累计掉血（0~1 的比例，排查/测试用）。</summary>
-	internal readonly decimal Charge => _charge;
+	/// <summary>尚未兑现的净掉血（实际 HP 点数，排查/测试用）。</summary>
+	internal readonly decimal ProgressHp => _progressHp;
 
-	/// <summary>尚未兑现的累计掉血百分比（例如 5.00 表示已累计掉血 5%）。</summary>
-	internal readonly decimal ChargePercent => _charge * 100m;
-
-	/// <summary>已累计满阈值、但尚未实际兑现（召唤或加死亡炸弹上限）的次数。</summary>
-	internal readonly int Pending => _pending;
-
-	/// <summary>
-	/// 观测一次生命变化（掉血或回血）。<paramref name="maxHp"/> 是变化后的最大生命；
-	/// <paramref name="previousHp"/> 是变化前当前生命；<paramref name="currentHp"/> 是变化后当前生命。
-	/// 返回本次新记入待结算的次数；回血只会减少未兑现进度，不会返回次数。
-	/// </summary>
-	internal int Observe(decimal maxHp, decimal previousHp, decimal currentHp, int amountPercent)
+	/// <summary>当前未兑现进度占最大生命的百分比（排查/日志用）。</summary>
+	internal readonly decimal ProgressPercent(decimal maxHp)
 	{
-		if (maxHp <= 0m || amountPercent <= 0)
-		{
-			return 0;
-		}
-
-		decimal threshold = amountPercent / 100m;
-		decimal prev = Math.Clamp(previousHp, 0m, maxHp);
-		decimal cur = Math.Clamp(currentHp, 0m, maxHp);
-		decimal missingBefore = (maxHp - prev) / maxHp;
-		decimal missingAfter = (maxHp - cur) / maxHp;
-
-		// 最大生命变化可能让旧进度超过当前实际已损失生命；先夹到实际缺口，避免“血量没掉却凭旧进度再召”。
-		if (_charge > missingBefore)
-		{
-			_charge = missingBefore;
-		}
-
-		if (cur > prev)
-		{
-			// 真实回血（含 SoulEater 等“加最大生命并回血”）：只回退尚未兑现的进度，已记待结算不丢。
-			_charge = Math.Max(0m, _charge - (cur - prev) / maxHp);
-			if (_charge > missingAfter)
-			{
-				_charge = missingAfter;
-			}
-
-			return 0;
-		}
-
-		if (cur < prev)
-		{
-			_charge += (prev - cur) / maxHp;
-			int banked = 0;
-			while (_charge >= threshold)
-			{
-				_charge -= threshold;
-				_pending++;
-				banked++;
-			}
-
-			if (_charge > missingAfter)
-			{
-				_charge = missingAfter;
-			}
-
-			return banked;
-		}
-
-		return 0;
+		return maxHp <= 0m ? 0m : _progressHp * 100m / maxHp;
 	}
 
-	/// <summary>实际兑现一次待结算次数；没有积压时返回 false。</summary>
-	internal bool TryConsumePending()
+	/// <summary>一段兑现所需的实际 HP 点数（当前最大生命 × Amount%）。</summary>
+	internal static decimal ThresholdHp(decimal maxHp, int amountPercent)
 	{
-		if (_pending <= 0)
+		return maxHp <= 0m || amountPercent <= 0 ? 0m : maxHp * amountPercent / 100m;
+	}
+
+	/// <summary>当前进度可兑现的次数（向下取整；不消费）。</summary>
+	internal readonly int ReadyTriggers(decimal maxHp, int amountPercent)
+	{
+		decimal threshold = ThresholdHp(maxHp, amountPercent);
+		if (threshold <= 0m || _progressHp <= 0m)
+		{
+			return 0;
+		}
+
+		return (int)Math.Floor(_progressHp / threshold);
+	}
+
+	/// <summary>
+	/// 观测一次生命变化并返回实际当前生命变化（掉血为负、回血为正、仅上限变化为 0）。
+	/// <paramref name="delta"/> 在掉血时是实际伤害，在回血时是治疗请求量（可能被上限截断）；
+	/// 已有上次观测值时优先按上次当前生命计算实际变化；新实例首次为回血时保守地按 0 变化处理。
+	/// </summary>
+	internal decimal Observe(decimal maxHp, decimal currentHp, decimal delta)
+	{
+		if (maxHp <= 0m)
+		{
+			_progressHp = 0m;
+			_lastHp = 0m;
+			_lastMaxHp = 0m;
+			return 0m;
+		}
+
+		decimal cur = Math.Clamp(currentHp, 0m, maxHp);
+		decimal previousRaw;
+		if (_lastHp > 0m)
+		{
+			previousRaw = _lastHp;
+		}
+		else if (delta < 0m)
+		{
+			// 掉血 hook 的 delta 是实际伤害；新实例首次观测到掉血时用它还原变化前生命。
+			previousRaw = Math.Clamp(currentHp - delta, 0m, maxHp);
+		}
+		else
+		{
+			// 新实例首次就是回血（请求量可能大于实际回血）：不猜测旧血量，保守按无变化处理。
+			previousRaw = cur;
+		}
+
+		decimal oldMax = _lastMaxHp > 0m ? _lastMaxHp : maxHp;
+		decimal oldMissing = Math.Max(0m, oldMax - previousRaw);
+		decimal newMissing = Math.Max(0m, maxHp - cur);
+
+		if (cur < previousRaw)
+		{
+			// 实际掉血：按实际损失点数累加。
+			_progressHp += previousRaw - cur;
+		}
+		else if (oldMissing > newMissing)
+		{
+			// 实际净回血或上限下降使缺口缩小：回退未兑现进度（包括已记满尚未兑现的部分）。
+			// GainMaxHp+Heal 同增时 oldMissing == newMissing，不会把“上限增加带来的回血”重复扣减。
+			_progressHp = Math.Max(0m, _progressHp - (oldMissing - newMissing));
+		}
+
+		if (_progressHp > newMissing)
+		{
+			_progressHp = newMissing;
+		}
+
+		_lastHp = cur;
+		_lastMaxHp = maxHp;
+		return cur - previousRaw;
+	}
+
+	/// <summary>兑现一段进度；进度不足时返回 false。</summary>
+	internal bool TryConsumeTrigger(decimal maxHp, int amountPercent)
+	{
+		decimal threshold = ThresholdHp(maxHp, amountPercent);
+		if (threshold <= 0m || _progressHp < threshold)
 		{
 			return false;
 		}
 
-		_pending--;
+		_progressHp -= threshold;
+		if (_progressHp < 0m)
+		{
+			_progressHp = 0m;
+		}
+
 		return true;
 	}
 
-	/// <summary>兑现动作因异常失败时，把已扣掉的一次还回待结算，留待下次掉血再试。</summary>
-	internal void RefundPending()
+	/// <summary>兑现动作因异常失败时，把已扣掉的一段还回进度，留待后续掉血再试。</summary>
+	internal void RefundTrigger(decimal maxHp, int amountPercent)
 	{
-		_pending++;
+		decimal threshold = ThresholdHp(maxHp, amountPercent);
+		if (threshold > 0m)
+		{
+			_progressHp += threshold;
+		}
 	}
 }

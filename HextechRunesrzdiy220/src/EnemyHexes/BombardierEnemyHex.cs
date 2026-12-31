@@ -7,8 +7,8 @@ using System.Runtime.CompilerServices;
 namespace HextechRunesrzdiy220;
 
 /// <summary>敌方「炸弹人」：敌人每累计净损失最大生命的 50%/25%/15%（即层数）记一次，满一次召唤一只气态炸弹；场上同时最多一只。
-/// 触发后扣掉这一段并继续累计，可反复填满（不是固定 25%/50%/75% 档位只兑现一次）；治疗会回退尚未兑现的进度，已记入待结算的次数不丢。
-/// 同一段掉血内炸弹被清掉不会重复召唤；一次大伤害跨过多段、或跨段时炸弹仍占位，会把满出的次数留到后续掉血兑现（不设每场战斗总次数硬上限）。
+/// 触发后扣掉这一段并继续累计，可反复填满（不是固定 25%/50%/75% 档位只兑现一次）；治疗会连同未兑现/已记满未兑现的进度一起回退，按当前实际净缺口记账。
+/// 同一段掉血内炸弹被清掉不会重复召唤；一次大伤害跨过多段、或跨段时炸弹仍占位，会把进度留到后续掉血兑现（不设每场战斗总次数硬上限）；GainMaxHp+Heal 同增时不会重复扣减进度。
 /// 与「仆从大师」/「同生共死」共存时：带幻像或生命链接的气态炸弹死亡后仍占位（等复活），不再召唤新炸弹（避免多只并存/重叠），改为给它加一只气态炸弹的生命上限（只加上限，不复活）。</summary>
 public sealed class BombardierEnemyPower : EnemyHexPower
 {
@@ -38,21 +38,21 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 			return;
 		}
 
-		// 回血也会进这里（delta > 0）：只回退尚未兑现的累计进度，不触发召唤。
-		decimal previousHp = creature.CurrentHp - delta;
-		int banked = _state.Observe(creature.MaxHp, previousHp, creature.CurrentHp, Amount);
-		bool lostHp = creature.CurrentHp < previousHp;
-		if (banked > 0)
+		// 回血/上限变化也会进这里：Observe 按实际缺口变化更新净进度，回血会连同已记满未兑现的部分一起回退。
+		decimal actualChange = _state.Observe(creature.MaxHp, creature.CurrentHp, delta);
+		int ready = _state.ReadyTriggers(creature.MaxHp, Amount);
+		decimal threshold = BombardierChargeState.ThresholdHp(creature.MaxHp, Amount);
+		if (actualChange < 0m)
 		{
-			PackLog.Info(LogTag, $"炸弹人：{creature.CurrentHp}/{creature.MaxHp} 生命，本次掉血 {-delta}，未兑现进度 {_state.ChargePercent:F2}%/{Amount}%，新增 {banked} 次待结算（当前积压 {_state.Pending}）。");
+			PackLog.Info(LogTag, $"炸弹人：{creature.CurrentHp}/{creature.MaxHp} 生命，实际掉血 {-actualChange}；未兑现进度 {_state.ProgressHp:F2}/{threshold:F2} HP（{_state.ProgressPercent(creature.MaxHp):F2}%/{Amount}%），可兑现 {ready} 次。");
 		}
-		else if (delta > 0m)
+		else if (delta > 0m || actualChange > 0m)
 		{
-			PackLog.Info(LogTag, $"炸弹人：{creature.CurrentHp}/{creature.MaxHp} 生命，回血 {delta}，未兑现进度 {_state.ChargePercent:F2}%/{Amount}%，保留待结算 {_state.Pending} 次。");
+			PackLog.Info(LogTag, $"炸弹人：{creature.CurrentHp}/{creature.MaxHp} 生命，实际回血 {actualChange}（治疗请求 {delta}）；未兑现进度 {_state.ProgressHp:F2}/{threshold:F2} HP（{_state.ProgressPercent(creature.MaxHp):F2}%/{Amount}%），可兑现 {ready} 次。");
 		}
 
-		// 回血只降低未兑现进度；已记满的次数要等下一次掉血再兑现，不在回血时召唤。
-		if (!lostHp || _state.Pending <= 0)
+		// 只有实际掉血才可能兑现；回血/仅上限变化只更新进度，不召唤。
+		if (actualChange >= 0m || ready <= 0)
 		{
 			return;
 		}
@@ -66,22 +66,15 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 				&& (enemy.HasPower<IllusionPower>() || enemy.HasPower<RzdiyHex186EnemyPower>()))
 			.ToList();
 		bool hasAnyDyingGasBomb = !hasLiveGasBomb && combatState.Enemies.Any(static enemy => enemy.Monster is GasBomb);
-		BombardierAction action = BombardierRules.DecideAction(hasLiveGasBomb, dyingRevivingBombs.Count > 0, hasAnyDyingGasBomb, _state.Pending);
+		BombardierAction action = BombardierRules.DecideAction(hasLiveGasBomb, dyingRevivingBombs.Count > 0, hasAnyDyingGasBomb, ready);
 		switch (action)
 		{
 			case BombardierAction.None:
-				return;
 			case BombardierAction.Wait:
-				if (banked > 0)
-				{
-					PackLog.Info(LogTag, hasLiveGasBomb
-						? $"已有存活的气态炸弹，保留 {_state.Pending} 次待结算。"
-						: $"死亡中的气态炸弹仍占位，保留 {_state.Pending} 次待结算。");
-				}
-
+				// 本次掉血日志已记录“可兑现 X 次”；占位时保留进度，等后续掉血再兑现。
 				return;
 			case BombardierAction.BuffDyingBombs:
-				if (!_state.TryConsumePending())
+				if (!_state.TryConsumeTrigger(creature.MaxHp, Amount))
 				{
 					return;
 				}
@@ -100,15 +93,20 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 				{
 					if (applied == 0)
 					{
-						_state.RefundPending();
+						_state.RefundTrigger(creature.MaxHp, Amount);
 					}
 
 					PackLog.Warn(LogTag, $"增加待复活气态炸弹上限失败：{ex.GetType().Name}: {ex.Message}");
 				}
 
+				if (applied > 0)
+				{
+					PackLog.Info(LogTag, $"已为 {applied} 只待复活气态炸弹增加一只炸弹的生命上限（剩余可兑现 {_state.ReadyTriggers(creature.MaxHp, Amount)} 次）。");
+				}
+
 				return;
 			case BombardierAction.Summon:
-				if (!_state.TryConsumePending())
+				if (!_state.TryConsumeTrigger(creature.MaxHp, Amount))
 				{
 					return;
 				}
@@ -126,13 +124,13 @@ public sealed class BombardierEnemyPower : EnemyHexPower
 					}
 
 					BombBaseMaxHp.AddOrUpdate(bomb, new StrongBox<int>(Math.Max(1, bomb.MaxHp)));
-					PackLog.Info(LogTag, $"已召唤气态炸弹（当前生命 {creature.CurrentHp}/{creature.MaxHp}，剩余待结算 {_state.Pending} 次）。");
+					PackLog.Info(LogTag, $"已召唤气态炸弹（当前生命 {creature.CurrentHp}/{creature.MaxHp}，剩余可兑现 {_state.ReadyTriggers(creature.MaxHp, Amount)} 次）。");
 				}
 				catch (Exception ex)
 				{
 					if (summoned == null)
 					{
-						_state.RefundPending();
+						_state.RefundTrigger(creature.MaxHp, Amount);
 					}
 
 					PackLog.Warn(LogTag, $"召唤气态炸弹失败：{ex.GetType().Name}: {ex.Message}");
