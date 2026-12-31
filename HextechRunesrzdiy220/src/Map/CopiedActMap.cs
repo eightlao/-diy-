@@ -10,6 +10,8 @@ internal abstract class CopiedActMap : ActMap
 {
 	private MapPoint?[,] _grid;
 
+	private MapPoint? _secondBoss;
+
 	protected CopiedActMap(ActMap source)
 	{
 		int columns = source.GetColumnCount();
@@ -59,16 +61,32 @@ internal abstract class CopiedActMap : ActMap
 
 		StartingMapPoint = copies[source.StartingMapPoint];
 		BossMapPoint = copies[source.BossMapPoint];
-		SecondBossMapPoint = source.SecondBossMapPoint == null ? null : copies[source.SecondBossMapPoint];
+		_secondBoss = source.SecondBossMapPoint == null ? null : copies[source.SecondBossMapPoint];
 	}
 
 	public override MapPoint BossMapPoint { get; }
 
 	public override MapPoint StartingMapPoint { get; }
 
-	public override MapPoint? SecondBossMapPoint { get; }
+	public override MapPoint? SecondBossMapPoint => _secondBoss;
 
 	protected override MapPoint?[,] Grid => _grid;
+
+	/// <summary>在首领后追加第二个首领（A10 双首领）并连上首领→第二首领。只应在复制一张单首领图后调用。</summary>
+	protected void AppendSecondBoss()
+	{
+		if (_secondBoss != null)
+		{
+			return;
+		}
+
+		MapPoint secondBoss = new(BossMapPoint.coord.col, BossMapPoint.coord.row + 1)
+		{
+			PointType = MapPointType.Boss
+		};
+		_secondBoss = secondBoss;
+		BossMapPoint.AddChildPoint(secondBoss);
+	}
 
 	/// <summary>最后一行（首领前一行）的节点，从左到右。</summary>
 	protected List<MapPoint> GetLastRow()
