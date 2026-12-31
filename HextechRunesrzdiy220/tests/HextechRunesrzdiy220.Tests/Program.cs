@@ -1761,6 +1761,245 @@ internal static class Program
 		}
 	}
 
+	/// <summary>round241 回归：敌炸弹人按“累计净掉血满一段记一次、可反复填满”触发；Hunter Killer 半血前不重复召唤；治疗/跨多段/占位/复活炸弹/读档/上限变化兼容。</summary>
+	private static IEnumerable<string> CheckRound241Rules()
+	{
+		static bool IlCalls(MethodBase? method, MethodBase? target)
+		{
+			if (method == null || target == null)
+			{
+				return false;
+			}
+			byte[]? il = method.GetMethodBody()?.GetILAsByteArray();
+			if (il == null)
+			{
+				return false;
+			}
+			for (int i = 0; i <= il.Length - 5; i++)
+			{
+				if (il[i] is not (0x28 or 0x6F))
+				{
+					continue;
+				}
+				int token = BitConverter.ToInt32(il, i + 1);
+				try
+				{
+					MethodBase? called = method.Module.ResolveMethod(token);
+					if (called != null && called.Module == target.Module && called.MetadataToken == target.MetadataToken)
+					{
+						return true;
+					}
+				}
+				catch (ArgumentException)
+				{
+				}
+			}
+			return false;
+		}
+
+		// 1) 现场：第二幕 Amount=25，Hunter Killer 121 血；炸弹每次被清掉后再受击。旧版在 90→84 会因总失血仍≥25% 再召；
+		//    新版累计一段扣一段，90→84 只累计 6/121，不会二召；之后累计满下一段才在 60 血再召。
+		var hk = default(BombardierChargeState);
+		int[] hpPath = [121, 90, 84, 60, 59, 30, 29];
+		int[] expectedSummons = [1, 1, 2, 2, 3, 3];
+		int summons = 0;
+		for (int i = 1; i < hpPath.Length; i++)
+		{
+			int previous = hpPath[i - 1];
+			int current = hpPath[i];
+			int stepBanked = hk.Observe(121, previous, current, 25);
+			if (hk.Pending > 0)
+			{
+				BombardierAction action = BombardierRules.DecideAction(hasLiveGasBomb: false, hasDyingRevivingBomb: false, hasAnyDyingGasBomb: false, hk.Pending);
+				if (action != BombardierAction.Summon || !hk.TryConsumePending())
+				{
+					yield return $"round241: Hunter Killer {previous}->{current} expected Summon, got {action} pending={hk.Pending}";
+				}
+				else
+				{
+					summons++;
+				}
+			}
+			if (summons != expectedSummons[i - 1])
+			{
+				yield return $"round241: Hunter Killer {previous}->{current} expected {expectedSummons[i - 1]} summons, got {summons} (banked={stepBanked}, pending={hk.Pending})";
+			}
+		}
+		if (hk.Pending != 0)
+		{
+			yield return $"round241: no leftover pending after Hunter Killer path, got {hk.Pending}";
+		}
+
+		// 2) 阈值按当前最大生命的百分比计算：121 血 25% 是 30.25，损失 30 不触发、31 触发。
+		var threshold = default(BombardierChargeState);
+		if (threshold.Observe(121, 121, 91, 25) != 0 || threshold.Pending != 0)
+		{
+			yield return "round241: 30/121 (24.79%) must not bank a trigger";
+		}
+		if (threshold.Observe(121, 91, 90, 25) != 1 || threshold.Pending != 1)
+		{
+			yield return "round241: 31/121 (25.62%) must bank exactly one trigger";
+		}
+
+		// 3) 治疗回退未兑现进度：70/100 触发后剩 5%；回 5 血 → 进度 0；再掉 10 + 15 才重新满 25%。
+		var healed = default(BombardierChargeState);
+		_ = healed.Observe(100, 100, 70, 25);
+		_ = healed.TryConsumePending();
+		if (healed.Observe(100, 70, 75, 25) != 0 || healed.Pending != 0 || healed.Charge != 0m)
+		{
+			yield return $"round241: heal should reduce unspent charge to 0, got charge={healed.Charge} pending={healed.Pending}";
+		}
+		if (healed.Observe(100, 75, 65, 25) != 0 || healed.Pending != 0)
+		{
+			yield return "round241: 10 damage after heal should not refill 25%";
+		}
+		if (healed.Observe(100, 65, 50, 25) != 1 || healed.Pending != 1)
+		{
+			yield return "round241: 25 net damage after heal should bank one trigger";
+		}
+
+		// 4) 不是固定档位一次性：回满血后再掉 25% 仍要能再次触发（0.1.51 的固定档位方案会在这里漏召）。
+		var repeat = default(BombardierChargeState);
+		if (repeat.Observe(100, 100, 75, 25) != 1 || !repeat.TryConsumePending())
+		{
+			yield return "round241: first 25% loss should bank and consume one trigger";
+		}
+		if (repeat.Observe(100, 75, 100, 25) != 0 || repeat.Pending != 0)
+		{
+			yield return "round241: heal to full must not trigger or keep pending";
+		}
+		if (repeat.Observe(100, 100, 75, 25) != 1)
+		{
+			yield return "round241: losing 25% again after healing to full must be able to trigger again";
+		}
+
+		// 5) 单次大伤害跨多段：先记满多段，一次只召一只；待结算次数不因治疗消失。
+		var pendingState = default(BombardierChargeState);
+		if (pendingState.Observe(100, 100, 50, 25) != 2 || pendingState.Pending != 2)
+		{
+			yield return "round241: 100->50 should bank two triggers";
+		}
+		if (!pendingState.TryConsumePending() || pendingState.Pending != 1)
+		{
+			yield return "round241: first consume should leave one pending";
+		}
+		if (pendingState.Observe(100, 50, 80, 25) != 0 || pendingState.Pending != 1)
+		{
+			yield return "round241: healing after banking must keep the pending trigger";
+		}
+
+		// 6) 占位/复活炸弹行动矩阵保持不变。
+		if (BombardierRules.DecideAction(true, false, false, 1) != BombardierAction.Wait
+			|| BombardierRules.DecideAction(false, true, true, 1) != BombardierAction.BuffDyingBombs
+			|| BombardierRules.DecideAction(false, false, true, 1) != BombardierAction.Wait
+			|| BombardierRules.DecideAction(false, false, false, 0) != BombardierAction.None)
+		{
+			yield return "round241: BombardierRules.DecideAction occupancy/revive matrix changed";
+		}
+
+		// 7) 读档/重连：新实例从 0 开始，不追溯旧血量；从 60 血起只统计之后的新掉血，满一段才再触发。
+		var loaded = default(BombardierChargeState);
+		if (loaded.Observe(121, 60, 59, 25) != 0 || loaded.Pending != 0)
+		{
+			yield return "round241: first observation after load at 60->59 must not replay old loss";
+		}
+		if (loaded.Observe(121, 59, 30, 25) != 0)
+		{
+			yield return "round241: only 30 new HP loss after load (below 30.25) must not trigger";
+		}
+		if (loaded.Observe(121, 30, 29, 25) != 1 || loaded.Pending != 1)
+		{
+			yield return "round241: fresh 31 HP loss after load must trigger";
+		}
+
+		// 8) 最大生命变化不凭旧进度误触发：100->80 的 20% 进度在最大生命降到 80 且满血后应被夹回实际缺口。
+		var maxDrop = default(BombardierChargeState);
+		_ = maxDrop.Observe(100, 100, 80, 25);
+		if (maxDrop.Observe(80, 80, 79, 25) != 0 || maxDrop.Pending != 0)
+		{
+			yield return "round241: max-HP drop to current HP must not leave ghost charge that triggers on 1 damage";
+		}
+		var maxGain = default(BombardierChargeState);
+		_ = maxGain.Observe(100, 100, 80, 25);
+		if (maxGain.Observe(120, 80, 100, 25) != 0 || maxGain.Pending != 0 || maxGain.Charge >= 0.25m)
+		{
+			yield return $"round241: max-HP gain + heal should not trigger and should reduce charge, got charge={maxGain.Charge}";
+		}
+
+		// 9) 幕数档位变化（Amount 50/25/15）：按当前 Amount 计算阈值，进度不丢；15% 下 20%+5% = 25% 记一次。
+		var amountChanged = default(BombardierChargeState);
+		_ = amountChanged.Observe(100, 100, 80, 25);
+		if (amountChanged.Observe(100, 80, 75, 15) != 1 || amountChanged.Pending != 1)
+		{
+			yield return "round241: amount change to 15% should bank when charge reaches 25%";
+		}
+
+		// 10) 结构：进度必须是值类型实例字段（随能力克隆按值复制），每段扣减、可反复填满；旧固定档位/旧总失血条件不得回归。
+		FieldInfo? stateField = typeof(BombardierEnemyPower).GetField("_state", BindingFlags.Instance | BindingFlags.NonPublic);
+		if (stateField == null || stateField.FieldType != typeof(BombardierChargeState) || !stateField.FieldType.IsValueType || stateField.IsStatic)
+		{
+			yield return "round241: BombardierEnemyPower must hold a per-instance value-type BombardierChargeState _state";
+		}
+		string root = FindPackageDirectory();
+		string rulesSource = File.ReadAllText(Path.Combine(root, "src", "EnemyHexes", "BombardierRules.cs"));
+		string powerSource = File.ReadAllText(Path.Combine(root, "src", "EnemyHexes", "BombardierEnemyHex.cs"));
+		foreach (string marker in new[]
+		{
+			"internal struct BombardierChargeState",
+			"while (_charge >= threshold)",
+			"_charge -= threshold",
+			"_pending++",
+			"if (cur > prev)",
+			"Math.Max(0m, _charge - (cur - prev) / maxHp)",
+			"if (_charge > missingBefore)",
+			"DecideAction"
+		})
+		{
+			if (!rulesSource.Contains(marker, StringComparison.Ordinal))
+			{
+				yield return $"round241: BombardierRules source missing rolling/charge marker {marker}";
+			}
+		}
+		foreach (string forbidden in new[] { "CrossedMilestones", "AccountedMilestones", "_accounted" })
+		{
+			if (rulesSource.Contains(forbidden, StringComparison.Ordinal) || powerSource.Contains(forbidden, StringComparison.Ordinal))
+			{
+				yield return $"round241: old fixed-milestone symbol still present: {forbidden}";
+			}
+		}
+		foreach (string marker in new[]
+		{
+			"_state.Observe(",
+			"delta > 0m",
+			"creature.CurrentHp < previousHp",
+			"BombardierRules.DecideAction",
+			"_state.TryConsumePending()",
+			"_state.RefundPending()",
+			"private BombardierChargeState _state;"
+		})
+		{
+			if (!powerSource.Contains(marker, StringComparison.Ordinal))
+			{
+				yield return $"round241: BombardierEnemyHex source missing rolling/heal/pending marker {marker}";
+			}
+		}
+		if (powerSource.Contains("(creature.MaxHp - creature.CurrentHp) * 100m / creature.MaxHp < Amount", StringComparison.Ordinal))
+		{
+			yield return "round241: old total-loss threshold condition returned; it re-summons inside the same 25% band";
+		}
+		MethodInfo? observeMethod = typeof(BombardierChargeState).GetMethod("Observe", BindingFlags.Instance | BindingFlags.NonPublic);
+		MethodInfo? afterHpChanged = typeof(BombardierEnemyPower).GetMethod(nameof(BombardierEnemyPower.AfterCurrentHpChanged), BindingFlags.Instance | BindingFlags.Public);
+		if (!IlCalls(afterHpChanged, observeMethod))
+		{
+			yield return "round241: AfterCurrentHpChanged must call BombardierChargeState.Observe";
+		}
+		string zhs = File.ReadAllText(Path.Combine(root, "assets", "localization", "zhs", "relics.json"));
+		if (!zhs.Contains("bombardierRune.enemyDescription", StringComparison.Ordinal) || !zhs.Contains("50%", StringComparison.Ordinal) || !zhs.Contains("气态炸弹", StringComparison.Ordinal))
+		{
+			yield return "round241: zh localization for bombardierRune.enemyDescription changed unexpectedly";
+		}
+	}
+
 	/// <summary>round227 数值回归：超前消费 5 次、机械动力金/故障机器人、压片战争 2 点、农夫乐事随机一半与奖励至多 2 张。</summary>
 	private static IEnumerable<string> CheckRound227Rules()
 	{
