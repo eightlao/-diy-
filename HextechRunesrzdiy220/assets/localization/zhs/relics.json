@@ -273,7 +273,7 @@
   "RZDIY_HEX067_RUNE.description": "在战斗中，每当你失去生命时，抽[blue]1[/blue]张牌。",
   "RZDIY_HEX067_RUNE.flavor": "每掉一滴血，立方体就翻出一张牌。",
   "RZDIY_HEX068_RUNE.title": "创造与匕首",
-  "RZDIY_HEX068_RUNE.description": "如果你是猎人：你不再获得中毒流派的卡牌和海克斯，改为可以获得储君的无色流派卡牌和海克斯。\n如果你是储君：你不再获得[gold]辉星[/gold]流派的卡牌和海克斯，改为可以获得猎人的[gold]小刀[/gold]流派卡牌和海克斯。",
+  "RZDIY_HEX068_RUNE.description": "如果你是猎人：你不再获得中毒流派的卡牌和海克斯，改为可以获得储君的无色流派卡牌和海克斯。\n如果你是储君：你不再获得[gold]辉星[/gold]流派的卡牌和海克斯，改为可以获得猎人的[gold]小刀[/gold]流派卡牌和海克斯。\n新体系的高稀有度物品会更容易出现。",
   "RZDIY_HEX068_RUNE.flavor": "用无色造王冠，用小刀刻毒痕。",
   "RZDIY_HEX069_RUNE.title": "悬赏令",
   "RZDIY_HEX069_RUNE.description": "每个阶段，随机标记地图上的[blue]7[/blue]处敌人。每赢得一场被标记的战斗，获得[blue]200[/blue][gold]金币[/gold]。",

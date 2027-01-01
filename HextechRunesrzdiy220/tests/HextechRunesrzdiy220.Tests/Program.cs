@@ -80,6 +80,7 @@ internal static partial class Program
 		problems.AddRange(CheckRound247Rules());
 		problems.AddRange(CheckRound248Rules());
 		problems.AddRange(CheckRound249Rules());
+		problems.AddRange(CheckRound250Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));

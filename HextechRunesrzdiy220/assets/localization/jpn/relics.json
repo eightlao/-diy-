@@ -273,7 +273,7 @@
   "RZDIY_HEX067_RUNE.description": "戦闘中にHPを失うたび、カードを[blue]1[/blue]枚引く。",
   "RZDIY_HEX067_RUNE.flavor": "血が一滴落ちるたび、キューブがカードを一枚めくる。",
   "RZDIY_HEX068_RUNE.title": "創造と短剣",
-  "RZDIY_HEX068_RUNE.description": "サイレントの場合: 毒系のカードとHexルーンが出現しなくなり、代わりにリージェントの無色系のカードとHexルーンが出現するようになる。\nリージェントの場合: [gold]スター[/gold]系のカードとHexルーンが出現しなくなり、代わりにサイレントの[gold]ナイフ[/gold]系のカードとHexルーンが出現するようになる。",
+  "RZDIY_HEX068_RUNE.description": "サイレントの場合: 毒系のカードとHexルーンが出現しなくなり、代わりにリージェントの無色系のカードとHexルーンが出現するようになる。\nリージェントの場合: [gold]スター[/gold]系のカードとHexルーンが出現しなくなり、代わりにサイレントの[gold]ナイフ[/gold]系のカードとHexルーンが出現するようになる。\n新体系のレア度の高いアイテムが出現しやすくなる。",
   "RZDIY_HEX068_RUNE.flavor": "無色から王冠を鍛え、ナイフで毒の傷を刻む。",
   "RZDIY_HEX069_RUNE.title": "手配書",
   "RZDIY_HEX069_RUNE.description": "各層で、マップ上のランダムな敵の部屋を[blue]7[/blue]か所マークする。マークされた戦闘に勝利するたび、[blue]200[/blue][gold]ゴールド[/gold]を獲得する。",

@@ -13,6 +13,13 @@
 | `map.revisit` | `RunState.AddVisitedMapCoord` | 走到去过、但不是当前位置的节点 | 原版把重复到访当成无效移动，地图界面会停在移动状态 |
 | `rune.rzdiy-026.discard-button` | `NPotionPopup.OnDiscardButtonPressed` | 持有「异蛇精华」，目标是异蛇之油 | 没有“能否丢弃”的 Hook，按下后栏位会先置灰 |
 | `rune.rzdiy-026.discard-command` | `PotionCmd.Discard` | 同上 | 事件等入口不经过丢弃按钮 |
+| `rune.rzdiy-068.card-reward-weight` | `CardFactory.CreateForReward(Player, IEnumerable<CardModel>, CardCreationOptions)` | 持有「创造与匕首」的猎人/储君，且反射绑定齐全 | 原版在私有方法内直接 `NextItem`，没有逐卡权重 Hook；需按新体系罕见/稀有牌 ×2 加权 |
+| `rune.rzdiy-068.merchant-type-weight` | `CardFactory.CreateForMerchant(Player, IEnumerable<CardModel>, IEnumerable<CardModel>, CardType)` | 同上 | 商店同稀有度/类型抽选写死在方法内，没有逐卡权重 Hook |
+| `rune.rzdiy-068.merchant-rarity-weight` | `CardFactory.CreateForMerchant(Player, IEnumerable<CardModel>, IEnumerable<CardModel>, CardRarity)` | 同上 | 同上 |
+| `rune.rzdiy-068.potion-random-out` | `PotionFactory.CreateRandomPotionsOutOfCombat` | 持有「创造与匕首」的猎人/储君 | 同稀有度药水抽选写死在私有 `CreateRandomPotions` 内，没有权重 Hook |
+| `rune.rzdiy-068.potion-random-in` | `PotionFactory.CreateRandomPotionInCombat` | 同上 | 同上 |
+| `rune.rzdiy-068.dusty-tome-setup` | `DustyTome.SetupForPlayer` | 储君持有「创造与匕首」 | 不给将被移除的尘封魔典选到辉星先古牌，也避免为已排除选项消耗奖励随机数 |
+| `rune.rzdiy-068.dusty-tome-obtain` | `DustyTome.AfterObtained` | 储君持有「创造与匕首」 | 最后兜底：即使外来源发放了尘封魔典，也不生成已移除的辉星先古牌 |
 | `rune.rzdiy-029.ancient-generation` | `BundleOfJoy.OnPlay` | 持有「升级：新生之喜」 | 候选牌池写死在方法里 |
 | `rune.rzdiy-043.purchase-limit` | `MerchantEntry.OnTryPurchaseUnsynchronized` | 持有「超前消费」且本店已买 5 个属性锻造器 | 没有“能否购买”的 Hook，改成缺货会让货位消失 |
 | `rune.rzdiy-062.dig-all-relics` | `DigRestSiteOption.OnSelect` | 持有「宝藏发掘」 | 候选遗物池写死在方法里 |
@@ -41,5 +48,7 @@
 | --- | --- | --- |
 | `shared.leafy-poultice.safe-transform` | `LeafyPoultice.AfterObtained`（前缀，仅在原版会选中不可变化牌、同一张牌同时被选为打击/防御或没有目标时接管） | 原版只取第一张基础打击/防御且不检查 `IsTransformable`；营养汤等给基础打击添加 `Eternal` 后 `CardTransformation` 会抛异常，同一张双标签牌会被选两次，无目标时还会白扣 12 最大生命。安全路径只选可变化且不重复的基础打击/防御；有目标才扣血，无目标时跳过；正常情况仍走原版 |
 | `rune.imbued-trio.any-card-type` | `EnchantmentModel.CanEnchant`（后缀） | 除卡牌类型以外的附魔条件 |
+| `rune.rzdiy-068.card-reward-weight`、`rune.rzdiy-068.merchant-type-weight`、`rune.rzdiy-068.merchant-rarity-weight` | `CardFactory` 的奖励/商店抽选（前缀） | 复制原版卡池、黑名单、稀有度掷骰、Hook 与升级掷骰，只把 `NextItem` 换成按新体系罕见/稀有牌 ×2 的加权抽选 |
+| `rune.rzdiy-068.potion-random-out`、`rune.rzdiy-068.potion-random-in` | `PotionFactory` 的战斗外/战斗内随机药水（前缀） | 复制原版 65/25/10 稀有度分布与黑名单，只把同稀有度 `NextItem` 换成新体系药水 ×2 的加权抽选 |
 
 「尖端发明家」（`RzdiyHex094Rune.Counters.cs`）没有打补丁，但按原版各遗物数满时的效果补发，对照的遗物类同样记在指纹清单里。

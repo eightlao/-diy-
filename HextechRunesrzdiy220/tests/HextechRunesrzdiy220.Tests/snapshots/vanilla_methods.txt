@@ -13,6 +13,11 @@ MegaCrit.Sts2.Core.Entities.Merchant.MerchantInventory.GetDefaultRelicEntries(Pl
 MegaCrit.Sts2.Core.Entities.Merchant.MerchantRelicEntry.RestockAfterPurchase(MerchantInventory) 8f1dbe6fd87439eec7c8d1b3545c7f105d488784
 MegaCrit.Sts2.Core.Entities.RestSite.DigRestSiteOption+<OnSelect>d__3.MoveNext() 5d8d59d500543b50c56d6a97a16b46908897144a
 MegaCrit.Sts2.Core.Entities.RestSite.DigRestSiteOption.OnSelect() 8d10a2a2e61fbc7afb12b37b2f215d080b940d36
+MegaCrit.Sts2.Core.Factories.CardFactory.CreateForMerchant(Player, IEnumerable`1, IEnumerable`1, CardRarity) 7e6a5986f9f3a1d4e348c748ae955ddcef7abb05
+MegaCrit.Sts2.Core.Factories.CardFactory.CreateForMerchant(Player, IEnumerable`1, IEnumerable`1, CardType) d0a842efa6999f118090305ba1d7baa06ebb4c40
+MegaCrit.Sts2.Core.Factories.CardFactory.CreateForReward(Player, IEnumerable`1, CardCreationOptions) a09cb6b520fb5658a71f8063b68b866e8a3e4bcf
+MegaCrit.Sts2.Core.Factories.PotionFactory.CreateRandomPotionInCombat(Player, Rng, IEnumerable`1) 86d23d0b9b9818f489729c086f2715be46a19e34
+MegaCrit.Sts2.Core.Factories.PotionFactory.CreateRandomPotionsOutOfCombat(Player, Int32, Rng, IEnumerable`1) 11ea87698067d8e38001f1368efd8a2b6eca07a4
 MegaCrit.Sts2.Core.Models.Cards.BundleOfJoy+<OnPlay>d__5.MoveNext() 2ea6649a9113d1d433a82263e80ad9d4cda9088b
 MegaCrit.Sts2.Core.Models.Cards.BundleOfJoy.OnPlay(PlayerChoiceContext, CardPlay) cb3cb3502c4f9bb83473712adec4e74628f1e35d
 MegaCrit.Sts2.Core.Models.EnchantmentModel.CanEnchant(CardModel) c0506691807d451238eac866c3ef9d62d8913f86
@@ -31,6 +36,9 @@ MegaCrit.Sts2.Core.Models.Relics.BrilliantScarf.ShouldModifyCost(CardModel) 98a4
 MegaCrit.Sts2.Core.Models.Relics.BrilliantScarf.TryModifyEnergyCostInCombatLate(CardModel, Decimal, Decimal&) 224ea8d9c6c942e3555ba776cede3c3c6cf39ed3
 MegaCrit.Sts2.Core.Models.Relics.BrilliantScarf.TryModifyStarCost(CardModel, Decimal, Decimal&) 224ea8d9c6c942e3555ba776cede3c3c6cf39ed3
 MegaCrit.Sts2.Core.Models.Relics.BrilliantScarf.UpdateDisplay() c0257160167f117adf0e109bbfdd73cf93134236
+MegaCrit.Sts2.Core.Models.Relics.DustyTome+<AfterObtained>d__13.MoveNext() ac40b93204dcaa4084dbb78fb03c90873837e25f
+MegaCrit.Sts2.Core.Models.Relics.DustyTome.AfterObtained() fd3341c7beb4649654a15f41d7fe5692eca13627
+MegaCrit.Sts2.Core.Models.Relics.DustyTome.SetupForPlayer(Player) c6b1e6e8ade3c0674de7a005ef13692ec28dad38
 MegaCrit.Sts2.Core.Models.Relics.FakeHappyFlower+<AfterPlayerTurnStartEarly>d__26.MoveNext() 7ee24a061d8e10ee470c497e6bffd75e4f6dfd39
 MegaCrit.Sts2.Core.Models.Relics.FakeHappyFlower+<DoActivateVisuals>d__27.MoveNext() 3e592b9d59cd91c1abe6fb740c3f06a2e76e24e5
 MegaCrit.Sts2.Core.Models.Relics.FakeHappyFlower.AfterCombatEnd(CombatRoom) 1cbe2ec88f23b1f032c711d2ff7c03964c753dd2

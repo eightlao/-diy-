@@ -273,7 +273,7 @@
   "RZDIY_HEX067_RUNE.description": "En combat, chaque fois que vous perdez des PV, piochez [blue]1[/blue] carte.",
   "RZDIY_HEX067_RUNE.flavor": "À chaque goutte de sang, le cube retourne une carte.",
   "RZDIY_HEX068_RUNE.title": "Création et dagues",
-  "RZDIY_HEX068_RUNE.description": "Avec la Silencieuse : vous ne trouvez plus de cartes ni de runes de Poison. À la place, vous pouvez trouver les cartes et les runes Incolores du Régent.\nAvec le Régent : vous ne trouvez plus de cartes ni de runes d'[gold]Étoiles[/gold]. À la place, vous pouvez trouver les cartes et les runes de [gold]Surins[/gold] de la Silencieuse.",
+  "RZDIY_HEX068_RUNE.description": "Avec la Silencieuse : vous ne trouvez plus de cartes ni de runes de Poison. À la place, vous pouvez trouver les cartes et les runes Incolores du Régent.\nAvec le Régent : vous ne trouvez plus de cartes ni de runes d'[gold]Étoiles[/gold]. À la place, vous pouvez trouver les cartes et les runes de [gold]Surins[/gold] de la Silencieuse.\nLes objets de haute rareté du nouvel archétype ont plus de chances d’apparaître.",
   "RZDIY_HEX068_RUNE.flavor": "Forgez une couronne avec l'incolore ; gravez des cicatrices de venin au couteau.",
   "RZDIY_HEX069_RUNE.title": "Avis de prime",
   "RZDIY_HEX069_RUNE.description": "À chaque Acte, [blue]7[/blue] salles d'ennemis aléatoires sont marquées sur la carte. Chaque fois que vous remportez un combat marqué, gagnez [blue]200[/blue] [gold]Pièces d'or[/gold].",

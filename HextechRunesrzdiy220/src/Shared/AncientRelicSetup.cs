@@ -5,11 +5,12 @@ namespace HextechRunesrzdiy220;
 /// <summary>宝藏发掘、瓦库的收藏、巨型产业与古玩店从“所有遗物/先古遗物”里抽取时，部分先古遗物要先按玩家初始化或确认牌库前提才能发放。</summary>
 internal static class AncientRelicSetup
 {
-	/// <summary>纯可发放判定：当前只对依赖牌库的树叶药膏有额外前提（至少一张可变化的基础打击/防御）。</summary>
+	/// <summary>纯可发放判定：依赖牌库的树叶药膏需要至少一张可变化的基础打击/防御；储君持有「创造与匕首」时排除尘封魔典。</summary>
 	/// <returns>该遗物对这名玩家是否可用。</returns>
 	internal static bool IsAvailableForGrant(RelicModel candidate, Player player)
 	{
-		return candidate is not LeafyPoultice || LeafyPoulticeCompat.HasTransformableTarget(player);
+		return !(candidate is DustyTome && RzdiyHex068Rules.BlocksDustyTome(player))
+			&& (candidate is not LeafyPoultice || LeafyPoulticeCompat.HasTransformableTarget(player));
 	}
 
 	internal static bool IsAvailableForGrant(RelicModel candidate, bool hasLeafyPoulticeTarget)

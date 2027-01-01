@@ -273,7 +273,7 @@
   "RZDIY_HEX067_RUNE.description": "전투 동안 체력을 잃을 때마다, 카드를 [blue]1[/blue]장 뽑습니다.",
   "RZDIY_HEX067_RUNE.flavor": "피 한 방울이 떨어질 때마다, 큐브가 카드 한 장을 뒤집는다.",
   "RZDIY_HEX068_RUNE.title": "창조와 단검",
-  "RZDIY_HEX068_RUNE.description": "사일런트일 때: 더 이상 중독 계열의 카드와 룬이 등장하지 않습니다. 대신 리젠트의 무색 계열 카드와 룬이 등장할 수 있습니다.\n리젠트일 때: 더 이상 [gold]별[/gold] 계열의 카드와 룬이 등장하지 않습니다. 대신 사일런트의 [gold]단도[/gold] 계열 카드와 룬이 등장할 수 있습니다.",
+  "RZDIY_HEX068_RUNE.description": "사일런트일 때: 더 이상 중독 계열의 카드와 룬이 등장하지 않습니다. 대신 리젠트의 무색 계열 카드와 룬이 등장할 수 있습니다.\n리젠트일 때: 더 이상 [gold]별[/gold] 계열의 카드와 룬이 등장하지 않습니다. 대신 사일런트의 [gold]단도[/gold] 계열 카드와 룬이 등장할 수 있습니다.\n새로운 계열의 높은 희귀도 아이템이 더 자주 등장합니다.",
   "RZDIY_HEX068_RUNE.flavor": "무색으로 왕관을 벼리고, 단도로 독의 상처를 새긴다.",
   "RZDIY_HEX069_RUNE.title": "현상 수배서",
   "RZDIY_HEX069_RUNE.description": "매 막마다, 지도에 있는 무작위 적 [blue]7[/blue]곳에 표식을 남깁니다. 표식이 있는 전투에서 승리할 때마다, [gold]골드[/gold]를 [blue]200[/blue] 얻습니다.",

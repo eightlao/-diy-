@@ -39,7 +39,8 @@ internal static class RzdiyHex029Rules
 		IEnumerable<CardModel> ancients = AncientSourcePools()
 			.SelectMany(pool => pool.GetUnlockedCards(unlockState, multiplayerConstraint))
 			.Where(IsEligibleAncient);
-		return CombineCandidates(colorless, ancients, card => card.IsAllowedInRun(owner.RunState));
+		HashSet<Type>? removed = RzdiyHex068Rules.TryGetExchange(owner)?.Removed.Cards;
+		return CombineCandidates(colorless, ancients, card => card.IsAllowedInRun(owner.RunState) && removed?.Contains(card.GetType()) != true);
 	}
 }
 

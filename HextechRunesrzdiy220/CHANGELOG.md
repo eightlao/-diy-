@@ -1,4 +1,23 @@
 # 更新日志
+## 0.1.58
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【创造与匕首（068）：新体系权重、特殊金色刷新、尘封魔典兼容与对应药水】
+- **需求与文本**：E100 追加「新体系的高稀有度物品会更容易出现」；同步 H100、图标与描述区块、11 语 `RZDIY_HEX068_RUNE.description`。同步补齐新体系占比/高稀有度权重核对、非彩色海克斯的特殊金色刷新、储君持 068 时排除达弗的尘封魔典、对应药水替换；最后上传 GitHub 与创意工坊。
+- **新体系占比核对**：按 068 交换后的默认可选池（第 2 幕、默认禁用与仅联机项按模式排除）统计：猎人（无色）海克斯 Silver 3 枚、Gold 0 枚（单人；唯一无色 Gold「最佳队友」005 为仅联机）、Prismatic 2 枚；储君（小刀）Silver 3 枚、Gold 5 枚、Prismatic 3 枚。交换前各档权重占比约 2.2%–4.5%，与旧体系同档量级；因此按需求将新体系海克斯权重整体 ×2（见下）。猎人 Gold 的缺失是现有内容结构（无色 Gold 仅 005 且仅联机）导致的例外，单人该档仍无新体系海克斯，特殊金色刷新也不会在无候选时触发。
+- **海克斯权重（遗物类）**：在 `HextechRunePoolBuilder.BuildSelectionWeights` 加后缀，仅对持有 068 的猎人的无色/储君的小刀海克斯权重 ×2；用上下文补丁覆盖单机首抽 `BuildSelectableRunesForRarity`、联机稳定首抽 `BuildStableSelectableRunesForRarity` 与重随 `RerollSingleOption`，不改原版权重公式、角色权重与随机流。权重占比（换后/单人）：猎人 Silver 2.18%→4.21%、Prismatic 2.15%→4.21%、Gold 0%（005 仅联机）；储君 Silver 2.23%→4.33%、Gold 4.48%→8.58%、Prismatic 3.19%→6.19%。联机猎人 Gold 由 0.87%→1.72%。
+- **卡牌权重**：`CardFactory` 卡牌奖励（`CreateForReward` 私有抽选）与商店两种 `CreateForMerchant` 在持有 068 时改用加权抽选：新体系**罕见（Uncommon）/稀有（Rare）卡牌权重 ×2**，Common 不变，稀有度掷骰与其余流程保持原版。猎人 无色（6 张）：Uncommon 4/35→8/39（11.43%→20.51%）、Rare 2/26→4/28（7.69%→14.29%）；储君 小刀（13 张）：Uncommon 6/28→12/34（21.43%→35.29%）、Rare 4/22→8/26（18.18%→30.77%），Common 保持 3/15（20.00%）。
+- **遗物权重核对**：普通遗物稀有度掷骰为 Common 50% / Uncommon 33% / Rare 17%，先古与事件遗物走独立池；068 换来的无色、小刀体系目前**没有专属普通遗物**（`Relics` 为空），旧体系毒/辉星遗物继续通过 `IsAvailableForPlayer` 屏蔽并在拾取 068 时移除；新体系的高稀有度遗物类内容实际是海克斯（Silver/Gold/Prismatic），已按上条整体 ×2。
+- **特殊金色刷新**：保留原版金色刷新概率 G 及其判定（相同 salt、相同结果），仅在普通金色未触发时额外检测一次。特殊概率 `S = min(2G, 100-G)`；条件概率用稳定随机 `Index(runState, 100-G, "rdiy-068-special-golden-reroll", …) < S`，从而精确得到 P(普通)=G、P(特殊)=S、两者互斥且合计不超过 100%（例如 G=5% 时 5%+10%；G=60% 时 60%+40%；G=100% 时特殊 0）。仅非彩色选择（Silver/Gold）、持有 068、升级品级确有新体系候选时触发；用本体金色重随会话显示与消耗，重随候选经 `BuildRerollCandidates` 后缀过滤为仅新体系海克斯；不改初始候选、不新增同步字段与 RNG 消耗。
+- **尘封魔典**：确认根因——储君先古牌中流星雨属 `ArchaicTooth.TranscendenceCards` 被排除，尘封魔典实际 100% 选到封印王座，且绕过 068 的卡牌奖励/商店过滤；达弗事件直接给出该牌。修复：`DustyTome.SetupForPlayer` 与 `AfterObtained` 在储君持有 068 时跳过；`Darv.GenerateInitialOptions` 后缀移除尘封魔典选项；`AncientRelicSetup.IsAvailableForGrant` 统一排除，覆盖 025 瓦库的收藏、062 宝藏发掘、063 巨型产业（150 涅奥的遗产共用该判定，但涅奥池本身不含尘封魔典）；另在 029「升级：新生之喜」的战斗内先古牌候选过滤掉 068 已移除的体系牌，堵住封印王座的旁路。达弗命中尘封魔典分支时会被移除，该次可能只剩 2 个选项；普通角色/无 068 不受影响；图鉴与 `AllRelics` 不删。
+- **药水**：猎人：移除毒药水`PoisonPotion`（Common，6 层中毒），加入储君无色体系药水`CosmicConcoction`（Rare，3 张升级无色牌）；储君：移除辉星药水`StarPotion`（Common，+3 辉星），加入猎人小刀体系药水`CunningPotion`（Uncommon，3 张升级小刀）。共享的`ColorlessPotion`、角色原有的`CunningPotion`/`CosmicConcoction`、`GhostInAJar`、`KingsCourage` 保留不动。角色池后缀（`SilentPotionPool`/`RegentPotionPool.GetUnlockedPotions`，按 `UnlockState` 反查玩家）一次覆盖 6 个直接拼池事件（含「药水信使」Ransack 只有 Uncommon 的池）；`PotionFactory.GetPotionOptions` 再兜底；随机药水按原版 10%/25%/65% 稀有度分布，同稀有度内新体系药水权重 ×2（CosmicConcoction 0.59%→1.11%，CunningPotion 1.47%→2.78%）；事件/固定奖励里的旧药水由 `PotionReward` 构造后缀换为新药水；拾取 068 时丢弃已持有的旧体系药水。
+- **验证**：build 0 警告 0 错误；tests 通过（新增 `CheckRound250Rules`：特殊金色概率边界/互斥/100% 上限/整数结果分布、新体系集合与权重倍率、DustyTome 条件、各补丁目标与绑定、11 语追加行逐字）；validator 通过；PCK 重新导入/打包并 verify（46 plain / 262 image，嵌入清单 0.1.58）；`models.txt` 309 不变，`patches.txt` 225→250（+25），`vanilla_methods.txt` 165→173（+8）。**未实机、未 2P 实测**。
+- **边界**：特殊金色复用本体金色重随视觉/流程，未额外做专属外观与文字提示；猎人 Silver 在单人无新体系 Gold 候选（005 仅联机），故该情形不触发特殊金色；猎人 Gold（→Prismatic）与储君 Silver/Gold 正常；直接拼池事件（6 个）按调整后的角色池均匀抽取，不再额外 ×2；`PotionReward` 随机路径与商店/工厂路径享受同稀有度 ×2；新体系药水按 068 持有直接加入，不额外检查对应角色第 4 时代解锁；达弗选项被移除时可能只剩 2 个；已有尘封魔典在拾取 068 后其封印王座会被清掉，但遗物本身不主动移除。
+
+【版本与发布】
+- 版本 0.1.58；同步 GitHub 与创意工坊；0.1.57 交付与压缩包归档。
+
 ## 0.1.57
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。

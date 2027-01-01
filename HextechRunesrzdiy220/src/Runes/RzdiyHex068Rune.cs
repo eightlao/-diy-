@@ -9,88 +9,17 @@ namespace HextechRunesrzdiy220;
 /// </summary>
 public sealed class RzdiyHex068Rune : PackHexRune
 {
-	/// <summary>一个流派的牌、遗物（含锻造器）与海克斯。</summary>
-	/// <remarks>
-	/// 原版的牌和遗物没有流派标记，按描述里的关键词逐一列出。海克斯先看登记的流派标签，
-	/// <paramref name="Hexes"/> 只列没有用流派标签登记的本包海克斯。
-	/// </remarks>
-	private sealed record Archetype(string HexTagKey, HashSet<Type> Cards, HashSet<Type> Relics, HashSet<Type> Hexes)
-	{
-		internal bool Includes(CardModel card) => Cards.Contains(card.GetType());
-
-		internal bool Includes(RelicModel relic)
-		{
-			return Relics.Contains(relic.GetType())
-				|| Hexes.Contains(relic.GetType())
-				|| HextechInternals.GetPlayerRuneTagKey?.Invoke(relic) == HexTagKey;
-		}
-	}
-
-	private static readonly Archetype Poison = new(
-		"POISON",
-		[
-			typeof(Accelerant), typeof(BouncingFlask), typeof(BubbleBubble), typeof(CorrosiveWave), typeof(Concoct),
-			typeof(DeadlyPoison), typeof(Envenom), typeof(Haze), typeof(Mirage), typeof(NoxiousFumes), typeof(Outbreak),
-			typeof(PoisonedStab), typeof(Snakebite)
-		],
-		[typeof(SneckoSkull), typeof(TwistedFunnel), typeof(VenomForge), typeof(NoxiousFumesForge)],
-		[typeof(RzdiyHex065Rune)]);
-
-	// 描述提到辉星的牌，加上所有消耗辉星的牌。
-	private static readonly Archetype Starlight = new(
-		"STARLIGHT",
-		[
-			typeof(BigBang), typeof(BlackHole), typeof(ChildOfTheStars), typeof(Convergence), typeof(CrescentSpear),
-			typeof(Genesis), typeof(GatherLight), typeof(Glow), typeof(HiddenCache), typeof(KnockoutBlow), typeof(Radiate),
-			typeof(RoyalGamble), typeof(ShiningStrike), typeof(SolarStrike), typeof(TheSealedThrone), typeof(Venerate),
-			typeof(Alignment), typeof(AstralPulse), typeof(CloakOfStars), typeof(Comet), typeof(Constellation),
-			typeof(DecisionsDecisions), typeof(Devastate), typeof(DyingStar), typeof(FallingStar), typeof(GammaBlast),
-			typeof(GuidingStar), typeof(MeteorShower), typeof(NeutronAegis), typeof(ParticleWall), typeof(Quasar),
-			typeof(Reflect), typeof(Resonance), typeof(SevenStars), typeof(Stardust), typeof(TheSmith)
-		],
-		[
-			typeof(DivineDestiny), typeof(DivineRight), typeof(GalacticDust), typeof(LunarPastry), typeof(SilverStarsForge),
-			typeof(StarsForge)
-		],
-		[]);
-
-	private static readonly Archetype Colorless = new(
-		"COLORLESS",
-		[
-			typeof(BundleOfJoy), typeof(HeirloomHammer), typeof(Largesse), typeof(ManifestAuthority), typeof(Quasar),
-			typeof(SpectrumShift)
-		],
-		[],
-		[typeof(RzdiyHex005Rune), typeof(RzdiyHex066Rune), typeof(RzdiyHex087Rune)]);
-
-	private static readonly Archetype Shiv = new(
-		"SHIV",
-		[
-			typeof(Accuracy), typeof(BladeDance), typeof(BladeOfInk), typeof(BladeSymphony), typeof(CloakAndDagger),
-			typeof(FanOfKnives), typeof(HiddenDaggers), typeof(InfiniteBlades), typeof(KnifeTrap), typeof(LeadingStrike),
-			typeof(PhantomBlades), typeof(StormOfSteel), typeof(UpMySleeve)
-		],
-		[],
-		[
-			typeof(NinjutsuTrainingRune), typeof(RzdiyHex105Rune), typeof(RzdiyHex106Rune), typeof(RzdiyHex141Rune),
-			typeof(RzdiyHex142Rune), typeof(RzdiyHex143Rune)
-		]);
-
 	protected override bool IsSelectable(Player player) => IsRegentPlayer(player) || IsSilentPlayer(player);
 
 	public override bool HasUponPickupEffect => true;
 
-	private static (Archetype Removed, Archetype Gained) GetExchange(Player player)
-	{
-		return player.Character is Silent ? (Poison, Colorless) : (Starlight, Shiv);
-	}
-
 	public override async Task AfterObtained()
 	{
-		Archetype removed = GetExchange(Owner).Removed;
+		RzdiyHex068Archetype removed = RzdiyHex068Rules.GetExchange(Owner).Removed;
 		List<CardModel> cards = Owner.Deck.Cards.Where(removed.Includes).ToList();
 		List<RelicModel> relics = Owner.Relics.Where(relic => relic != this && removed.Includes(relic)).ToList();
-		if (cards.Count == 0 && relics.Count == 0)
+		List<PotionModel> potions = Owner.Potions.Where(removed.Includes).ToList();
+		if (cards.Count == 0 && relics.Count == 0 && potions.Count == 0)
 		{
 			return;
 		}
@@ -104,6 +33,11 @@ public sealed class RzdiyHex068Rune : PackHexRune
 		foreach (RelicModel relic in relics)
 		{
 			await RelicCmd.Remove(relic);
+		}
+
+		foreach (PotionModel potion in potions)
+		{
+			await PotionCmd.Discard(potion);
 		}
 	}
 
@@ -120,7 +54,7 @@ public sealed class RzdiyHex068Rune : PackHexRune
 			return options;
 		}
 
-		(Archetype removed, Archetype gained) = GetExchange(player);
+		(RzdiyHex068Archetype removed, RzdiyHex068Archetype gained) = RzdiyHex068Rules.GetExchange(player);
 		HashSet<CardPoolModel> originalPools = options.CardPools.ToHashSet();
 		Func<CardModel, bool>? originalFilter = options.CardPoolFilter;
 		options.WithCardPools(options.CardPools.Concat([gainedPool]).ToList());
@@ -136,7 +70,7 @@ public sealed class RzdiyHex068Rune : PackHexRune
 			return options;
 		}
 
-		(Archetype removed, Archetype gained) = GetExchange(player);
+		(RzdiyHex068Archetype removed, RzdiyHex068Archetype gained) = RzdiyHex068Rules.GetExchange(player);
 		return options
 			.Where(card => !removed.Includes(card))
 			.Concat(ModelDb.AllCards.Where(gained.Includes))
@@ -172,7 +106,7 @@ public sealed class RzdiyHex068Rune : PackHexRune
 				return;
 			}
 
-			(Archetype removed, Archetype gained) = GetExchange(player);
+			(RzdiyHex068Archetype removed, RzdiyHex068Archetype gained) = RzdiyHex068Rules.GetExchange(player);
 			if (removed.Includes(relic))
 			{
 				__result = false;

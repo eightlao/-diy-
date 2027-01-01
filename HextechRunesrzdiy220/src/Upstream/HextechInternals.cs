@@ -70,6 +70,31 @@ internal static class HextechInternals
 	internal static Func<Player, HextechRarityTier, RunState, IReadOnlySet<ModelId>?, bool, List<RelicModel>>? BuildSelectableRunesForRarity { get; } =
 		Bind<Func<Player, HextechRarityTier, RunState, IReadOnlySet<ModelId>?, bool, List<RelicModel>>>(RunePoolBuilder, "BuildSelectableRunesForRarity");
 
+	/// <summary>初始三选一（单机/稳定哈希）与重随的补丁目标。</summary>
+	internal static MethodInfo? BuildSelectableRunesForRarityMethod { get; } = FindMethod(RunePoolBuilder, "BuildSelectableRunesForRarity", typeof(Player), typeof(HextechRarityTier), typeof(RunState), typeof(IReadOnlySet<ModelId>), typeof(bool));
+
+	internal static MethodInfo? BuildStableSelectableRunesForRarityMethod { get; } = FindMethod(RunePoolBuilder, "BuildStableSelectableRunesForRarity", typeof(Player), typeof(HextechRarityTier), typeof(RunState), typeof(int), typeof(IReadOnlySet<ModelId>), typeof(bool));
+
+	internal static MethodInfo? BuildSelectionWeightsMethod { get; } = FindMethodByArity(RunePoolBuilder, "BuildSelectionWeights", 6);
+
+	internal static MethodInfo? BuildRerollCandidatesMethod { get; } = FindMethodByArity(SelectionCoordinator, "BuildRerollCandidates", 7);
+
+	internal static MethodInfo? RerollSingleOptionAndTrackMethod { get; } = FindMethodByArity(SelectionCoordinator, "RerollSingleOptionAndTrack", 8);
+
+	internal static MethodInfo? RerollSingleOptionMethod { get; } = FindMethodByArity(SelectionCoordinator, "RerollSingleOption", 12);
+
+	internal static MethodInfo? RerollSingleOptionAndTrackMultiplayerMethod { get; } = FindMethodByArity(SelectionCoordinator, "RerollSingleOptionAndTrackMultiplayer", 10);
+
+	internal delegate List<int> BuildRuneTagWeightsDelegate(
+		IReadOnlyList<RelicModel> pool,
+		IReadOnlyDictionary<string, int> tagCounts,
+		bool useEndlessTagWindow,
+		out int totalWeight);
+
+	internal static BuildRuneTagWeightsDelegate? BuildRuneTagWeights { get; } = Bind<BuildRuneTagWeightsDelegate>(RunePoolBuilder, "BuildRuneTagWeights");
+
+	internal static Func<RelicModel, ModelId?, bool>? IsRuneForCharacter { get; } = Bind<Func<RelicModel, ModelId?, bool>>(RunePoolBuilder, "IsRuneForCharacter");
+
 	internal static Func<Player, RelicModel, RelicModel>? CreateSelectableRuneOption { get; } =
 		Bind<Func<Player, RelicModel, RelicModel>>(RunePoolBuilder, "CreateSelectableRuneOption");
 
