@@ -84,6 +84,7 @@ public static class ModEntry
 		failures += PackPatcher.ApplyAll(harmony, typeof(ModEntry).Assembly);
 		PackPatcher.LogSummary(harmony);
 		HextechGambitDefaultDisable.ApplyOnce();
+		LoadoutCompatAdvisory.LogIfLoaded();
 
 		if (failures == 0)
 		{

@@ -1,4 +1,18 @@
 # 更新日志
+## 0.1.59
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【多人「队友没有海克斯 → 重进才有 → 进战斗报错」：修复火堆诅咒同步复用 choiceId】
+- **问题与日志**：`BugReport-2027_01_01_20_01_19`（房主 A2179338927，0.1.57，海斗 0.11.0，Loadout 0.6.5）显示：第一幕涅奥之后选海克斯时，房主反复等待远端选择（`WaitForRemoteHextechChoice ... context=rune-choice act=0`），部分玩家没有出现选择界面；房主回主菜单重进后五人都拿到符文，但退出涅奥进入首场战斗前，RitsuLib 对 A594022962 报 `StateDivergence`，房主随即断开该玩家。对比 LOCAL/REMOTE STATE DUMP，唯一实质差异是 A692328383 的 `BURNING_BLOOD` 在远端多出 Loadout 的 `RelicModel_loadout_relic_modification_state_v1` 属性。
+- **根因（本包）**：`FireCurseEnemySync`（0.1.57 引入的敌方 169 火堆开关同步）在房主发完幕掷骰后，复用同一个 `choiceId` 追加第二条 `PlayerChoiceResult.Index`。原版 `PlayerChoiceSynchronizer` 约定一个 `choiceId` 只对应一条结果；当客户端尚未开始等待时，两条同 ID 消息会先缓冲第一条，第二条在已完成的 TCS 上再次 `SetResult` 抛异常并移除缓冲项，客户端之后便永远等不到 ActRoll，海克斯选择界面不会出现。日志实证：`godot.log` 中房主在 `choiceId 0` 上连续发出两条结果（第二条为本包专用标记 `1381642802`）；19:46 日志多次在涅奥后中止也符合同一模式。
+- **修复**：把开关（`[标记=0x525A3232, 版本=1, 幕号, 0/1]`）追加到 `HextechChoiceCodec.CreateActRoll` 返回的幕掷骰载荷尾部，随同一条选择消息发送；客户端在 `TryDecodeActRoll` 解码后读取。旧版解码器只读已知字段、忽略尾部追加（`TryDecodeRunConfigurationSnapshot` 不校验 payload 耗尽），旧客户端回退本机开关；旧房主（0.1.58 及以前）仍会发同 ID 独立载荷，新增 `PlayerChoiceSynchronizer.OnReceivePlayerChoice` 低优先级前缀拦截该专用载荷（识别后记下开关并跳过原版缓冲处理），避免破坏先到的幕掷骰。旧的 `shared.fire-curse.enemy-sync-send` / `enemy-sync-receive` 两条补丁删除，新增 `shared.fire-curse.act-roll-encode` / `act-roll-decode` / `legacy-choice-guard`；`patches.txt` 250→251，`vanilla_methods.txt` 173→174（`OnReceivePlayerChoice`）。
+- **兼容性审计（外部，非本包）**：
+  - **Loadout 状态分歧**：同一份 BugReport 中，19:55 会话**完全没有加载本包**，却在退出涅奥时出现完全相同的 `BURNING_BLOOD` Loadout 属性差异（LOCAL 无、REMOTE 有）；19:46/19:55 会话的启动日志在无本包时也有 `GetPlayerRuneRaritySortOrder` 互操作错误。因此该 `StateDivergence` 来自 Loadout 2 的遗物修改状态未随房主读档同步（房主存档没有该属性、远端有），不是本包的补丁造成。本包启动时若检测到 Loadout 会记一条 `[Compat]` 日志提示；读档前请统一各端 Loadout 数据/版本，或暂时关闭 Loadout 的遗物修改。
+  - **Loadout ↔ 海斗 0.11.0**：`[BaseLib] Method GetPlayerRuneRaritySortOrder with matching parameters not found in type HextechRunes.HextechCatalog` 是无本包会话也出现的旧互操作引用（Loadout 0.6.5 仍调用海斗 0.11.0 已不存在的目录方法）；本包只做提示，不修改对方程序集。
+  - **旧版资源损坏**：18:21（0.1.56）日志中大量 `Compressed texture file is corrupt` / `Failed loading resource: rzdiy*.png` 是玩家侧旧版安装包资源损坏/未完整更新；0.1.57/0.1.58 日志与本次重新 import/pack/verify 的 PCK 资产校验均正常。
+  - **残留在海斗一侧的等待**：19:55 无本包会话里 A692 也未提交海克斯选择，说明海斗的“所有玩家完成开幕事件后才弹选择、等待无超时”仍有慢端/未操作风险；本修复消除了本包复用 choiceId 导致丢失 ActRoll 的路径，但仍建议所有玩家在涅奥后尽快完成选择，联机使用相同版本。
+- **验证**：build 0 警告 0 错误；tests 通过（新增 `CheckRound251Rules`：嵌入尾部编解码/幂等/边界、旧载荷解析、补丁目标与安装、Loadout 提示接线；更新 `CheckRound249Rules` 与快照）；validator 通过；PCK 重新导入/打包/verify；`models.txt` 309 不变、`patches.txt` 250→251、`vanilla_methods.txt` 173→174。**未实机、未 2P 实测**；结论来自日志、原版/本体源码与离线测试。
 ## 0.1.58
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。

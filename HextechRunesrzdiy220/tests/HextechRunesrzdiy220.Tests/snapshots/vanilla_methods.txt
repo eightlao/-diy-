@@ -18,6 +18,7 @@ MegaCrit.Sts2.Core.Factories.CardFactory.CreateForMerchant(Player, IEnumerable`1
 MegaCrit.Sts2.Core.Factories.CardFactory.CreateForReward(Player, IEnumerable`1, CardCreationOptions) a09cb6b520fb5658a71f8063b68b866e8a3e4bcf
 MegaCrit.Sts2.Core.Factories.PotionFactory.CreateRandomPotionInCombat(Player, Rng, IEnumerable`1) 86d23d0b9b9818f489729c086f2715be46a19e34
 MegaCrit.Sts2.Core.Factories.PotionFactory.CreateRandomPotionsOutOfCombat(Player, Int32, Rng, IEnumerable`1) 11ea87698067d8e38001f1368efd8a2b6eca07a4
+MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceSynchronizer.OnReceivePlayerChoice(Player, UInt32, NetPlayerChoiceResult) 1c4d3d4efaa484dd2756dc590b665f5f258b8ab8
 MegaCrit.Sts2.Core.Models.Cards.BundleOfJoy+<OnPlay>d__5.MoveNext() 2ea6649a9113d1d433a82263e80ad9d4cda9088b
 MegaCrit.Sts2.Core.Models.Cards.BundleOfJoy.OnPlay(PlayerChoiceContext, CardPlay) cb3cb3502c4f9bb83473712adec4e74628f1e35d
 MegaCrit.Sts2.Core.Models.EnchantmentModel.CanEnchant(CardModel) c0506691807d451238eac866c3ef9d62d8913f86

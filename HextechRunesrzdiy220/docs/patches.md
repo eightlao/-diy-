@@ -27,6 +27,7 @@
 | `rune.rzdiy-063.restock` | `MerchantRelicEntry.RestockAfterPurchase` | 持有「巨型产业」，不在「会员卡」的特殊商店，买走的是非 hextech 条目，且该格抽中先古并有可用先古池 | 没有 Hook 能指定补什么 |
 | `shared.zero-max-hp.player-revive-heal` | `CreatureCmd.Heal` | 目标为已死亡且最大生命 ≤ 0 的玩家、治疗量 > 0 | 死亡玩家的 `CurrentHp` 会被 `SetCurrentHpInternal` 截到 `MaxHp=0`，必须先把最大生命恢复到 1 再走原治疗；后缀做不了。0.115.0 正常 `LoseMaxHp` 不会产生 0 上限，仅外部效果把 MaxHp 设为 0 时兜底 |
 | `shared.fire-curse.legend-highlight` | `NMapScreen.HighlightPointType` | 火堆诅咒开关开启且当前有我方或敌方诅咒项链；只放行休息处与 `Unassigned` | 图例悬停直接调用该方法，没有“是否允许高亮”的 Hook |
+| `shared.fire-curse.legacy-choice-guard` | `PlayerChoiceSynchronizer.OnReceivePlayerChoice` | 收到旧版（0.1.58 及以前）火堆开关独立载荷（`[标记, 版本, 幕号, 0/1]`）时 | 旧版复用幕掷骰的 `choiceId` 追加第二条选择结果；原版对同 ID 重复结果会再次 `SetResult` 抛异常并删掉先到的幕掷骰缓冲，尚未开始等待的客户端会永远等不到 ActRoll。这里只拦截带专用标记的旧载荷，其它选择照旧；新版已把开关写入幕掷骰载荷尾部，不再发第二条结果 |
 | `rune.rzdiy-118.intent-hover` | `NIntent.OnHovered` | 本地玩家的「符文圆顶」正在隐藏意图 | 方法唯一的作用就是弹出说明 |
 | `shared.intent-graph.runic-dome` | 外部模组 Intent Graph 的 `IntentGraphHost.Create(NCreature)`（运行时动态挂接） | 兼容开关开启、符文圆顶生效，且 Intent Graph 要求创建某个敌人的意图面板 | 意图状态机是独立模组，不能编译期引用；关闭时不跳过。打开期间直接跳过创建并移除已有面板，避免从状态机侧绕过符文圆顶 |
 | `rune.rzdiy-149.arrow-supply` | `ArrowCmd.TryShootArrow` | 持有「无限」且没有可用箭矢 | 原版没有箭矢时也触发一次 `AfterArrowShot`，用后缀补箭会触发两次 |

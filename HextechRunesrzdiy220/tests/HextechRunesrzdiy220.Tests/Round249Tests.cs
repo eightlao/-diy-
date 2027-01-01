@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Text.Json;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.GameActions;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using HextechRunesrzdiy220;
 
 namespace HextechRunesrzdiy220.Tests;
@@ -114,12 +116,13 @@ internal static partial class Program
 			}
 		}
 
-		// 4) 火堆诅咒：敌方 169 采用房主同步值；117 保留本机值；同步不新增 choiceId。
+		// 4) 火堆诅咒：敌方 169 采用房主同步值；117 保留本机值；开关写入幕掷骰载荷尾部，不再同 choiceId 重发第二条结果。
 		string syncSource = File.ReadAllText(Path.Combine(root, "src", "Shared", "FireCurseEnemySync.cs"));
-		foreach (string marker in new[] { "SyncLocalChoice", "PlayerChoiceResult.FromIndexes", "PlayerChoiceReceived", "ChooseEnemyFireCurse", "ResolveEnemyFireCurseEnabled", "PlayerChoiceType.Index", "IsEnemyFireCursePayload", "EnemySyncMagic", "EnemySyncVersion", "ReferenceEquals(_trackedRun, run)" })
+		foreach (string marker in new[] { "AppendToActRoll", "TryReadFromActRollPayload", "TryParsePayload", "ChooseEnemyFireCurse", "ResolveEnemyFireCurseEnabled", "IsEnemyFireCursePayload", "EnemySyncMagic", "EnemySyncVersion", "ReferenceEquals(_trackedRun, run)" })
 		{
 			Check(syncSource.Contains(marker, StringComparison.Ordinal), $"FireCurseEnemySync missing marker: {marker}");
 		}
+		Check(!syncSource.Contains("SyncLocalChoice", StringComparison.Ordinal) && !syncSource.Contains("PlayerChoiceReceived", StringComparison.Ordinal), "FireCurseEnemySync must not send a second result under the act-roll choice id");
 		Check(!syncSource.Contains("ReserveChoiceId", StringComparison.Ordinal), "FireCurseEnemySync must not reserve new choice ids (keeps act-roll choice sequence compatible)");
 		Check(FireCurseEnemySync.ChooseEnemyFireCurse(isClient: true, hasHostValue: true, hostValue: true, localValue: false), "client adopts host true over local false");
 		Check(!FireCurseEnemySync.ChooseEnemyFireCurse(isClient: true, hasHostValue: true, hostValue: false, localValue: true), "client adopts host false over local true");
@@ -131,9 +134,19 @@ internal static partial class Program
 		Check(!FireCurseEnemySync.IsEnemyFireCursePayload([FireCurseEnemySync.EnemySyncMagic, FireCurseEnemySync.EnemySyncVersion, 1, 1], 2, out _), "wrong-act enemy fire curse payload rejected");
 		Check(!FireCurseEnemySync.IsEnemyFireCursePayload([FireCurseEnemySync.EnemySyncMagic, FireCurseEnemySync.EnemySyncVersion, 2, 2], 2, out _), "invalid enemy fire curse flag rejected");
 		Check(!FireCurseEnemySync.IsEnemyFireCursePayload(null, 2, out _), "null payload rejected");
-		Check(syncSource.Contains("FromIndexes([EnemySyncMagic, EnemySyncVersion, actIndex, enabled ? 1 : 0])", StringComparison.Ordinal), "host sends dedicated marker payload with act index and 0/1");
-		Check(syncSource.Contains("_expectedActIndex = actIndex", StringComparison.Ordinal) && syncSource.Contains("IsEnemyFireCursePayload(result.indexes, expectedActIndex, out bool enabled)", StringComparison.Ordinal), "client validates marker/version/act before adopting host value");
-		Check(!syncSource.Contains("PlayerChoiceResult.FromNetData", StringComparison.Ordinal) && !syncSource.Contains("AsIndex()", StringComparison.Ordinal), "client must not treat act-roll first index as the enemy fire curse flag");
+		// 新载荷：尾部 [标记,版本,幕号,0/1]，旧版没有该段；独立旧载荷仍可解析。
+		int[] plainActRoll = [0x48585452, 1, 0, 1, 0, 0, 0, 0, -1];
+		Check(!FireCurseEnemySync.TryReadFromActRollPayload(plainActRoll, 0, out _), "base act-roll payload without tail has no fire curse flag");
+		List<int> embeddedActRoll = [.. plainActRoll, FireCurseEnemySync.EnemySyncMagic, FireCurseEnemySync.EnemySyncVersion, 0, 1];
+		Check(FireCurseEnemySync.TryReadFromActRollPayload(embeddedActRoll, 0, out bool embeddedEnabled) && embeddedEnabled, "embedded fire curse tail is read");
+		Check(!FireCurseEnemySync.TryReadFromActRollPayload(embeddedActRoll, 1, out _), "embedded fire curse tail must match act index");
+		Check(!FireCurseEnemySync.TryReadFromActRollPayload([.. embeddedActRoll, 0], 0, out _), "tail is only recognized at the exact end of the payload");
+		Check(FireCurseEnemySync.TryParsePayload([FireCurseEnemySync.EnemySyncMagic, FireCurseEnemySync.EnemySyncVersion, 2, 0], out int legacyAct, out bool legacyEnabled) && legacyAct == 2 && !legacyEnabled, "legacy marker payload parses act and flag");
+		PlayerChoiceResult appended = PlayerChoiceResult.FromIndexes([.. plainActRoll]);
+		Check(FireCurseEnemySync.AppendToActRoll(appended, 0, true), "marker tail can be appended to an act-roll result");
+		Check(!FireCurseEnemySync.AppendToActRoll(appended, 0, true), "marker tail is not appended twice");
+		Check(FireCurseEnemySync.TryReadFromActRoll(appended, 0, out bool appendedEnabled) && appendedEnabled, "appended result round-trips through PlayerChoiceResult");
+		Check(appended.AsIndexes().Take(plainActRoll.Length).SequenceEqual(plainActRoll), "appending the tail leaves the base act-roll payload untouched");
 
 		string mapSource = File.ReadAllText(Path.Combine(root, "src", "Map", "FireCurseMap.cs"));
 		foreach (string marker in new[] { "FireCurseEnemySync.ResolveEnemyFireCurseEnabled", "IsPlayerCurseNecklaceActive", "IsEnemyCurseNecklaceActive", "IsEnemyCampfireCurseEnabled" })
@@ -158,21 +171,26 @@ internal static partial class Program
 		string patchSource = File.ReadAllText(Path.Combine(root, "src", "Map", "FireCurseMapPatches.cs"));
 		Check(patchSource.Contains("ShouldClearDrawingsForEnemySelection(FireCurseMap.IsEnemyCampfireCurseEnabled(runState), __state, isActiveAfter)", StringComparison.Ordinal), "enemy selection drawing-clear must use host-synced enemy setting");
 
-		Check(HextechInternals.SendHostActRoll != null && HextechInternals.ReceiveHostActRoll != null, "base act-roll send/receive methods must resolve for fire curse sync");
-		if (HextechInternals.SendHostActRoll != null)
+		Check(HextechInternals.CreateActRollMethod != null && HextechInternals.TryDecodeActRollMethod != null, "base act-roll codec methods must resolve for fire curse sync");
+		if (HextechInternals.CreateActRollMethod != null)
 		{
-			Patches? info = Harmony.GetPatchInfo(HextechInternals.SendHostActRoll);
-			Check(info != null && info.Postfixes.Any(static p => p.PatchMethod.DeclaringType == typeof(FireCurseEnemySyncSendPatch)), "fire curse send postfix not installed");
+			Patches? info = Harmony.GetPatchInfo(HextechInternals.CreateActRollMethod);
+			Check(info != null && info.Postfixes.Any(static p => p.PatchMethod.DeclaringType == typeof(FireCurseActRollEncodePatch)), "fire curse act-roll encode postfix not installed");
 		}
-		if (HextechInternals.ReceiveHostActRoll != null)
+		if (HextechInternals.TryDecodeActRollMethod != null)
 		{
-			Patches? info = Harmony.GetPatchInfo(HextechInternals.ReceiveHostActRoll);
-			Check(info != null && info.Prefixes.Any(static p => p.PatchMethod.DeclaringType == typeof(FireCurseEnemySyncReceivePatch)), "fire curse receive prefix not installed");
+			Patches? info = Harmony.GetPatchInfo(HextechInternals.TryDecodeActRollMethod);
+			Check(info != null && info.Postfixes.Any(static p => p.PatchMethod.DeclaringType == typeof(FireCurseActRollDecodePatch)), "fire curse act-roll decode postfix not installed");
 		}
-		PackPatchAttribute? sendMeta = typeof(FireCurseEnemySyncSendPatch).GetCustomAttribute<PackPatchAttribute>();
-		PackPatchAttribute? receiveMeta = typeof(FireCurseEnemySyncReceivePatch).GetCustomAttribute<PackPatchAttribute>();
-		Check(sendMeta?.Id == "shared.fire-curse.enemy-sync-send" && sendMeta.Optional, "send patch metadata expected shared.fire-curse.enemy-sync-send (Optional)");
-		Check(receiveMeta?.Id == "shared.fire-curse.enemy-sync-receive" && receiveMeta.Optional, "receive patch metadata expected shared.fire-curse.enemy-sync-receive (Optional)");
+		MethodBase? receiveChoice = AccessTools.Method(typeof(PlayerChoiceSynchronizer), "OnReceivePlayerChoice");
+		Patches? guardInfo = receiveChoice == null ? null : Harmony.GetPatchInfo(receiveChoice);
+		Check(guardInfo != null && guardInfo.Prefixes.Any(static p => p.PatchMethod.DeclaringType == typeof(FireCurseLegacyChoiceGuardPatch)), "fire curse legacy duplicate-choice guard prefix not installed");
+		PackPatchAttribute? encodeMeta = typeof(FireCurseActRollEncodePatch).GetCustomAttribute<PackPatchAttribute>();
+		PackPatchAttribute? decodeMeta = typeof(FireCurseActRollDecodePatch).GetCustomAttribute<PackPatchAttribute>();
+		PackPatchAttribute? guardMeta = typeof(FireCurseLegacyChoiceGuardPatch).GetCustomAttribute<PackPatchAttribute>();
+		Check(encodeMeta?.Id == "shared.fire-curse.act-roll-encode" && encodeMeta.Optional, "encode patch metadata expected shared.fire-curse.act-roll-encode (Optional)");
+		Check(decodeMeta?.Id == "shared.fire-curse.act-roll-decode" && decodeMeta.Optional, "decode patch metadata expected shared.fire-curse.act-roll-decode (Optional)");
+		Check(guardMeta?.Id == "shared.fire-curse.legacy-choice-guard" && guardMeta.Optional, "guard patch metadata expected shared.fire-curse.legacy-choice-guard (Optional)");
 
 		foreach (string error in errors)
 		{

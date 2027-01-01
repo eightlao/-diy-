@@ -27,6 +27,7 @@ internal static class HextechInternals
 	private static readonly Type? SelectionCoordinator = FindType("HextechRuneSelectionCoordinator");
 	private static readonly Type? SelectionScreen = FindType("HextechRuneSelectionScreen");
 	private static readonly Type? SyncedRelicChoice = FindType("HextechSyncedRelicChoice");
+	private static readonly Type? ChoiceCodec = FindType("HextechChoiceCodec");
 
 	// ---- 登记 ----
 
@@ -144,6 +145,12 @@ internal static class HextechInternals
 	internal static MethodInfo? SendHostActRoll { get; } = FindMethodByArity(SelectionCoordinator, "SendHostActRoll", 6);
 
 	internal static MethodInfo? ReceiveHostActRoll { get; } = FindMethodByArity(SelectionCoordinator, "ReceiveHostActRoll", 7);
+
+	/// <summary>幕掷骰 Index 载荷的编码/解码；火堆诅咒把敌方 169 开关追加到同一载荷尾部（round251）。</summary>
+	internal static MethodInfo? CreateActRollMethod { get; } = FindMethodByArity(ChoiceCodec, "CreateActRoll", 7);
+
+	/// <summary>只认 8 参重载（含 out HextechRunConfigurationSnapshot）：ReceiveHostActRoll 用的就是它。</summary>
+	internal static MethodInfo? TryDecodeActRollMethod { get; } = FindMethodByArity(ChoiceCodec, "TryDecodeActRoll", 8);
 
 	// 欧洛巴斯之触对“真正初始遗物”的判断（上游 TouchOfOrobasStarterHooks）；手摇鼓兼容补丁用。
 	private static readonly Type? OrobasStarterHooks = FindType("TouchOfOrobasStarterHooks");
