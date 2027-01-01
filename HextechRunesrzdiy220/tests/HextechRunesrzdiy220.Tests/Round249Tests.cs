@@ -116,7 +116,7 @@ internal static partial class Program
 
 		// 4) 火堆诅咒：敌方 169 采用房主同步值；117 保留本机值；同步不新增 choiceId。
 		string syncSource = File.ReadAllText(Path.Combine(root, "src", "Shared", "FireCurseEnemySync.cs"));
-		foreach (string marker in new[] { "SyncLocalChoice", "PlayerChoiceResult.FromIndex", "PlayerChoiceReceived", "ChooseEnemyFireCurse", "ResolveEnemyFireCurseEnabled", "PlayerChoiceType.Index", "ReferenceEquals(_trackedRun, run)" })
+		foreach (string marker in new[] { "SyncLocalChoice", "PlayerChoiceResult.FromIndexes", "PlayerChoiceReceived", "ChooseEnemyFireCurse", "ResolveEnemyFireCurseEnabled", "PlayerChoiceType.Index", "IsEnemyFireCursePayload", "EnemySyncMagic", "EnemySyncVersion", "ReferenceEquals(_trackedRun, run)" })
 		{
 			Check(syncSource.Contains(marker, StringComparison.Ordinal), $"FireCurseEnemySync missing marker: {marker}");
 		}
@@ -125,6 +125,15 @@ internal static partial class Program
 		Check(!FireCurseEnemySync.ChooseEnemyFireCurse(isClient: true, hasHostValue: true, hostValue: false, localValue: true), "client adopts host false over local true");
 		Check(FireCurseEnemySync.ChooseEnemyFireCurse(isClient: true, hasHostValue: false, hostValue: true, localValue: false) == false, "client falls back to local when host value missing");
 		Check(FireCurseEnemySync.ChooseEnemyFireCurse(isClient: false, hasHostValue: true, hostValue: false, localValue: true), "host ignores synced value and uses local");
+		Check(FireCurseEnemySync.IsEnemyFireCursePayload([FireCurseEnemySync.EnemySyncMagic, FireCurseEnemySync.EnemySyncVersion, 2, 1], 2, out bool payloadTrue) && payloadTrue, "enemy fire curse payload true marker accepted");
+		Check(FireCurseEnemySync.IsEnemyFireCursePayload([FireCurseEnemySync.EnemySyncMagic, FireCurseEnemySync.EnemySyncVersion, 2, 0], 2, out bool payloadFalse) && !payloadFalse, "enemy fire curse payload false marker accepted");
+		Check(!FireCurseEnemySync.IsEnemyFireCursePayload([0x48585452, 1, 2, 0, 0, 0, 1], 2, out _), "base act-roll Index payload must not be mistaken for enemy fire curse setting");
+		Check(!FireCurseEnemySync.IsEnemyFireCursePayload([FireCurseEnemySync.EnemySyncMagic, FireCurseEnemySync.EnemySyncVersion, 1, 1], 2, out _), "wrong-act enemy fire curse payload rejected");
+		Check(!FireCurseEnemySync.IsEnemyFireCursePayload([FireCurseEnemySync.EnemySyncMagic, FireCurseEnemySync.EnemySyncVersion, 2, 2], 2, out _), "invalid enemy fire curse flag rejected");
+		Check(!FireCurseEnemySync.IsEnemyFireCursePayload(null, 2, out _), "null payload rejected");
+		Check(syncSource.Contains("FromIndexes([EnemySyncMagic, EnemySyncVersion, actIndex, enabled ? 1 : 0])", StringComparison.Ordinal), "host sends dedicated marker payload with act index and 0/1");
+		Check(syncSource.Contains("_expectedActIndex = actIndex", StringComparison.Ordinal) && syncSource.Contains("IsEnemyFireCursePayload(result.indexes, expectedActIndex, out bool enabled)", StringComparison.Ordinal), "client validates marker/version/act before adopting host value");
+		Check(!syncSource.Contains("PlayerChoiceResult.FromNetData", StringComparison.Ordinal) && !syncSource.Contains("AsIndex()", StringComparison.Ordinal), "client must not treat act-roll first index as the enemy fire curse flag");
 
 		string mapSource = File.ReadAllText(Path.Combine(root, "src", "Map", "FireCurseMap.cs"));
 		foreach (string marker in new[] { "FireCurseEnemySync.ResolveEnemyFireCurseEnabled", "IsPlayerCurseNecklaceActive", "IsEnemyCurseNecklaceActive", "IsEnemyCampfireCurseEnabled" })

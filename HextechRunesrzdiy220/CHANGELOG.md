@@ -15,7 +15,7 @@
 
 【诅咒项链：多人时敌方 169 的火堆调整改为房主开关对全体生效】
 - **根因**：火堆诅咒是各端本机设置；敌方 169 的图标隐藏在客户端读取本机开关。房主开启火堆诅咒、其他玩家未开启或值不同时，敌方 169 的火堆版只对房主生效，其他玩家仍按旧的 3/2/1 层距离显示。
-- **实现**：新增 `FireCurseEnemySync`。房主在每幕 act-roll 完成后复用本次已发送的同一个 `choiceId`，追加一条 `PlayerChoiceResult.Index(0/1)`；客户端在接收 act-roll 前登记期望的房主与 `choiceId`、监听 `PlayerChoiceReceived`，只接受该条 `Index` 结果。不新增 choiceId、不改既有载荷格式与运行配置；旧版客户端会忽略这条多余消息，旧版房主不发时客户端回退本机开关。敌方 169 的图标隐藏、描述、图例高亮屏蔽与新激活清字迹改用同步后的值；我方 117 全程按各端本机开关。新增 Optional 补丁 `shared.fire-curse.enemy-sync-send` / `shared.fire-curse.enemy-sync-receive`（目标为本体 `SendHostActRoll` / `ReceiveHostActRoll`）。
+- **实现**：新增 `FireCurseEnemySync`。房主在每幕 act-roll 完成后复用本次已发送的同一个 `choiceId`，追加一条带专用标记、版本与幕号的 Index 载荷 `PlayerChoiceResult.FromIndexes([标记, 版本, 幕号, 0/1])`；客户端在接收 act-roll 前登记期望的房主/`choiceId`/幕号并监听 `PlayerChoiceReceived`，按专用标记校验后才采用。**海斗 act-roll 本身也是 Index 载荷**，客户端绝不把 act-roll 的首个索引当作开关。不新增 choiceId、不改既有载荷格式与运行配置；旧版客户端会忽略这条多余消息，旧版房主不发时客户端回退本机开关。敌方 169 的图标隐藏、描述、图例高亮屏蔽与新激活清字迹改用同步后的值；我方 117 全程按各端本机开关。新增 Optional 补丁 `shared.fire-curse.enemy-sync-send` / `shared.fire-curse.enemy-sync-receive`（目标为本体 `SendHostActRoll` / `ReceiveHostActRoll`）。
 - **兼容边界**：多人 2P 双方都更新到 0.1.57 后客户端采用房主开关；对端仍为 0.1.56 时回退本机开关（不影响对方正常运行）。读档/中途加入未经过 act-roll 时回退本机开关。未实机、未 2P 实测。
 
 【验证】

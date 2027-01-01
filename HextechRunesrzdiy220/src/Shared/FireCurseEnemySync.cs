@@ -16,11 +16,16 @@ internal static class FireCurseEnemySync
 {
 	private const string LogTag = "FireCurse";
 
+	/// <summary>专用 Index 载荷：不能与海斗 act-roll 的 Index 载荷（Magic=0x48585452）混淆。</summary>
+	internal const int EnemySyncMagic = 0x525A3232;
+	internal const int EnemySyncVersion = 1;
+
 	private static readonly object Gate = new();
 	private static PlayerChoiceSynchronizer? _subscribed;
 	private static bool _hasExpected;
 	private static ulong _expectedSenderNetId;
 	private static uint _expectedChoiceId;
+	private static int _expectedActIndex;
 	private static RunState? _trackedRun;
 	private static bool? _hostEnabled;
 
@@ -50,13 +55,30 @@ internal static class FireCurseEnemySync
 		return isClient && hasHostValue ? hostValue : localValue;
 	}
 
-	/// <summary>房主发送：复用本次 act-roll 已发送的 choiceId，追加一条 Index 结果；不占用新的 choiceId。</summary>
+	/// <summary>校验一条 Index 载荷是否为本模组的火堆开关同步（[专用标记, 版本, 幕号, 0/1]），不把 act-roll 载荷误认成开关。</summary>
+	internal static bool IsEnemyFireCursePayload(IReadOnlyList<int>? indexes, int expectedActIndex, out bool enabled)
+	{
+		enabled = false;
+		if (indexes is not { Count: 4 }
+			|| indexes[0] != EnemySyncMagic
+			|| indexes[1] != EnemySyncVersion
+			|| indexes[2] != expectedActIndex
+			|| (indexes[3] != 0 && indexes[3] != 1))
+		{
+			return false;
+		}
+
+		enabled = indexes[3] != 0;
+		return true;
+	}
+
+	/// <summary>房主发送：复用本次 act-roll 已发送的 choiceId，追加一条带专用标记的 Index 载荷；不占用新的 choiceId。</summary>
 	internal static void SendHostSetting(PlayerChoiceSynchronizer synchronizer, Player authorityPlayer, uint choiceId, int actIndex)
 	{
 		try
 		{
 			bool enabled = FireCurseSettings.Enabled;
-			synchronizer.SyncLocalChoice(authorityPlayer, choiceId, PlayerChoiceResult.FromIndex(enabled ? 1 : 0));
+			synchronizer.SyncLocalChoice(authorityPlayer, choiceId, PlayerChoiceResult.FromIndexes([EnemySyncMagic, EnemySyncVersion, actIndex, enabled ? 1 : 0]));
 			PackLog.Info(LogTag, $"enemy fire curse host sync sent: act={actIndex} choiceId={choiceId} authority={authorityPlayer.NetId} enabled={enabled}");
 		}
 		catch (Exception ex)
@@ -74,6 +96,7 @@ internal static class FireCurseEnemySync
 			_hasExpected = true;
 			_expectedSenderNetId = authorityPlayer.NetId;
 			_expectedChoiceId = choiceId;
+			_expectedActIndex = actIndex;
 			if (!ReferenceEquals(_trackedRun, runState))
 			{
 				_trackedRun = runState;
@@ -109,6 +132,7 @@ internal static class FireCurseEnemySync
 		try
 		{
 			RunState? runState;
+			int expectedActIndex;
 			lock (Gate)
 			{
 				if (!_hasExpected || player.NetId != _expectedSenderNetId || choiceId != _expectedChoiceId)
@@ -117,9 +141,11 @@ internal static class FireCurseEnemySync
 				}
 
 				runState = _trackedRun;
+				expectedActIndex = _expectedActIndex;
 			}
 
-			if (result.type != PlayerChoiceType.Index)
+			// 海斗 act-roll 本身也是 Index 载荷；必须按专用标记/版本/幕号识别，绝不能把 act-roll 当成开关。
+			if (result.type != PlayerChoiceType.Index || !IsEnemyFireCursePayload(result.indexes, expectedActIndex, out bool enabled))
 			{
 				return;
 			}
@@ -136,13 +162,6 @@ internal static class FireCurseEnemySync
 				return;
 			}
 
-			PlayerChoiceResult decoded = PlayerChoiceResult.FromNetData(player, targetRun, result);
-			if (decoded.ChoiceType != PlayerChoiceType.Index)
-			{
-				return;
-			}
-
-			bool enabled = decoded.AsIndex() != 0;
 			lock (Gate)
 			{
 				_hasExpected = false;
@@ -151,7 +170,7 @@ internal static class FireCurseEnemySync
 			}
 
 			FireCurseMap.RefreshLocalMapPointVisuals("enemy-fire-curse-host-sync");
-			PackLog.Info(LogTag, $"enemy fire curse host sync received: sender={player.NetId} choiceId={choiceId} enabled={enabled}");
+			PackLog.Info(LogTag, $"enemy fire curse host sync received: sender={player.NetId} choiceId={choiceId} act={expectedActIndex} enabled={enabled}");
 		}
 		catch (Exception ex)
 		{
