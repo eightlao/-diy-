@@ -117,7 +117,7 @@ public sealed class RzdiyHex169EnemyPower : EnemyHexPower
 			int currentRow = runState.CurrentMapCoord?.row ?? 0;
 			if (!FireCurseRules.ShouldHideNormalMapPointByEnemyCurse(
 				__instance.Point.PointType,
-				FireCurseSettings.Enabled,
+				FireCurseMap.IsEnemyCampfireCurseEnabled(runState),
 				__instance.Point.coord.row,
 				currentRow,
 				limit))

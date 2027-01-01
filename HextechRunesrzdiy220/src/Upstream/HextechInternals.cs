@@ -115,6 +115,11 @@ internal static class HextechInternals
 	/// <summary>本幕敌方海克斯落定（含玩家调整后的最终集合）；火堆诅咒清字迹用。</summary>
 	internal static MethodInfo? SetMonsterHexesForAct { get; } = FindMethodByArity(MayhemModifier, "SetMonsterHexesForAct", 2);
 
+	/// <summary>多人幕掷骰：房主发送 / 客户端接收；火堆诅咒随幕同步敌方 169 采用的房主开关。</summary>
+	internal static MethodInfo? SendHostActRoll { get; } = FindMethodByArity(SelectionCoordinator, "SendHostActRoll", 6);
+
+	internal static MethodInfo? ReceiveHostActRoll { get; } = FindMethodByArity(SelectionCoordinator, "ReceiveHostActRoll", 7);
+
 	// 欧洛巴斯之触对“真正初始遗物”的判断（上游 TouchOfOrobasStarterHooks）；手摇鼓兼容补丁用。
 	private static readonly Type? OrobasStarterHooks = FindType("TouchOfOrobasStarterHooks");
 	internal static MethodInfo? IsHextechCustomStarterRelic { get; } = FindMethod(OrobasStarterHooks, "IsHextechCustomStarterRelic", typeof(RelicModel));

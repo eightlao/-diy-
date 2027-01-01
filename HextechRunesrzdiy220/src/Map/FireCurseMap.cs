@@ -10,8 +10,8 @@ namespace HextechRunesrzdiy220;
 /// <remarks>只影响本机画面/本机玩家字迹，不改变能量上限等战斗效果，也不写入运行配置快照。</remarks>
 internal static class FireCurseMap
 {
-	/// <summary>本机是否有我方 117 或敌方 169（不看火堆诅咒开关；旧规则下也隐藏房间类型）。</summary>
-	internal static bool IsAnyCurseNecklaceActive(IRunState? runState)
+	/// <summary>本机玩家是否持有我方 117。</summary>
+	internal static bool IsPlayerCurseNecklaceActive(IRunState? runState)
 	{
 		if (runState == null)
 		{
@@ -19,14 +19,32 @@ internal static class FireCurseMap
 		}
 
 		Player? localPlayer = LocalContext.GetMe(runState.Players);
-		return (localPlayer != null && localPlayer.GetRelic<RzdiyHex117Rune>() != null)
-			|| EnemyHexState.IsActive<RzdiyHex169EnemyRune>(runState);
+		return localPlayer != null && localPlayer.GetRelic<RzdiyHex117Rune>() != null;
 	}
 
-	/// <summary>本机是否处于火堆诅咒变体：开关开启，且本机有我方 117 或本局有敌方 169。</summary>
+	/// <summary>本局是否有敌方 169。</summary>
+	internal static bool IsEnemyCurseNecklaceActive(IRunState? runState)
+	{
+		return EnemyHexState.IsActive<RzdiyHex169EnemyRune>(runState);
+	}
+
+	/// <summary>本机是否有我方 117 或敌方 169（不看火堆诅咒开关；旧规则下也隐藏房间类型）。</summary>
+	internal static bool IsAnyCurseNecklaceActive(IRunState? runState)
+	{
+		return IsPlayerCurseNecklaceActive(runState) || IsEnemyCurseNecklaceActive(runState);
+	}
+
+	/// <summary>敌方 169 火堆版是否生效：多人以房主开关为准（见 <see cref="FireCurseEnemySync"/>），单机/房主用本机开关。</summary>
+	internal static bool IsEnemyCampfireCurseEnabled(IRunState? runState)
+	{
+		return FireCurseEnemySync.ResolveEnemyFireCurseEnabled(runState);
+	}
+
+	/// <summary>本机是否处于火堆诅咒变体：我方 117 看本机开关；敌方 169 看房主同步后的开关。</summary>
 	internal static bool IsCampfireCurseActive(IRunState? runState)
 	{
-		return FireCurseSettings.Enabled && IsAnyCurseNecklaceActive(runState);
+		return (FireCurseSettings.Enabled && IsPlayerCurseNecklaceActive(runState))
+			|| (IsEnemyCampfireCurseEnabled(runState) && IsEnemyCurseNecklaceActive(runState));
 	}
 
 	/// <summary>仅在火堆诅咒开关开启时，清除本机玩家在地图上画的字迹（含联机同步）。</summary>

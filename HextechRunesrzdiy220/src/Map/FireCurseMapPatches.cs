@@ -48,7 +48,7 @@ internal static class FireCurseEnemySelectionPatch
 		{
 			IRunState? runState = RunManager.Instance?.DebugOnlyGetState();
 			bool isActiveAfter = EnemyHexState.IsActive<RzdiyHex169EnemyRune>(runState);
-			if (FireCurseRules.ShouldClearDrawingsForEnemySelection(FireCurseSettings.Enabled, __state, isActiveAfter))
+			if (FireCurseRules.ShouldClearDrawingsForEnemySelection(FireCurseMap.IsEnemyCampfireCurseEnabled(runState), __state, isActiveAfter))
 			{
 				FireCurseMap.ClearLocalDrawings("enemy-hex-169-selected");
 			}

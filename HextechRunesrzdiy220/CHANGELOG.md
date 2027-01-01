@@ -1,4 +1,29 @@
 # 更新日志
+## 0.1.57
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【悲伤手风琴：改为战斗开始时选择你的两张手牌变化为悲伤】
+- **需求与问题**：描述写的是战斗开始时选择牌变化为悲伤；旧实现却在首个回合从牌库选牌变化，玩家在中途获得时也会在下一回合从牌库变牌，观感像“拾起时变化牌库”。本轮改为战斗开始时（第一回合起手牌抽完后）从手牌选择至多 [blue]2[/blue] 张可变化牌变化为悲伤。
+- **实现**：`RzdiyHex174Rune.AfterPlayerTurnStart` 增加每场一次与首回合门禁（`PlayerCombatState.TurnNumber == 1`，中途获得时本场不再补结算）；候选改为 `PileType.Hand`，选择改走 `CardSelectCmd.FromHand(choiceContext, Owner, ...)`（沿用多人本地/远端选择同步）；仍用 `CreateFixedReplacementTransformation(..., Sadness)` 与 `CardCmd.Transform` 变化手牌；每回合额外 1 点能量不变。
+- **文本**：H207、图标与描述区块、11 语 `RZDIY_HEX174_RUNE.description` 同步改为「战斗开始时，选择你手牌中的 2 张牌，将其变化为悲伤。在你的回合开始时，额外获得 1 点能量。」（其余语言同步）。
+
+【嘹亮号：获得全部旋律后移除你的所有旋律（效果与文本同步）】
+- **需求**：工作簿 E209 增加「移除你的所有旋律」；同步实际效果与游戏内描述/11 语。
+- **实现**：`RzdiyHex176Rune` 在触发全部旋律时，除消耗你的所有状态牌（改为遍历全部战斗牌堆：手牌/抽牌堆/弃牌堆/打出堆，排除已消耗堆；同原版 FlakCannon 口径）、移除身上所有负面效果外，新增 `MelodyCmd.LoseAll(Owner)`。移除放在 `AfterCardPlayedLate`：弦外之音、不灭之歌等“获得旋律时”的遗物在常规 `AfterCardPlayed` 仍能看到本次获得的全部旋律，随后再统一清空；本次出牌的完成判定仍按原 `CardPlay`，不受之后记录的重置影响。`_paid` 仍按每回合每次完成只结算一次，旋律清空后可重新集齐再次触发。
+- **文本**：H209、图标与描述区块、11 语 `RZDIY_HEX176_RUNE.description` 同步为「每当你获得全部旋律时，移除你的所有旋律，消耗你的所有状态牌，并移除你身上的所有负面效果。」（对应 E209 的「消耗你的所有状态牌」，不再限定手牌）。
+
+【诅咒项链：多人时敌方 169 的火堆调整改为房主开关对全体生效】
+- **根因**：火堆诅咒是各端本机设置；敌方 169 的图标隐藏在客户端读取本机开关。房主开启火堆诅咒、其他玩家未开启或值不同时，敌方 169 的火堆版只对房主生效，其他玩家仍按旧的 3/2/1 层距离显示。
+- **实现**：新增 `FireCurseEnemySync`。房主在每幕 act-roll 完成后复用本次已发送的同一个 `choiceId`，追加一条 `PlayerChoiceResult.Index(0/1)`；客户端在接收 act-roll 前登记期望的房主与 `choiceId`、监听 `PlayerChoiceReceived`，只接受该条 `Index` 结果。不新增 choiceId、不改既有载荷格式与运行配置；旧版客户端会忽略这条多余消息，旧版房主不发时客户端回退本机开关。敌方 169 的图标隐藏、描述、图例高亮屏蔽与新激活清字迹改用同步后的值；我方 117 全程按各端本机开关。新增 Optional 补丁 `shared.fire-curse.enemy-sync-send` / `shared.fire-curse.enemy-sync-receive`（目标为本体 `SendHostActRoll` / `ReceiveHostActRoll`）。
+- **兼容边界**：多人 2P 双方都更新到 0.1.57 后客户端采用房主开关；对端仍为 0.1.56 时回退本机开关（不影响对方正常运行）。读档/中途加入未经过 act-roll 时回退本机开关。未实机、未 2P 实测。
+
+【验证】
+- build 0 警告 0 错误；tests 通过（新增 `CheckRound249Rules`：手牌变牌/首回合门禁/源码与 11 语检查、嘹亮号 `AfterCardPlayedLate` + `MelodyCmd.LoseAll`、火堆诅咒房主同步补丁安装与规则）；validator 通过；PCK 重新导入/打包并 verify；`models.txt` 不变，`patches.txt` 新增 2 条火堆同步补丁，`vanilla_methods.txt` 不变；本轮未实机、未 2P 实测。
+
+【版本与发布】
+- 版本 0.1.57；同步 GitHub 与创意工坊；0.1.56 交付与压缩包归档。
+
 ## 0.1.56
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。

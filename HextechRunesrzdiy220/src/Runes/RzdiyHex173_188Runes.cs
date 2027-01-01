@@ -44,7 +44,7 @@ public sealed class RzdiyHex173Rune : PackHexRune
 	}
 }
 
-/// <summary>「悲伤手风琴」（愚者，银）：战斗开始时选择两张牌变化为悲伤；你的回合开始时额外获得 1 点能量。</summary>
+/// <summary>「悲伤手风琴」（愚者，银）：战斗开始时选择你的两张手牌变化为悲伤；你的回合开始时额外获得 1 点能量。</summary>
 public sealed class RzdiyHex174Rune : PackHexRune
 {
 	private bool _transformed;
@@ -63,26 +63,31 @@ public sealed class RzdiyHex174Rune : PackHexRune
 		}
 
 		await PlayerCmd.GainEnergy(1m, Owner);
-		if (_transformed)
+
+		// 第一回合的 AfterPlayerTurnStart 在起手牌抽完后触发，是“战斗开始时”可选到开局手牌的时机。
+		// 只在这一个回合触发：中途获得时本场战斗已经开始过，不补变牌，等下一场战斗开始再结算。
+		if (_transformed || player.PlayerCombatState?.TurnNumber != 1 || CombatManager.Instance.IsOverOrEnding)
 		{
 			return;
 		}
 
 		_transformed = true;
-		List<CardModel> candidates = Owner.Deck.Cards.Where(static card => card.IsTransformable).ToList();
+		List<CardModel> candidates = PileType.Hand.GetPile(Owner).Cards.Where(static card => card.IsTransformable).ToList();
 		if (candidates.Count == 0)
 		{
 			return;
 		}
 
-		IEnumerable<CardModel> selected = await CardSelectCmd.FromDeckGeneric(
+		IEnumerable<CardModel> selected = await CardSelectCmd.FromHand(
+			choiceContext,
 			Owner,
 			new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, 1, Math.Min(2, candidates.Count))
 			{
 				Cancelable = false,
 				RequireManualConfirmation = true
 			},
-			candidates.Contains);
+			candidates.Contains,
+			this);
 		List<CardTransformation> transformations = selected
 			.Select(card => CardTransformUpgradeHelper.CreateFixedReplacementTransformation(card, Owner.RunState.CreateCard<Sadness>(Owner)))
 			.ToList();
@@ -150,14 +155,16 @@ public sealed class RzdiyHex175Rune : PackHexRune, IMultiplayerOnlyHex
 	}
 }
 
-/// <summary>「嘹亮号」（愚者，金）：每当你获得全部旋律，消耗手牌中所有状态牌并移除你身上的所有负面效果。</summary>
+/// <summary>「嘹亮号」（愚者，金）：每当你获得全部旋律，移除你的所有旋律，消耗你的所有状态牌（手牌/抽牌堆/弃牌堆，不含已消耗）并移除你身上的所有负面效果。</summary>
 public sealed class RzdiyHex176Rune : PackHexRune
 {
 	private readonly HashSet<(int Turn, int Completion)> _paid = [];
+	private CardPlay? _pendingMelodyReset;
 
 	public override Task BeforeCombatStart()
 	{
 		_paid.Clear();
+		_pendingMelodyReset = null;
 		return Task.CompletedTask;
 	}
 
@@ -174,8 +181,10 @@ public sealed class RzdiyHex176Rune : PackHexRune
 			return;
 		}
 
+		_pendingMelodyReset = cardPlay;
 		Flash();
-		foreach (CardModel card in combatState.Hand.Cards.Where(static card => card.Type == CardType.Status).ToList())
+		// 「消耗你的所有状态牌」按原版 FlakCannon 口径：遍历你的全部战斗牌堆（手牌/抽牌堆/弃牌堆/打出堆），排除已消耗堆。
+		foreach (CardModel card in combatState.AllCards.Where(static card => card.Type == CardType.Status && card.Pile?.Type != PileType.Exhaust).ToList())
 		{
 			await CardCmd.Exhaust(choiceContext, card, causedByEthereal: false, skipVisuals: true);
 		}
@@ -184,6 +193,21 @@ public sealed class RzdiyHex176Rune : PackHexRune
 		{
 			await PowerCmd.Remove(power);
 		}
+	}
+
+	/// <summary>
+	/// 旋律移除放在 AfterCardPlayedLate：弦外之音、不灭之歌等“获得旋律时”的遗物在常规 AfterCardPlayed 里仍能看到本次获得的全部旋律，
+	/// 结算完后再由这里统一清空；本次出牌的完成判定仍用原 CardPlay，不受之后记录的重置影响。
+	/// </summary>
+	public override Task AfterCardPlayedLate(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+	{
+		if (ReferenceEquals(_pendingMelodyReset, cardPlay))
+		{
+			_pendingMelodyReset = null;
+			MelodyCmd.LoseAll(Owner);
+		}
+
+		return Task.CompletedTask;
 	}
 }
 

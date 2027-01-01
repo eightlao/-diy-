@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>拓展包本机设置（「火堆诅咒」「一代卡图」「符文圆顶意图状态机兼容」三个开关）。只影响本机画面/表现，不写入运行配置快照，也不参与联机同步。</summary>
+/// <summary>拓展包本机设置（「火堆诅咒」「一代卡图」「符文圆顶意图状态机兼容」三个开关）。只影响本机画面/表现，不写入运行配置快照。
+/// 火堆诅咒：我方 117 全程按本机开关；多人时敌方 169 的火堆版以房主开关为准，由 <see cref="FireCurseEnemySync"/> 在每幕 act-roll 后随既有选择消息同步，不改运行配置或 choiceId 序列。</summary>
 /// <remarks>配置菜单里编辑的是待保存值，点「保存并关闭」才调用 <see cref="Save(bool, bool, bool)"/>；取消不改本文件。
 /// 读取失败或文件损坏时回到默认关闭，不覆盖原文件；旧版配置缺少的新字段均按默认关闭处理。</remarks>
 internal static class FireCurseSettings

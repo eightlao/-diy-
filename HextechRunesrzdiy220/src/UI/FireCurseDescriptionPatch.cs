@@ -15,15 +15,31 @@ internal static class FireCurseDescriptionPatch
 		["rzdiyHex169EnemyRune.enemyDescription"] = "rzdiyHex169EnemyRune.enemyDescription_fire_curse",
 	};
 
+	private static readonly HashSet<string> EnemyKeys = new(StringComparer.Ordinal)
+	{
+		"RZDIY_HEX169_ENEMY_RUNE.description",
+		"RZDIY_HEX169_ENEMY_RUNE.enemyDescription",
+		"rzdiyHex169EnemyRune.enemyDescription",
+	};
+
 	[HarmonyPostfix]
 	private static void Postfix(LocString __instance, ref string __result)
 	{
-		if (!FireCurseSettings.Enabled || !string.Equals(__instance.LocTable, "relics", StringComparison.Ordinal))
+		if (!string.Equals(__instance.LocTable, "relics", StringComparison.Ordinal))
 		{
 			return;
 		}
 
 		if (!AlternateKeys.TryGetValue(__instance.LocEntryKey, out string? alternateKey))
+		{
+			return;
+		}
+
+		// 我方 117 用本机开关；敌方 169 在多人时用房主同步的开关（单机/房主即本机值）。
+		bool enabled = EnemyKeys.Contains(__instance.LocEntryKey)
+			? FireCurseMap.IsEnemyCampfireCurseEnabled(RunManager.Instance?.DebugOnlyGetState())
+			: FireCurseSettings.Enabled;
+		if (!enabled)
 		{
 			return;
 		}
