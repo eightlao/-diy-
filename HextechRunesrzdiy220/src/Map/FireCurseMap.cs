@@ -10,6 +10,10 @@ namespace HextechRunesrzdiy220;
 /// <remarks>只影响本机画面/本机玩家字迹，不改变能量上限等战斗效果，也不写入运行配置快照。</remarks>
 internal static class FireCurseMap
 {
+	// 地图打开时的完整刷新会重建/刷新所有地图节点并抢焦点；只在「局/幕/火堆诅咒状态」变化后刷新一次，
+	// 避免每次打开地图都触发全图节点与提示链（进入房间时的原生节点清理更稳）。
+	private static string? _lastMapOpenRefreshKey;
+
 	/// <summary>本机玩家是否持有我方 117。</summary>
 	internal static bool IsPlayerCurseNecklaceActive(IRunState? runState)
 	{
@@ -56,6 +60,41 @@ internal static class FireCurseMap
 		}
 	}
 
+	/// <summary>构造地图打开时的刷新签名：种子、幕、敌我诅咒项链、火堆开关；签名不变时不重复全图刷新。</summary>
+	internal static string BuildMapOpenRefreshKey(IRunState? runState)
+	{
+		if (runState == null)
+		{
+			return "none";
+		}
+
+		return string.Join("|",
+			runState.Rng.StringSeed,
+			runState.CurrentActIndex.ToString(),
+			IsPlayerCurseNecklaceActive(runState) ? "p1" : "p0",
+			IsEnemyCurseNecklaceActive(runState) ? "e1" : "e0",
+			FireCurseSettings.Enabled ? "c1" : "c0",
+			IsEnemyCampfireCurseEnabled(runState) ? "h1" : "h0");
+	}
+
+	/// <summary>纯比较规则：只有签名变化才算新的地图打开状态（便于离线回归）。</summary>
+	internal static bool IsNewMapOpenRefreshKey(string? previousKey, string currentKey)
+	{
+		return !string.Equals(previousKey, currentKey, StringComparison.Ordinal);
+	}
+
+	/// <summary>记录并判断本次地图打开是否需要全图刷新；首次或状态变化返回 true，重复打开返回 false。</summary>
+	internal static bool TryMarkMapOpenRefreshed(string currentKey)
+	{
+		if (!IsNewMapOpenRefreshKey(_lastMapOpenRefreshKey, currentKey))
+		{
+			return false;
+		}
+
+		_lastMapOpenRefreshKey = currentKey;
+		return true;
+	}
+
 	/// <summary>
 	/// 立即刷新地图上已创建节点的图标/状态。控制台或其它模组在打开地图时补发/移除诅咒项链时，
 	/// 节点不会自动重跑 UpdateIcon；这里主动重算，使「只保留火堆可见 / 全部未知」立刻生效。
@@ -65,9 +104,9 @@ internal static class FireCurseMap
 		try
 		{
 			NMapScreen? screen = NMapScreen.Instance;
-			if (screen == null || !GodotObject.IsInstanceValid(screen))
+			if (screen == null || !GodotObject.IsInstanceValid(screen) || screen.IsQueuedForDeletion() || !screen.IsInsideTree())
 			{
-				PackLog.Info("FireCurse", $"refresh map point visuals skipped ({source}): map screen not ready");
+				PackLog.Info("FireCurse", $"refresh map point visuals skipped ({source}): map screen not ready or leaving tree");
 				return;
 			}
 

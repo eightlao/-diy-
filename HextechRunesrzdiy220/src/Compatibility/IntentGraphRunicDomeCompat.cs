@@ -45,7 +45,13 @@ internal static class IntentGraphRunicDomeCompat
 	/// <summary>当前是否应隐藏意图状态机：兼容开关已开且本机处于符文圆顶效果。</summary>
 	internal static bool IsSuppressing()
 	{
-		return IntentGraphRunicDomeRules.ShouldSuppress(FireCurseSettings.RunicDomeIntentGraphEnabled, RzdiyHex118Rune.IsHiddenForLocalPlayer());
+		// 默认关闭时直接返回：不在 Intent Graph 每次创建/悬停时读取对局与遗物状态，避免在与节点生命周期相关的调用里做额外工作。
+		if (!FireCurseSettings.RunicDomeIntentGraphEnabled)
+		{
+			return false;
+		}
+
+		return IntentGraphRunicDomeRules.ShouldSuppress(true, RzdiyHex118Rune.IsHiddenForLocalPlayer());
 	}
 
 	/// <summary>由 PackPatcher 的动态补丁入口调用；Intent Graph 尚未载入时只登记等待，不视作失败。</summary>

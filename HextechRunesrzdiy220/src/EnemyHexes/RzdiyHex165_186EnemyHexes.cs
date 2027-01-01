@@ -106,6 +106,11 @@ public sealed class RzdiyHex169EnemyPower : EnemyHexPower
 		[HarmonyPostfix]
 		private static void Postfix(NNormalMapPoint __instance)
 		{
+			if (!GodotObject.IsInstanceValid(__instance) || __instance.IsQueuedForDeletion())
+			{
+				return;
+			}
+
 			if (RunManager.Instance?.DebugOnlyGetState() is not { } runState
 				|| !EnemyHexState.IsActive<RzdiyHex169EnemyRune>(runState))
 			{

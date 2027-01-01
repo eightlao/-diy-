@@ -45,7 +45,7 @@
   "BOMBARDIER_RUNE.description": "Au début de votre tour, gagnez [blue]1[/blue] cumul de [gold]La Bombe[/gold] et ajoutez [blue]1[/blue] [gold]La Bombe[/gold] avec [gold]Éthéré[/gold] à votre [gold]Main[/gold].",
   "BOMBARDIER_RUNE.flavor": "Trois tic-tac, puis un grand fracas.",
   "THRASH_UPGRADE_RUNE.title": "Amélioration : Furie",
-  "THRASH_UPGRADE_RUNE.description": "Lorsque vous obtenez cette relique, ajoutez [blue]1[/blue] [gold]Furie[/gold] à votre [gold]Deck[/gold]. Après avoir joué [gold]Furie[/gold], placez-la sur le dessus de votre [gold]Pioche[/gold].",
+  "THRASH_UPGRADE_RUNE.description": "Après avoir joué [gold]Furie[/gold], placez-la sur le dessus de votre [gold]Pioche[/gold].",
   "THRASH_UPGRADE_RUNE.flavor": "Tout coup de poing donné finit par revenir.",
   "CLEAR_CONSCIENCE_RUNE.title": "Conscience tranquille",
   "CLEAR_CONSCIENCE_RUNE.description": "Lorsque vous obtenez cette relique, [gold]Transformez[/gold] autant de cartes de votre [gold]Deck[/gold] que vous le souhaitez en [red]Culpabilité[/red].",

@@ -1,4 +1,28 @@
 # 更新日志
+## 0.1.61
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【进入房间后黑屏：Godot 节点清理阶段原生堆损坏排查；地图刷新/卡图/意图状态机兼容加固】
+- **用户反馈与日志**：最新 `godot.log`（1,007,575 B，23:35:02）显示加载的仍是 0.1.59（`Version=0.1.59.0`，160/160 补丁生效）。卡死前最后几行为：`Preloading 'Combat Room' assets... count=4` → `Creating NCombatRoom with mode=ActiveCombat encounter=CHOMPERS_NORMAL.` → `Asset not cached: insatiable_dominion_power.png` → `Asset not cached: relic_basic_holder.tscn`；此后没有 `IntentGraph` 生成行、没有托管异常栈，也没有正常退出日志。当前局为静默猎手、第二幕 HIVE，已持有悬赏令/剐鳞/压片战争与攻防一体，敌方海克斯为 BigStrength、BrokenGoldenCrown、Judicator、StatsOnStats 与诅咒项链（169）。
+- **根因证据（非海克斯逻辑卡死）**：Windows 事件日志 23:35:06 记录 `SlayTheSpire2.exe`（PID 13048，0x32F8）异常 `0xc0000374`（堆损坏），故障模块 `ntdll.dll`；WER 报告 `AppCrash_SlayTheSpire2.ex_871c...` 与 56 MB 崩溃转储 `SlayTheSpire2.exe.13048.dmp` 可复核。转储异常线程（main）原生调用栈为：ntdll 堆损坏报告 ← `ucrtbase!free` ← `Object::~Object`（`core/object/object.cpp`）← `Node::_notification`（`scene/main/node.cpp`，递归释放子节点）← `SceneTree::_flush_delete_queue` ← `SceneTree::process` ← 引擎主循环。损坏发生在引擎删除已入队节点时，而不是本包的 Chomper/人工制品/意图状态机/补丁业务逻辑中被托管异常卡住；日志也未到达啃咬机 `AfterAddedToRoom` 的 `artifact_power.png` 与意图图生成，说明崩溃发生在房间切换/旧节点清理期间。
+- **本包修复与兼容性加固**：
+  - 火堆诅咒地图打开刷新增加状态签名（种子/幕/敌我诅咒项链/火堆开关，`FireCurseMap.BuildMapOpenRefreshKey`、`IsNewMapOpenRefreshKey`、`TryMarkMapOpenRefreshed`）：相同状态下重复开图不再调用 `NMapScreen.RefreshAllPointVisuals()`，仅首次/状态变化时全图刷新一次，避免每次开图都触发全图节点/聚焦/提示链；`RefreshLocalMapPointVisuals` 额外跳过无效、已入删除队列或已离开场景树的地图界面。
+  - 敌方 169 地图图标后缀补丁在节点无效或已入删除队列时直接返回，不再改写正在销毁的节点贴图。
+  - 意图状态机（Intent Graph）兼容 `IsSuppressing()` 在兼容开关关闭（默认）时立刻返回 false，不再在每次创建/悬停时读取对局与遗物状态；开启后的原有抑制行为不变。
+  - 一代卡图覆盖层在卡牌、卡体或目标子节点已入删除队列时跳过刷新/隐藏/恢复/移序，避免在节点销毁阶段继续改层级与可见性；正常卡面显示逻辑不变。
+- **边界说明**：崩溃转储定位到 Godot 原生节点删除阶段的堆损坏；该类原生堆损坏的触发源可能来自引擎或其它同时加载的模组，本包无法仅凭现有转储证明已彻底根治。本版已把本包在房间切换/开图/卡面/意图状态机路径上的节点生命周期风险降到最低，并保留日志与转储作为后续定位依据；**未实机、未联机实测**。若仍复现，请保留最新 `godot.log` 与 `%LOCALAPPDATA%\CrashDumps\SlayTheSpire2.exe.*.dmp`，并可临时关闭本体“折叠敌方海克斯”或本包“一代卡图”做隔离对比。
+- **验证**：build 0 警告 0 错误；tests 通过（新增 `CheckRound253Rules`：地图打开签名/节流/销毁守卫、Intent Graph 关闭快速路径、一代卡图与 169 图标销毁守卫、0.1.60/0.1.59 既有修复保留）；validator 通过；PCK 重新导入/打包/verify；`models/patches/vanilla` 快照不变（309/251/174）。
+## 0.1.60
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【升级：痛殴 文本回退修复；升级类海克斯同题全量排查】
+- **问题**：`升级：痛殴`（`ThrashUpgradeRune`）的游戏内描述、工作簿 H30、图标描述块 B32 与 11 语 `THRASH_UPGRADE_RUNE.description` 仍保留「拾起时，将1张痛殴加入你的牌组」句。按既定规则（与升级：欺凌/新生之喜/启动流程/刀刃陷阱及后续升级类一致），牌库升级类海克斯的补牌说明由原版升级选择界面 footer 小字承担，H 不写补牌句；E30 也写明「（获得一张痛殴，括号内容不显示）」。
+- **根因**：0.1.0 重构时 `ThrashUpgradeRune` 没有像其他升级类那样接入 `CardUpgradeRuneBase<T>` / 选择 footer（早期 `RzdiyUpgradeSelectionFooterPatch` 已不存在），仍手写 `AfterObtained` 建牌/预览；同时 11 语、H30、B32 保留了旧的补牌句。
+- **修复**：`ThrashUpgradeRune : CardUpgradeRuneBase<Thrash>`，覆写 `IsAvailableForCharacter` 复用 `PackHexRune.IsCharacterAllowed`；`AfterObtained` 改为 `await base.AfterObtained(); Flash();`，删除手写建牌/预览/`CanonicalVars`/`ExtraHoverTips`；保留 `AfterCardPlayedLate` 的「痛殴打出后回到抽牌堆顶」。11 语 `THRASH_UPGRADE_RUNE.description` 删除补牌句；H30、B32 同步为「你的痛殴打出后，会放到你的抽牌堆顶部。」；J30 追加 round252 备注。
+- **同类排查**：逐一核对全部 10 个牌库升级类海克斯（29痛殴、53欺凌、60新生之喜、121启动流程、174刀刃陷阱、186彼岸咆哮、187轰击、193完美打击、194肉盾、196幽魂形态）的源码、H、图标描述块、11 语与 footer：其余 9 个均无补牌句、均已接 footer（完美打击为 3 张自定义 footer）；仅痛殴回退。全表 208 个有对应简中描述的玩家符文对照中，排除敌方/玩家同名条目的标题误配后，唯一真实不一致也是 H30。升级：瓦皮、升级：钢笔尖按用户前令保留拾起句（非牌库升级 footer 类）。
+- **验证**：build 0 警告 0 错误；tests 通过（新增 `CheckRound252Rules`：痛殴继承 `CardUpgradeRuneBase<Thrash>`/footer/源码接线、11 语升级类无补牌句、痛殴 11 语逐字）；validator 通过；PCK 重新打包/verify；`models/patches/vanilla` 快照不变。**未实机、未 2P 实测**；本轮未上传 GitHub/工坊（用户未要求发布），本地交付 0.1.60 包。
 ## 0.1.59
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。

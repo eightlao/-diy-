@@ -45,7 +45,7 @@
   "BOMBARDIER_RUNE.description": "ターン開始時、[gold]爆弾[/gold]を[blue]1[/blue]スタック得て、[gold]エーテル[/gold]を持つ[gold]爆弾[/gold]を[blue]1[/blue]枚[gold]手札[/gold]に加える。",
   "BOMBARDIER_RUNE.flavor": "カチ、カチ、カチ。そして轟音。",
   "THRASH_UPGRADE_RUNE.title": "アップグレード: 滅多打ち",
-  "THRASH_UPGRADE_RUNE.description": "取得時、[gold]滅多打ち[/gold]を[blue]1[/blue]枚[gold]デッキ[/gold]に追加する。[gold]滅多打ち[/gold]をプレイした後、それを[gold]山札[/gold]の一番上に置く。",
+  "THRASH_UPGRADE_RUNE.description": "[gold]滅多打ち[/gold]をプレイした後、それを[gold]山札[/gold]の一番上に置く。",
   "THRASH_UPGRADE_RUNE.flavor": "振るった拳は、必ずまた戻ってくる。",
   "CLEAR_CONSCIENCE_RUNE.title": "やましいことはない",
   "CLEAR_CONSCIENCE_RUNE.description": "取得時、[gold]デッキ[/gold]からカードを任意の枚数選び、[red]罪悪感[/red]に[gold]変化[/gold]させる。",

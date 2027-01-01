@@ -45,7 +45,7 @@
   "BOMBARDIER_RUNE.description": "В начале хода получите [blue]1[/blue] слой [gold]«Бомбы»[/gold] и [blue]1[/blue] [gold]«Бомбу»[/gold] с [gold]Эфирным[/gold] в [gold]руку[/gold].",
   "BOMBARDIER_RUNE.flavor": "Три щелчка, а потом один великий грохот.",
   "THRASH_UPGRADE_RUNE.title": "Улучшение: Неистовство",
-  "THRASH_UPGRADE_RUNE.description": "При получении добавляет в [gold]колоду[/gold] [blue]1[/blue] [gold]«Неистовство»[/gold]. После розыгрыша [gold]«Неистовство»[/gold] кладется на верх [gold]стопки добора[/gold].",
+  "THRASH_UPGRADE_RUNE.description": "После розыгрыша [gold]«Неистовство»[/gold] кладется на верх [gold]стопки добора[/gold].",
   "THRASH_UPGRADE_RUNE.flavor": "Любой выпущенный кулак находит дорогу назад.",
   "CLEAR_CONSCIENCE_RUNE.title": "Чистая совесть",
   "CLEAR_CONSCIENCE_RUNE.description": "При получении [gold]преобразует[/gold] любое количество выбранных в [gold]колоде[/gold] карт в [red]«Угрызения совести»[/red].",

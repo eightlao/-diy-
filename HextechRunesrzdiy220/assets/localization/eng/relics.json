@@ -45,7 +45,7 @@
   "BOMBARDIER_RUNE.description": "At the start of your turn, gain [blue]1[/blue] stack of [gold]The Bomb[/gold] and add [blue]1[/blue] [gold]The Bomb[/gold] with [gold]Ethereal[/gold] to your [gold]Hand[/gold].",
   "BOMBARDIER_RUNE.flavor": "Three ticks, then one great roar.",
   "THRASH_UPGRADE_RUNE.title": "Upgrade: Thrash",
-  "THRASH_UPGRADE_RUNE.description": "Upon pickup, add [blue]1[/blue] [gold]Thrash[/gold] to your [gold]Deck[/gold]. After you play [gold]Thrash[/gold], put it on top of your [gold]Draw Pile[/gold].",
+  "THRASH_UPGRADE_RUNE.description": "After you play [gold]Thrash[/gold], put it on top of your [gold]Draw Pile[/gold].",
   "THRASH_UPGRADE_RUNE.flavor": "Every punch thrown finds its way back.",
   "CLEAR_CONSCIENCE_RUNE.title": "Clear Conscience",
   "CLEAR_CONSCIENCE_RUNE.description": "Upon pickup, [gold]Transform[/gold] any number of cards in your [gold]Deck[/gold] into [red]Guilty[/red].",

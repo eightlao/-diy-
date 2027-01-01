@@ -45,7 +45,7 @@
   "BOMBARDIER_RUNE.description": "턴 시작 시, [gold]폭탄[/gold]을 [blue]1[/blue]중첩 얻고 [gold]에테리얼[/gold]이 있는 [gold]폭탄[/gold] [blue]1[/blue]장을 [gold]손[/gold]에 추가합니다.",
   "BOMBARDIER_RUNE.flavor": "째깍, 째깍, 째깍. 그리고 굉음.",
   "THRASH_UPGRADE_RUNE.title": "강화: 난타",
-  "THRASH_UPGRADE_RUNE.description": "획득 시, [gold]덱[/gold]에 [gold]난타[/gold]를 [blue]1[/blue]장 추가합니다. [gold]난타[/gold]를 사용한 후, 그 카드를 [gold]뽑을 카드 더미[/gold] 맨 위에 놓습니다.",
+  "THRASH_UPGRADE_RUNE.description": "[gold]난타[/gold]를 사용한 후, 그 카드를 [gold]뽑을 카드 더미[/gold] 맨 위에 놓습니다.",
   "THRASH_UPGRADE_RUNE.flavor": "내지른 주먹은 반드시 되돌아온다.",
   "CLEAR_CONSCIENCE_RUNE.title": "한 점 부끄럼 없이",
   "CLEAR_CONSCIENCE_RUNE.description": "획득 시, [gold]덱[/gold]에 있는 카드를 원하는 만큼 선택해 [red]죄책감[/red]으로 [gold]변화[/gold]시킵니다.",

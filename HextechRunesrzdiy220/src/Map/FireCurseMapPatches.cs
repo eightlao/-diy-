@@ -78,7 +78,11 @@ internal static class FireCurseMapOpenRefreshPatch
 			IRunState? runState = RunManager.Instance?.DebugOnlyGetState();
 			if (FireCurseMap.IsAnyCurseNecklaceActive(runState))
 			{
-				FireCurseMap.RefreshLocalMapPointVisuals("map-open");
+				string refreshKey = FireCurseMap.BuildMapOpenRefreshKey(runState);
+				if (FireCurseMap.TryMarkMapOpenRefreshed(refreshKey))
+				{
+					FireCurseMap.RefreshLocalMapPointVisuals("map-open");
+				}
 			}
 		}
 		catch (Exception ex)

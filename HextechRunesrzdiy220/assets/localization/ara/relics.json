@@ -45,7 +45,7 @@
   "BOMBARDIER_RUNE.description": "في بداية دورك، اكسب [blue]1[/blue] طبقة من [gold]القنبلة[/gold] وأضف [blue]1[/blue] [gold]القنبلة[/gold] مع [gold]الأثيري[/gold] إلى [gold]يدك[/gold].",
   "BOMBARDIER_RUNE.flavor": "ثلاث تكّات، ثم دويّ هائل واحد.",
   "THRASH_UPGRADE_RUNE.title": "تطوير: هياج",
-  "THRASH_UPGRADE_RUNE.description": "عند الالتقاط، أضف [blue]1[/blue] [gold]هياج[/gold] إلى [gold]مجموعتك[/gold]. بعد أن تلعب [gold]هياج[/gold]، ضعها فوق [gold]كومة السحب[/gold].",
+  "THRASH_UPGRADE_RUNE.description": "بعد أن تلعب [gold]هياج[/gold]، ضعها فوق [gold]كومة السحب[/gold].",
   "THRASH_UPGRADE_RUNE.flavor": "كل لكمة تُسدَّد تجد طريق عودتها.",
   "CLEAR_CONSCIENCE_RUNE.title": "ضمير مرتاح",
   "CLEAR_CONSCIENCE_RUNE.description": "عند الالتقاط، [gold]حوّل[/gold] أي عدد من البطاقات في [gold]مجموعتك[/gold] إلى [red]مذنب[/red].",

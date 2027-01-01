@@ -45,7 +45,7 @@
   "BOMBARDIER_RUNE.description": "Al comienzo de tu turno, obtén [blue]1[/blue] acumulación de [gold]La bomba[/gold] y añade [blue]1[/blue] [gold]La bomba[/gold] con [gold]Etéreo[/gold] a tu [gold]mano[/gold].",
   "BOMBARDIER_RUNE.flavor": "Tres tictacs y luego un gran estruendo.",
   "THRASH_UPGRADE_RUNE.title": "Mejora: Golpiza",
-  "THRASH_UPGRADE_RUNE.description": "Al recogerla, agregas [blue]1[/blue] [gold]Golpiza[/gold] al [gold]mazo[/gold]. Después de jugar [gold]Golpiza[/gold], la colocas en la parte superior del [gold]mazo de robo[/gold].",
+  "THRASH_UPGRADE_RUNE.description": "Después de jugar [gold]Golpiza[/gold], la colocas en la parte superior del [gold]mazo de robo[/gold].",
   "THRASH_UPGRADE_RUNE.flavor": "Cada puñetazo lanzado encuentra el camino de regreso.",
   "CLEAR_CONSCIENCE_RUNE.title": "Conciencia tranquila",
   "CLEAR_CONSCIENCE_RUNE.description": "Al recogerla, [gold]transformas[/gold] cualquier cantidad de cartas del [gold]mazo[/gold] en [red]Culpa[/red].",

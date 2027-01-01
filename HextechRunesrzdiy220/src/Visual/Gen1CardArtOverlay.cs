@@ -61,7 +61,7 @@ internal static class Gen1CardArtOverlay
 	{
 		try
 		{
-			if (!GodotObject.IsInstanceValid(card) || card.Model is not { } model || card.Body is not { } body)
+			if (!GodotObject.IsInstanceValid(card) || card.IsQueuedForDeletion() || card.Model is not { } model || card.Body is not { } body || body.IsQueuedForDeletion())
 			{
 				return;
 			}
@@ -128,7 +128,7 @@ internal static class Gen1CardArtOverlay
 	{
 		try
 		{
-			if (!GodotObject.IsInstanceValid(card) || card.Body is not { } body)
+			if (!GodotObject.IsInstanceValid(card) || card.IsQueuedForDeletion() || card.Body is not { } body || body.IsQueuedForDeletion())
 			{
 				return;
 			}
@@ -160,7 +160,7 @@ internal static class Gen1CardArtOverlay
 	private static TextureRect EnsureLayer(Control body, string name, float left, float top, float right, float bottom, float pivotX, float pivotY)
 	{
 		TextureRect? existing = body.GetNodeOrNull<TextureRect>(name);
-		if (existing != null)
+		if (existing != null && GodotObject.IsInstanceValid(existing) && !existing.IsQueuedForDeletion())
 		{
 			return existing;
 		}
@@ -191,7 +191,7 @@ internal static class Gen1CardArtOverlay
 	{
 		foreach (string anchorName in anchorNames)
 		{
-			if (body.GetNodeOrNull(anchorName) is { } anchor)
+			if (body.GetNodeOrNull(anchorName) is { } anchor && GodotObject.IsInstanceValid(anchor) && !anchor.IsQueuedForDeletion())
 			{
 				body.MoveChild(layer, anchor.GetIndex());
 				return;
@@ -230,32 +230,32 @@ internal static class Gen1CardArtOverlay
 
 	private static void RestoreOriginals(Control body)
 	{
-		if (!SavedStates.TryGetValue(body, out SavedState? state) || !state.Captured)
+		if (body.IsQueuedForDeletion() || !SavedStates.TryGetValue(body, out SavedState? state) || !state.Captured)
 		{
 			return;
 		}
 
-		if (body.GetNodeOrNull<TextureRect>(FrameNode) is { } frame && GodotObject.IsInstanceValid(frame))
+		if (body.GetNodeOrNull<TextureRect>(FrameNode) is { } frame && GodotObject.IsInstanceValid(frame) && !frame.IsQueuedForDeletion())
 		{
 			frame.Visible = state.FrameVisible;
 		}
 
-		if (body.GetNodeOrNull<TextureRect>(PortraitBorderNode) is { } portraitBorder && GodotObject.IsInstanceValid(portraitBorder))
+		if (body.GetNodeOrNull<TextureRect>(PortraitBorderNode) is { } portraitBorder && GodotObject.IsInstanceValid(portraitBorder) && !portraitBorder.IsQueuedForDeletion())
 		{
 			portraitBorder.Visible = state.PortraitBorderVisible;
 		}
 
-		if (body.GetNodeOrNull<TextureRect>(TitleBannerNode) is { } titleBanner && GodotObject.IsInstanceValid(titleBanner))
+		if (body.GetNodeOrNull<TextureRect>(TitleBannerNode) is { } titleBanner && GodotObject.IsInstanceValid(titleBanner) && !titleBanner.IsQueuedForDeletion())
 		{
 			titleBanner.Visible = state.TitleBannerVisible;
 		}
 
-		if (body.GetNodeOrNull<NinePatchRect>(TypePlaqueNode) is { } typePlaque && GodotObject.IsInstanceValid(typePlaque))
+		if (body.GetNodeOrNull<NinePatchRect>(TypePlaqueNode) is { } typePlaque && GodotObject.IsInstanceValid(typePlaque) && !typePlaque.IsQueuedForDeletion())
 		{
 			typePlaque.SelfModulate = state.TypePlaqueSelfModulate;
 		}
 
-		if (body.GetNodeOrNull<Label>(TitleLabelNode) is { } titleLabel && GodotObject.IsInstanceValid(titleLabel))
+		if (body.GetNodeOrNull<Label>(TitleLabelNode) is { } titleLabel && GodotObject.IsInstanceValid(titleLabel) && !titleLabel.IsQueuedForDeletion())
 		{
 			titleLabel.Position = state.TitleLabelPosition;
 		}

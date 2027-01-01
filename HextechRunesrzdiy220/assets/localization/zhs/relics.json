@@ -45,7 +45,7 @@
   "BOMBARDIER_RUNE.description": "在你的回合开始时，获得[blue]1[/blue]层[gold]炸弹[/gold]，并将[blue]1[/blue]张带[gold]虚无[/gold]的[gold]炸弹[/gold]加入你的[gold]手牌[/gold]。",
   "BOMBARDIER_RUNE.flavor": "三声滴答，一片轰然。",
   "THRASH_UPGRADE_RUNE.title": "升级：痛殴",
-  "THRASH_UPGRADE_RUNE.description": "拾起时，将[blue]1[/blue]张[gold]痛殴[/gold]加入你的[gold]牌组[/gold]。你的[gold]痛殴[/gold]打出后，会放到你的[gold]抽牌堆[/gold]顶部。",
+  "THRASH_UPGRADE_RUNE.description": "你的[gold]痛殴[/gold]打出后，会放到你的[gold]抽牌堆[/gold]顶部。",
   "THRASH_UPGRADE_RUNE.flavor": "打出去的拳，总会再回来。",
   "CLEAR_CONSCIENCE_RUNE.title": "问心无愧",
   "CLEAR_CONSCIENCE_RUNE.description": "拾起时，从你的[gold]牌组[/gold]中选择任意张牌，将其[gold]变化[/gold]为[red]愧疚[/red]。",
