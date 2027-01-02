@@ -21,7 +21,7 @@
   "CHOSEN_CHEESE_RUNE.description": "Al recogerla, obtienes [gold]Queso elegido[/gold]. Por cada [blue]3[/blue] reliquias que obtienes, obtienes otro.",
   "CHOSEN_CHEESE_RUNE.flavor": "¡El queso es poder, y el elegido, el doble!",
   "CALAMITY_MAGE_RUNE.title": "Mago de la calamidad",
-  "CALAMITY_MAGE_RUNE.description": "Cada vez que un enemigo pierde PV, TODOS los jugadores aplican esa misma cantidad de [gold]invocación[/gold]. Al final de tu turno, [gold]Puro Hueso[/gold] pierde PV equivalentes al [blue]80%[/blue] del valor de [gold]invocación[/gold] que obtuvo mediante este efecto; tras cada liquidación, ese valor conserva el [blue]20%[/blue] (redondeado hacia abajo).",
+  "CALAMITY_MAGE_RUNE.description": "Cada vez que un enemigo pierde PV, TODOS los jugadores aplican esa misma cantidad de [gold]invocación[/gold]. Al final de tu turno, el [gold]Puro Hueso[/gold] de cada jugador pierde PV equivalentes al [blue]80%[/blue] del valor de [gold]invocación[/gold] que obtuvo mediante este efecto; tras cada liquidación, el valor de cada jugador conserva el [blue]20%[/blue] (redondeado hacia abajo).",
   "CALAMITY_MAGE_RUNE.flavor": "Por donde pasa la calamidad, los huesos secos forman filas.",
   "EXPERIMENT_SUBJECT_RUNE.title": "Sujeto de prueba",
   "EXPERIMENT_SUBJECT_RUNE.description": "Cada [blue]4[/blue] salas, obtienes [blue]1[/blue] [gold]Cola de lagarto[/gold]. Cada vez que tu [gold]Cola de lagarto[/gold] se activa, obtienes [blue]3[/blue] de [gold]fuerza[/gold] y tus PV máx. aumentan un [blue]25 %[/blue].",

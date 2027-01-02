@@ -21,7 +21,7 @@
   "CHOSEN_CHEESE_RUNE.description": "取得時、[gold]選ばれしチーズ[/gold]を獲得する。レリックを[blue]3[/blue]個獲得するたび、さらに[gold]選ばれしチーズ[/gold]を獲得する。",
   "CHOSEN_CHEESE_RUNE.flavor": "チーズは力なり。選ばれしチーズならなおさらだ！",
   "CALAMITY_MAGE_RUNE.title": "災厄の魔術師",
-  "CALAMITY_MAGE_RUNE.description": "敵がHPを失うたび、すべてのプレイヤーはその値に等しい[gold]召喚[/gold]を行う。ターン終了時、[gold]オスティ[/gold]はこの効果で得た[gold]召喚[/gold]値の[blue]80%[/blue]に等しいHPを失う。各精算後、その値は[blue]20%[/blue]残る（切り捨て）。",
+  "CALAMITY_MAGE_RUNE.description": "敵がHPを失うたび、すべてのプレイヤーはその値に等しい[gold]召喚[/gold]を行う。ターン終了時、各プレイヤーの[gold]オスティ[/gold]はこの効果で得た[gold]召喚[/gold]値の[blue]80%[/blue]に等しいHPを失う。各精算後、それぞれの値は[blue]20%[/blue]残る（切り捨て）。",
   "CALAMITY_MAGE_RUNE.flavor": "災厄の通ったあとには、枯れた骨が軍勢をなす。",
   "EXPERIMENT_SUBJECT_RUNE.title": "実験体",
   "EXPERIMENT_SUBJECT_RUNE.description": "部屋を[blue]4[/blue]つ進むたび、[gold]トカゲのしっぽ[/gold]を[blue]1[/blue]個獲得する。[gold]トカゲのしっぽ[/gold]が発動するたび、[gold]筋力[/gold][blue]3[/blue]を得て、最大HPが[blue]25%[/blue]増加する。",

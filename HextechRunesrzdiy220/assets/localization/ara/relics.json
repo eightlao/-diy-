@@ -21,7 +21,7 @@
   "CHOSEN_CHEESE_RUNE.description": "عند الالتقاط، احصل على [gold]الجبنة المختارة[/gold]. كل [blue]3[/blue] آثار تحصل عليها، احصل على واحدة أخرى منها.",
   "CHOSEN_CHEESE_RUNE.flavor": "الجبن قوة، والمختار منه أقوى!",
   "CALAMITY_MAGE_RUNE.title": "ساحر الكوارث",
-  "CALAMITY_MAGE_RUNE.description": "كلما خسر عدو صحة، [gold]يستدعي[/gold] جميع اللاعبين بالمقدار نفسه. في نهاية دورك، يخسر [gold]أوستي[/gold] صحة تساوي [blue]80%[/blue] من قيمة [gold]الاستدعاء[/gold] التي اكتسبها من هذا التأثير؛ بعد كل تسوية يتبقى [blue]20%[/blue] من هذه القيمة (بالتقريب للأسفل).",
+  "CALAMITY_MAGE_RUNE.description": "كلما خسر عدو صحة، [gold]يستدعي[/gold] جميع اللاعبين بالمقدار نفسه. في نهاية دورك، يخسر [gold]أوستي[/gold] الخاص بكل لاعب صحة تساوي [blue]80%[/blue] من قيمة [gold]الاستدعاء[/gold] التي اكتسبها من هذا التأثير؛ بعد كل تسوية يتبقى [blue]20%[/blue] من قيمة كل لاعب (بالتقريب للأسفل).",
   "CALAMITY_MAGE_RUNE.flavor": "حيث تمشي الكارثة، تصطف العظام اليابسة.",
   "EXPERIMENT_SUBJECT_RUNE.title": "موضوع الاختبار",
   "EXPERIMENT_SUBJECT_RUNE.description": "كل [blue]4[/blue] غرف، احصل على [blue]1[/blue] [gold]ذيل سحلية[/gold]. كلما تفعّل [gold]ذيل السحلية[/gold] لديك، اكسب [blue]3[/blue] [gold]قوة[/gold] وارفع صحتك القصوى بنسبة [blue]25%[/blue].",

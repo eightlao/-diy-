@@ -21,7 +21,7 @@
   "CHOSEN_CHEESE_RUNE.description": "拾起时，获得[blue]1[/blue]个[gold]天选芝士[/gold]。每当你获得[blue]3[/blue]个遗物时，获得[blue]1[/blue]个[gold]天选芝士[/gold]。",
   "CHOSEN_CHEESE_RUNE.flavor": "芝士就是力量，天选更是！",
   "CALAMITY_MAGE_RUNE.title": "天灾法师",
-  "CALAMITY_MAGE_RUNE.description": "每当敌人失去生命时，所有玩家获得等量的[gold]召唤[/gold]。在你的回合结束时，[gold]奥斯提[/gold]失去通过该海克斯获得的[gold]召唤[/gold]值[blue]80%[/blue]的生命；每次结算后该召唤值剩余[blue]20%[/blue]（向下取整）。",
+  "CALAMITY_MAGE_RUNE.description": "每当敌人失去生命时，所有玩家获得等量的[gold]召唤[/gold]。在你的回合结束时，所有玩家的[gold]奥斯提[/gold]各自失去通过该海克斯获得的[gold]召唤[/gold]值[blue]80%[/blue]的生命；每次结算后各自的召唤值剩余[blue]20%[/blue]（向下取整）。",
   "CALAMITY_MAGE_RUNE.flavor": "天灾所至，枯骨成军。",
   "EXPERIMENT_SUBJECT_RUNE.title": "实验体",
   "EXPERIMENT_SUBJECT_RUNE.description": "每经过[blue]4[/blue]个房间，获得[blue]1[/blue]个[gold]蜥蜴尾巴[/gold]。每当你的[gold]蜥蜴尾巴[/gold]触发时，获得[blue]3[/blue]点[gold]力量[/gold]，并将你的最大生命值提升[blue]25%[/blue]。",

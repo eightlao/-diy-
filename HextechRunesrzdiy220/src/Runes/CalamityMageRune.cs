@@ -4,8 +4,8 @@ namespace HextechRunesrzdiy220;
 
 /// <summary>
 /// 「天灾法师」（亡灵契约师）：敌人失去生命时，所有存活玩家（包括你）获得等量召唤。
-/// 持有者的奥斯提通过本海克斯获得的召唤生命进入独立血量池；你的回合结束时，血量池变为 floor(池×20%)，
-/// 并把血量池减少的值从持有者的奥斯提当前生命中扣除。
+/// 每位玩家用自己的奥斯提通过本海克斯实际获得的召唤生命建立独立血量池；玩家回合结束时，
+/// 每位结束本回合的玩家的奥斯提使自己的池变为 floor(池×20%)，并从自己的当前生命中扣除池减少的值。
 /// </summary>
 public sealed class CalamityMageRune : PackHexRune
 {
@@ -15,9 +15,9 @@ public sealed class CalamityMageRune : PackHexRune
 	// 召唤引出的效果如果又让敌人失去生命，不再触发，避免循环。
 	private static readonly HextechScopedDepthGuard Summoning = new();
 
-	// 仅统计持有者自己的奥斯提通过本海克斯实际获得的整数召唤生命；
-	// 每回合结束保留 20%（向下取整），余量跨回合保留，直到耗尽、奥斯提/持有者死亡或战斗重置。
-	private decimal _summonHpPool;
+	// 每位玩家独立血量池（key=玩家 NetId）：只统计该玩家自己的奥斯提通过本海克斯实际获得的整数召唤生命；
+	// 每回合结束保留 20%（向下取整），余量跨回合保留，直到耗尽、本人/其奥斯提死亡或战斗重置。
+	private readonly Dictionary<ulong, decimal> _summonHpPools = new();
 
 	protected override IEnumerable<DynamicVar> CanonicalVars =>
 	[
@@ -28,6 +28,12 @@ public sealed class CalamityMageRune : PackHexRune
 	internal static decimal PoolGainFromSummon(decimal summoned)
 	{
 		return summoned > 0m ? Math.Floor(summoned) : 0m;
+	}
+
+	/// <summary>把一次实际召唤结果累加到单个玩家的池中（不改变其他玩家的池）。</summary>
+	internal static decimal PoolAfterSummon(decimal currentPool, decimal summoned)
+	{
+		return currentPool + PoolGainFromSummon(summoned);
 	}
 
 	/// <summary>回合结束结算：血量池保留 floor(池×(100−损失百分比)/100)，损失=原池−保留。</summary>
@@ -45,7 +51,7 @@ public sealed class CalamityMageRune : PackHexRune
 
 	public override Task BeforeCombatStart()
 	{
-		ResetPool("combat start");
+		ResetAllPools("combat start");
 		return Task.CompletedTask;
 	}
 
@@ -71,9 +77,9 @@ public sealed class CalamityMageRune : PackHexRune
 			foreach (Player player in players.Where(static player => player.Creature is { IsAlive: true, CombatState: not null }))
 			{
 				SummonResult summon = await OstyCmd.Summon(choiceContext, player, -delta, this);
-				if (player == Owner && summon.Creature != null)
+				if (summon.Creature != null)
 				{
-					_summonHpPool += PoolGainFromSummon(summon.Amount);
+					AddPoolGain(player, summon.Amount);
 				}
 			}
 		});
@@ -81,29 +87,100 @@ public sealed class CalamityMageRune : PackHexRune
 
 	public override async Task BeforeTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
 	{
-		if (side != Owner.Creature.Side || Owner.Creature.IsDead)
-		{
-			if (Owner.Creature.IsDead)
-			{
-				ResetPool("owner dead at turn end");
-			}
-			return;
-		}
-
-		if (_summonHpPool <= 0m)
+		if (side != Owner.Creature.Side)
 		{
 			return;
 		}
 
-		if (Owner.Osty is not { IsAlive: true } osty)
+		if (Owner.Creature.IsDead)
 		{
-			ResetPool("Osty not alive at turn end");
+			ResetAllPools("owner dead at turn end");
 			return;
 		}
 
-		decimal previousPool = _summonHpPool;
+		if (Owner.Creature.CombatState is not { } combatState)
+		{
+			return;
+		}
+
+		// 与原版玩家侧回合结束一致：额外回合只结算正在结束该回合的玩家；正常回合结算全体玩家。
+		IReadOnlyList<Player> extraTurnPlayers = CombatManager.Instance.PlayersTakingExtraTurn;
+		IEnumerable<Player> endingPlayers = extraTurnPlayers.Count > 0 ? extraTurnPlayers : combatState.Players;
+		foreach (Player player in endingPlayers.OrderBy(player => player == Owner ? 0 : 1).ThenBy(static player => player.NetId).ToList())
+		{
+			await SettlePlayerTurnEndAsync(choiceContext, player);
+		}
+	}
+
+	public override Task AfterDeath(PlayerChoiceContext choiceContext, Creature target, CardModel? source, bool wasRemovalPrevented, float deathAnimLength)
+	{
+		if (wasRemovalPrevented)
+		{
+			return Task.CompletedTask;
+		}
+
+		if (target == Owner.Creature)
+		{
+			ResetAllPools("owner died");
+			return Task.CompletedTask;
+		}
+
+		if (target.Monster is Osty && target.PetOwner is { } petOwner)
+		{
+			ResetPlayerPool(petOwner, "Osty died");
+			return Task.CompletedTask;
+		}
+
+		if (target.Player is { } deadPlayer)
+		{
+			ResetPlayerPool(deadPlayer, "player died");
+		}
+
+		return Task.CompletedTask;
+	}
+
+	private void AddPoolGain(Player player, decimal summoned)
+	{
+		decimal gain = PoolGainFromSummon(summoned);
+		if (gain <= 0m)
+		{
+			return;
+		}
+
+		_summonHpPools.TryGetValue(player.NetId, out decimal currentPool);
+		_summonHpPools[player.NetId] = PoolAfterSummon(currentPool, summoned);
+	}
+
+	private async Task SettlePlayerTurnEndAsync(PlayerChoiceContext choiceContext, Player player)
+	{
+		if (!_summonHpPools.TryGetValue(player.NetId, out decimal previousPool) || previousPool <= 0m)
+		{
+			_summonHpPools.Remove(player.NetId);
+			return;
+		}
+
+		if (player.Creature.IsDead)
+		{
+			ResetPlayerPool(player, "player dead at turn end");
+			return;
+		}
+
+		if (player.Osty is not { IsAlive: true } osty)
+		{
+			ResetPlayerPool(player, "Osty not alive at turn end");
+			return;
+		}
+
 		(decimal retained, decimal hpLoss) = SettleTurnEndPool(previousPool, DynamicVars["OstyHpLossPercent"].BaseValue);
-		_summonHpPool = retained;
+		if (retained <= 0m)
+		{
+			_summonHpPools.Remove(player.NetId);
+		}
+		else
+		{
+			_summonHpPools[player.NetId] = retained;
+		}
+
 		int previousHp = osty.CurrentHp;
 		Flash([osty]);
 		if (hpLoss > 0m)
@@ -111,30 +188,36 @@ public sealed class CalamityMageRune : PackHexRune
 			await CreatureCmd.Damage(choiceContext, osty, hpLoss, ValueProp.Unblockable | ValueProp.Unpowered, null, null);
 		}
 
-		PackLog.Info(LogTag, $"Turn-end settlement: pool {previousPool} -> {_summonHpPool} (retained {retained}, loss {hpLoss}); Osty HP {previousHp} -> {osty.CurrentHp}/{osty.MaxHp}.");
+		decimal remainingAfter = _summonHpPools.TryGetValue(player.NetId, out decimal remaining) ? remaining : 0m;
+		PackLog.Info(LogTag, $"Turn-end settlement: player={player.NetId} pool {previousPool} -> {remainingAfter} (retained {retained}, loss {hpLoss}); Osty HP {previousHp} -> {osty.CurrentHp}/{osty.MaxHp}.");
 	}
 
-	public override Task AfterDeath(PlayerChoiceContext choiceContext, Creature target, CardModel? source, bool wasRemovalPrevented, float deathAnimLength)
+	private void ResetPlayerPool(Player player, string reason)
 	{
-		if (!wasRemovalPrevented
-			&& (target == Owner.Creature || (target.PetOwner == Owner && target.Monster is Osty)))
+		if (!_summonHpPools.TryGetValue(player.NetId, out decimal previousPool) || previousPool <= 0m)
 		{
-			ResetPool(target == Owner.Creature ? "owner died" : "Osty died");
-		}
-
-		return Task.CompletedTask;
-	}
-
-	private void ResetPool(string reason)
-	{
-		if (_summonHpPool <= 0m)
-		{
-			_summonHpPool = 0m;
+			_summonHpPools.Remove(player.NetId);
 			return;
 		}
 
-		decimal previousPool = _summonHpPool;
-		_summonHpPool = 0m;
-		PackLog.Info(LogTag, $"Summon HP pool reset ({reason}): {previousPool} -> 0.");
+		_summonHpPools.Remove(player.NetId);
+		PackLog.Info(LogTag, $"Summon HP pool reset ({reason}): player={player.NetId} {previousPool} -> 0.");
+	}
+
+	private void ResetAllPools(string reason)
+	{
+		if (_summonHpPools.Count == 0)
+		{
+			return;
+		}
+
+		int count = _summonHpPools.Count;
+		decimal total = 0m;
+		foreach (decimal pool in _summonHpPools.Values)
+		{
+			total += pool;
+		}
+		_summonHpPools.Clear();
+		PackLog.Info(LogTag, $"Summon HP pools reset ({reason}): {count} pool(s), total {total} -> 0.");
 	}
 }
