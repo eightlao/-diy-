@@ -21,7 +21,7 @@
   "CHOSEN_CHEESE_RUNE.description": "Upon pickup, obtain [gold]The Chosen Cheese[/gold]. Every [blue]3[/blue] relics you obtain, obtain another.",
   "CHOSEN_CHEESE_RUNE.flavor": "Cheese is power, and the chosen one doubly so!",
   "CALAMITY_MAGE_RUNE.title": "Calamity Mage",
-  "CALAMITY_MAGE_RUNE.description": "Whenever an enemy loses HP, ALL players [gold]Summon[/gold] that much. At the end of your turn, [gold]Osty[/gold] loses HP equal to [blue]70%[/blue] of its Max HP.",
+  "CALAMITY_MAGE_RUNE.description": "Whenever an enemy loses HP, ALL players [gold]Summon[/gold] that much. At the end of your turn, [gold]Osty[/gold] loses HP equal to [blue]80%[/blue] of the [gold]Summon[/gold] value it gained through this hex; after each settlement, that value retains [blue]20%[/blue] (rounded down).",
   "CALAMITY_MAGE_RUNE.flavor": "Where calamity walks, dry bones form ranks.",
   "EXPERIMENT_SUBJECT_RUNE.title": "Test Subject",
   "EXPERIMENT_SUBJECT_RUNE.description": "Every [blue]4[/blue] rooms, obtain [blue]1[/blue] [gold]Lizard Tail[/gold]. Whenever your [gold]Lizard Tail[/gold] triggers, gain [blue]3[/blue] [gold]Strength[/gold] and raise your Max HP by [blue]25%[/blue].",

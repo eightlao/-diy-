@@ -14,7 +14,7 @@
 | [`HextechRunesrzdiy220/`](HextechRunesrzdiy220/) | **拓展包本身**：源码、资源、测试、工具和工坊文件。结构与开发约定见其 [README](HextechRunesrzdiy220/README.md)，更新内容见 [CHANGELOG](HextechRunesrzdiy220/CHANGELOG.md) |
 | [`HextechRunes/`](HextechRunes/) | 上游本体 0.11.0 的源码快照，只供编译引用，不在这里修改 |
 | [`HextechRunesSponsorPack/`](HextechRunesSponsorPack/) | 上游赞助者拓展包的源码快照 |
-| [`release/`](release/) | 可直接安装的最新版（0.1.65）发行包；历史版本在 [`旧版本/`](旧版本/) |
+| [`release/`](release/) | 可直接安装的最新版（0.1.66）发行包；历史版本在 [`旧版本/`](旧版本/) |
 | [`BUILD_WINDOWS.md`](BUILD_WINDOWS.md) | Windows 编译步骤 |
 | [`docs/`](docs/) | [模组设计哲学](docs/模组设计哲学.md)、上传方法与上游迁移记录 |
 | [`README_UPSTREAM.md`](README_UPSTREAM.md) | 上游原 README |

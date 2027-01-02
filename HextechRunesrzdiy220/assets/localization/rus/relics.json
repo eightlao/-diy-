@@ -21,7 +21,7 @@
   "CHOSEN_CHEESE_RUNE.description": "При получении дает реликвию [gold]«Избранный сыр»[/gold]. Дает еще одну такую реликвию за каждые [blue]3[/blue] получаемые реликвии.",
   "CHOSEN_CHEESE_RUNE.flavor": "Сыр — это сила, а избранный — тем более!",
   "CALAMITY_MAGE_RUNE.title": "Маг бедствий",
-  "CALAMITY_MAGE_RUNE.description": "Когда враг теряет ОЗ, ВСЕ игроки [gold]призывают[/gold] столько же. [gold]Костя[/gold] теряет ОЗ в размере [blue]70%[/blue] от своих максимальных ОЗ в конце вашего хода.",
+  "CALAMITY_MAGE_RUNE.description": "Когда враг теряет ОЗ, ВСЕ игроки [gold]призывают[/gold] столько же. В конце вашего хода [gold]Костя[/gold] теряет ОЗ в размере [blue]80%[/blue] от значения [gold]призыва[/gold], полученного благодаря этому эффекту; после каждого расчёта остаётся [blue]20%[/blue] (с округлением вниз).",
   "CALAMITY_MAGE_RUNE.flavor": "Где ступает бедствие, сухие кости встают в строй.",
   "EXPERIMENT_SUBJECT_RUNE.title": "Подопытный",
   "EXPERIMENT_SUBJECT_RUNE.description": "Дает [blue]1[/blue] реликвию [gold]«Хвост ящерицы»[/gold] за каждые [blue]4[/blue] пройденных комнат. Когда срабатывает ваш [gold]«Хвост ящерицы»[/gold], дает [blue]3[/blue] [gold]силы[/gold] и повышает максимальные ОЗ на [blue]25%[/blue].",

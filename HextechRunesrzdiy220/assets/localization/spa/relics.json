@@ -21,7 +21,7 @@
   "CHOSEN_CHEESE_RUNE.description": "Al recoger esta reliquia, obtén [gold]El queso elegido[/gold]. Por cada [blue]3[/blue] reliquias que obtengas, obtén otro.",
   "CHOSEN_CHEESE_RUNE.flavor": "¡El queso es poder, y el elegido lo es por partida doble!",
   "CALAMITY_MAGE_RUNE.title": "Mago de la calamidad",
-  "CALAMITY_MAGE_RUNE.description": "Siempre que un enemigo pierda PV, TODOS los jugadores [gold]Vinculan[/gold] esa misma cantidad. Al final de tu turno, [gold]Nudillos[/gold] pierde PV equivalentes al [blue]70 %[/blue] de sus PV máx.",
+  "CALAMITY_MAGE_RUNE.description": "Siempre que un enemigo pierda PV, TODOS los jugadores [gold]Vinculan[/gold] esa misma cantidad. Al final de tu turno, [gold]Nudillos[/gold] pierde PV equivalentes al [blue]80%[/blue] del valor de [gold]vinculación[/gold] que obtuvo mediante este efecto; tras cada liquidación, ese valor conserva el [blue]20%[/blue] (redondeado hacia abajo).",
   "CALAMITY_MAGE_RUNE.flavor": "Por donde camina la calamidad, los huesos secos cierran filas.",
   "EXPERIMENT_SUBJECT_RUNE.title": "Sujeto de pruebas",
   "EXPERIMENT_SUBJECT_RUNE.description": "Cada [blue]4[/blue] salas, obtén [blue]1[/blue] [gold]Cola de lagarto[/gold]. Siempre que se active tu [gold]Cola de lagarto[/gold], gana [blue]3[/blue] de [gold]Fuerza[/gold] y aumenta tus PV máx. un [blue]25 %[/blue].",

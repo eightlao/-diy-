@@ -21,7 +21,7 @@
   "CHOSEN_CHEESE_RUNE.description": "Ao coletar esta relíquia, receba [gold]O Queijo Escolhido[/gold]. A cada [blue]3[/blue] relíquias que você receber, receba outro.",
   "CHOSEN_CHEESE_RUNE.flavor": "Queijo é poder, e o escolhido mais ainda!",
   "CALAMITY_MAGE_RUNE.title": "Mago da Calamidade",
-  "CALAMITY_MAGE_RUNE.description": "Sempre que um inimigo perder PV, TODOS os jogadores [gold]Vinculam[/gold] a mesma quantidade. No final do seu turno, [gold]Ostheo[/gold] perde PV equivalentes a [blue]70%[/blue] dos PV Máximos dele.",
+  "CALAMITY_MAGE_RUNE.description": "Sempre que um inimigo perder PV, TODOS os jogadores [gold]Vinculam[/gold] a mesma quantidade. No final do seu turno, [gold]Ostheo[/gold] perde PV equivalentes a [blue]80%[/blue] do valor de [gold]invocação[/gold] que ele obteve por este efeito; após cada liquidação, esse valor mantém [blue]20%[/blue] (arredondado para baixo).",
   "CALAMITY_MAGE_RUNE.flavor": "Por onde a calamidade passa, ossos secos formam fileiras.",
   "EXPERIMENT_SUBJECT_RUNE.title": "Cobaia",
   "EXPERIMENT_SUBJECT_RUNE.description": "A cada [blue]4[/blue] salas, receba [blue]1[/blue] [gold]Cauda de Lagarto[/gold]. Sempre que a sua [gold]Cauda de Lagarto[/gold] for ativada, receba [blue]3[/blue] de [gold]Força[/gold] e aumente seus PV Máximos em [blue]25%[/blue].",

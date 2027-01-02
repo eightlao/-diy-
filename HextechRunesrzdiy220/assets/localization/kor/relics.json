@@ -21,7 +21,7 @@
   "CHOSEN_CHEESE_RUNE.description": "획득 시, [gold]엄선된 치즈[/gold]를 획득합니다. 유물을 [blue]3[/blue]개 획득할 때마다, [gold]엄선된 치즈[/gold]를 하나 더 획득합니다.",
   "CHOSEN_CHEESE_RUNE.flavor": "치즈는 힘이다. 엄선된 치즈라면 두말할 것도 없다!",
   "CALAMITY_MAGE_RUNE.title": "재앙의 마법사",
-  "CALAMITY_MAGE_RUNE.description": "적이 체력을 잃을 때마다, 모든 플레이어가 그만큼 [gold]소환[/gold]합니다. 내 턴 종료 시, [gold]골골이[/gold]가 최대 체력의 [blue]70%[/blue]만큼 체력을 잃습니다.",
+  "CALAMITY_MAGE_RUNE.description": "적이 체력을 잃을 때마다, 모든 플레이어가 그만큼 [gold]소환[/gold]합니다. 내 턴 종료 시, [gold]골골이[/gold]는 이 효과로 얻은 [gold]소환[/gold] 수치의 [blue]80%[/blue]만큼 체력을 잃습니다. 정산 후 그 수치는 [blue]20%[/blue]가 남습니다(내림).",
   "CALAMITY_MAGE_RUNE.flavor": "재앙이 지나간 자리에서, 마른 뼈가 군대를 이룬다.",
   "EXPERIMENT_SUBJECT_RUNE.title": "실험체",
   "EXPERIMENT_SUBJECT_RUNE.description": "방을 [blue]4[/blue]개 지날 때마다, [gold]도마뱀 꼬리[/gold]를 [blue]1[/blue]개 획득합니다. [gold]도마뱀 꼬리[/gold]가 발동할 때마다, [gold]힘[/gold]을 [blue]3[/blue] 얻고 최대 체력이 [blue]25%[/blue] 증가합니다.",

@@ -21,7 +21,7 @@
   "CHOSEN_CHEESE_RUNE.description": "Lorsque vous obtenez cette relique, obtenez [gold]Fromage d'élection[/gold]. Toutes les [blue]3[/blue] reliques obtenues, obtenez-en un autre.",
   "CHOSEN_CHEESE_RUNE.flavor": "Le fromage, c'est le pouvoir. Et l'élu, encore plus !",
   "CALAMITY_MAGE_RUNE.title": "Mage de la calamité",
-  "CALAMITY_MAGE_RUNE.description": "Chaque fois qu'un ennemi perd des PV, TOUS les joueurs [gold]Invoquent[/gold] pour autant. À la fin de votre tour, [gold]Titos[/gold] perd un montant de PV égal à [blue]70%[/blue] de ses PV Max.",
+  "CALAMITY_MAGE_RUNE.description": "Chaque fois qu'un ennemi perd des PV, TOUS les joueurs [gold]Invoquent[/gold] pour autant. À la fin de votre tour, [gold]Titos[/gold] perd un montant de PV égal à [blue]80%[/blue] de la valeur d'[gold]Invocation[/gold] qu'il a gagnée grâce à cet effet ; après chaque règlement, cette valeur conserve [blue]20%[/blue] (arrondi à l'inférieur).",
   "CALAMITY_MAGE_RUNE.flavor": "Là où passe la calamité, les os secs forment les rangs.",
   "EXPERIMENT_SUBJECT_RUNE.title": "Cobaye",
   "EXPERIMENT_SUBJECT_RUNE.description": "Toutes les [blue]4[/blue] salles, obtenez [blue]1[/blue] [gold]Queue de lézard[/gold]. Chaque fois que votre [gold]Queue de lézard[/gold] se déclenche, gagnez [blue]3[/blue] de [gold]Force[/gold] et augmentez vos PV Max de [blue]25%[/blue].",
