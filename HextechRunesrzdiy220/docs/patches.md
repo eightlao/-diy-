@@ -23,8 +23,8 @@
 | `rune.rzdiy-029.ancient-generation` | `BundleOfJoy.OnPlay` | 持有「升级：新生之喜」 | 候选牌池写死在方法里 |
 | `rune.rzdiy-043.purchase-limit` | `MerchantEntry.OnTryPurchaseUnsynchronized` | 持有「超前消费」且本店已买 5 个属性锻造器 | 没有“能否购买”的 Hook，改成缺货会让货位消失 |
 | `rune.rzdiy-062.dig-all-relics` | `DigRestSiteOption.OnSelect` | 持有「宝藏发掘」 | 候选遗物池写死在方法里 |
-| `rune.rzdiy-063.stock` | `MerchantInventory.GetDefaultRelicEntries` | 持有「巨型产业」，不在「会员卡」的特殊商店，且至少一格抽中先古并有可用先古池 | 用后缀替换货位会先从遗物池抽走一件再丢掉 |
-| `rune.rzdiy-063.restock` | `MerchantRelicEntry.RestockAfterPurchase` | 持有「巨型产业」，不在「会员卡」的特殊商店，买走的是非 hextech 条目，且该格抽中先古并有可用先古池 | 没有 Hook 能指定补什么 |
+| `rune.rzdiy-063.stock` | `MerchantInventory.GetDefaultRelicEntries` | 持有「巨型产业」，不在「会员卡」的特殊商店，且先古池有可用遗物；三格等概率选 1 个先古货位（每格 1/3） | 用后缀替换货位会先从遗物池抽走一件再丢掉；先古池为空时退回原版普通货位 |
+| `rune.rzdiy-063.restock` | `MerchantRelicEntry.RestockAfterPurchase` | 持有「巨型产业」，不在「会员卡」的特殊商店，买走的是非 hextech 的先古遗物，且先古池有货（普通货位照原版补货） | 没有 Hook 能指定补什么；只补先古货位可保持每店至少 1 个先古遗物 |
 | `shared.zero-max-hp.player-revive-heal` | `CreatureCmd.Heal` | 目标为已死亡且最大生命 ≤ 0 的玩家、治疗量 > 0 | 死亡玩家的 `CurrentHp` 会被 `SetCurrentHpInternal` 截到 `MaxHp=0`，必须先把最大生命恢复到 1 再走原治疗；后缀做不了。0.115.0 正常 `LoseMaxHp` 不会产生 0 上限，仅外部效果把 MaxHp 设为 0 时兜底 |
 | `shared.fire-curse.legend-highlight` | `NMapScreen.HighlightPointType` | 火堆诅咒开关开启且当前有我方或敌方诅咒项链；只放行休息处与 `Unassigned` | 图例悬停直接调用该方法，没有“是否允许高亮”的 Hook |
 | `shared.fire-curse.legacy-choice-guard` | `PlayerChoiceSynchronizer.OnReceivePlayerChoice` | 收到旧版（0.1.58 及以前）火堆开关独立载荷（`[标记, 版本, 幕号, 0/1]`）时 | 旧版复用幕掷骰的 `choiceId` 追加第二条选择结果；原版对同 ID 重复结果会再次 `SetResult` 抛异常并删掉先到的幕掷骰缓冲，尚未开始等待的客户端会永远等不到 ActRoll。这里只拦截带专用标记的旧载荷，其它选择照旧；新版已把开关写入幕掷骰载荷尾部，不再发第二条结果 |

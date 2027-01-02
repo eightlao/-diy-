@@ -4,14 +4,12 @@ using MegaCrit.Sts2.Core.Models.Events;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>「巨型产业」（通用）：商店的每个遗物货位生成时各有 1/3 概率是随机先古遗物；先古遗物价格 500～888，涅奥的先古遗物 100～250。</summary>
+/// <summary>「巨型产业」（通用）：商店三个遗物货位各有均等 1/3 概率成为先古遗物，且每店必有 1 个先古遗物；先古遗物价格 500～888，涅奥的先古遗物 100～250。</summary>
 public sealed class RzdiyHex063Rune : PackHexRune
 {
-	// 原版商店固定三个遗物货位，初始进货与补货共用同一套逐格判定。
-	private const int RelicSlotCount = 3;
-
-	// 每格成为先古遗物的概率为 1/3（稳定随机取 3 个下标中的 0）；三格期望 3 × 1/3 = 1 件，与旧版固定一格必出持平。
-	private const int AncientSlotChanceDenominator = 3;
+	// 原版商店固定三个遗物货位。每个商店先在三个货位中等概率选出一个先古货位（每格 1/3），
+	// 其余两格照原版稀有度生成；因此每个商店恰好有一个先古货位（先古池为空时才退回原版）。
+	internal const int RelicSlotCount = 3;
 
 	private static HashSet<ModelId>? _neowRelics;
 
@@ -57,10 +55,34 @@ public sealed class RzdiyHex063Rune : PackHexRune
 			.ToList();
 	}
 
-	/// <summary>一个遗物货位本次生成是否判定为先古遗物。用稳定随机，不消耗任何共享 RNG。</summary>
-	private static bool RollsAncientSlot(RunState runState, params string?[] saltParts)
+	/// <summary>按稳定随机在三个遗物货位中等概率选出一个先古货位（0/1/2 各 1/3）；不消耗共享 RNG，重开商店界面结果不变。</summary>
+	internal static int PickAncientSlotIndex(string seed, string playerKey, int actIndex, int totalFloor)
 	{
-		return HextechStableRandom.Index(runState, AncientSlotChanceDenominator, saltParts) == 0;
+		return HextechStableRandom.IndexFromRawParts(
+			RelicSlotCount,
+			"rdiy-hex063-ancient-slot",
+			seed,
+			playerKey,
+			actIndex.ToString(),
+			totalFloor.ToString());
+	}
+
+	/// <summary>把选中的先古货位转换为三格掩码：恒有且仅有 1 个 true，保证每店至少（且恰好）1 个先古遗物。</summary>
+	internal static bool[] BuildAncientSlotMask(int selectedSlot)
+	{
+		bool[] mask = new bool[RelicSlotCount];
+		if (selectedSlot >= 0 && selectedSlot < RelicSlotCount)
+		{
+			mask[selectedSlot] = true;
+		}
+
+		return mask;
+	}
+
+	/// <summary>补货规则：只有买走的先古货位继续补先古；普通货位照原版补普通，避免出现第 2 个先古或把唯一的先古补丢。</summary>
+	internal static bool ShouldRestockAncient(RelicRarity? purchasedRarity)
+	{
+		return purchasedRarity == RelicRarity.Ancient;
 	}
 
 	/// <summary>该货位在货架上的下标（初始进货与补货都靠它区分同店同层的不同货位）；找不到时退回条目编号。</summary>
@@ -89,11 +111,11 @@ public sealed class RzdiyHex063Rune : PackHexRune
 			|| HextechInternals.IsHextechManagedRelic?.Invoke(relic) == true;
 	}
 
-	/// <summary>初始进货时三个遗物货位各自独立按 1/3 概率成为先古遗物，普通货位照原版稀有度与遗物池生成。</summary>
+	/// <summary>初始进货时三个遗物货位各有均等 1/3 概率成为先古遗物：稳定随机选出一个先古货位，保证每店恰好 1 个先古遗物，其余货位照原版稀有度与遗物池生成。</summary>
 	/// <remarks>
 	/// 原版方法是私有静态方法，进货没有可用的 Hook；在后缀里替换货位，会让原版先从遗物池抽走一件再丢掉，影响之后的遗物，
-	/// 因此只在确实有一格要改成先古时跳过原版，并完整保持原版的稀有度与定价 RNG 次数。
-	/// 货位判定与先古挑选都用稳定随机，不消耗商店 RNG；同店多格先古通过把已选遗物加入 onShelf 排除重复。
+	/// 因此只在选中先古货位且先古池有货时跳过原版，并完整保持原版的稀有度与定价 RNG 次数。
+	/// 先古货位与先古挑选都用稳定随机，不消耗商店 RNG；先古池为空（已持有/不可用）时整店退回原版普通货位。
 	/// </remarks>
 	[HarmonyPatch(typeof(MerchantInventory), "GetDefaultRelicEntries", typeof(Player))]
 	[PackPatch("rune.rzdiy-063.stock", "巨型产业", Hexes = [typeof(RzdiyHex063Rune)], CopiesVanillaLogic = true)]
@@ -114,24 +136,16 @@ public sealed class RzdiyHex063Rune : PackHexRune
 			string playerKey = HextechStableRandom.PlayerKey(player);
 			string act = runState.CurrentActIndex.ToString();
 			string floor = runState.TotalFloor.ToString();
-			bool[] ancientSlots = new bool[RelicSlotCount];
-			for (int slot = 0; slot < ancientSlots.Length; slot++)
-			{
-				ancientSlots[slot] = RollsAncientSlot(
-					runState,
-					"rdiy-hex063-stock-roll",
-					playerKey,
-					act,
-					floor,
-					slot.ToString());
-			}
+			// 三个货位等概率选一个先古位（每格 1/3）；掩码恒为恰好一个 true，保证每店至少一个先古。
+			int ancientSlot = PickAncientSlotIndex(runState.Rng.StringSeed, playerKey, runState.CurrentActIndex, runState.TotalFloor);
+			bool[] ancientSlots = BuildAncientSlotMask(ancientSlot);
 
 			if (!ancientSlots.Any(static selected => selected))
 			{
 				return true;
 			}
 
-			// 先把要上架的先古遗物全部选好，再碰原版 RNG；已选中的先古放进 onShelf，保证同店不重复。
+			// 先把要上架的先古遗物选好，再碰原版 RNG；先古池为空时回退原版普通货位（无法保证先古）。
 			RelicModel?[] picks = new RelicModel?[RelicSlotCount];
 			HashSet<ModelId> onShelf = new();
 			for (int slot = 0; slot < ancientSlots.Length; slot++)
@@ -161,7 +175,7 @@ public sealed class RzdiyHex063Rune : PackHexRune
 
 			if (picks.All(static pick => pick == null))
 			{
-				// 三格先古池都为空：原版照常生成三个普通货位。
+				// 先古池为空：原版照常生成三个普通货位。
 				return true;
 			}
 
@@ -190,12 +204,13 @@ public sealed class RzdiyHex063Rune : PackHexRune
 		}
 	}
 
-	/// <summary>买走任意遗物后的补货也逐格独立按 1/3 概率重新判定是否补成先古遗物，不再“先古补先古”；普通结果照原版补货。</summary>
+	/// <summary>买走先古货位后的补货继续从先古池补先古；普通货位照原版补普通，保证补货后商店仍至少保有 1 个先古遗物。</summary>
 	/// <remarks>
-	/// 原版在补货方法内部直接抽普通遗物，没有 Hook 能指定补什么，因此只在本次判定为先古且池中有货时跳过原版；
-	/// 跳过前仍按原版调用一次 RollRarity，随后经 VanillaMembers.SetMerchantRelic 写入先古条目（内部 CalcCost 消耗一次定价随机数），
+	/// 原版在补货方法内部直接抽普通遗物，没有 Hook 能指定补什么，因此只在买走的是先古遗物（且池中有货）时跳过原版；
+	/// 普通货位不干预，避免补出第二个先古或把唯一先古补丢。先古补货前仍按原版调用一次 RollRarity，
+	/// 随后经 VanillaMembers.SetMerchantRelic 写入先古条目（内部 CalcCost 消耗一次定价随机数）；
 	/// 总 RNG 消耗与原版 RollRarity + FillSlot 一致。随机锻造器条目由本体补丁负责保持常驻，本补丁在它之前运行并对其放行。
-	/// 补货判定与先古挑选都用稳定随机，盐里带玩家、幕、楼层、货位、购买计数与金币，同格多次补货不会重复同一判定。
+	/// 先古挑选用稳定随机，盐里带玩家、幕、楼层、货位、购买计数与金币，同格多次补货不会重复同一判定。
 	/// </remarks>
 	[HarmonyPatch(typeof(MerchantRelicEntry), "RestockAfterPurchase", typeof(MerchantInventory))]
 	[PackPatch("rune.rzdiy-063.restock", "巨型产业", Hexes = [typeof(RzdiyHex063Rune)], CopiesVanillaLogic = true)]
@@ -210,6 +225,7 @@ public sealed class RzdiyHex063Rune : PackHexRune
 			if (player.GetRelic<RzdiyHex063Rune>() == null
 				|| RzdiyHex115Rune.IsInSpecialShop()
 				|| IsHextechManagedEntry(__instance.Model)
+				|| !ShouldRestockAncient(__instance.Model?.Rarity)
 				|| VanillaMembers.SetMerchantRelic is not { } setRelic)
 			{
 				return true;
@@ -224,19 +240,6 @@ public sealed class RzdiyHex063Rune : PackHexRune
 			if (player.RunState.CurrentMapPointHistoryEntry is { } history)
 			{
 				boughtRelics = history.GetEntry(player.NetId).BoughtRelics.Count;
-			}
-
-			if (!RollsAncientSlot(
-				runState,
-				"rdiy-hex063-restock-roll",
-				playerKey,
-				act,
-				floor,
-				slotKey,
-				boughtRelics.ToString(),
-				player.Gold.ToString()))
-			{
-				return true;
 			}
 
 			// 补货后的货架：被买走的条目马上会被替换，不算在架；其余条目（含随机锻造器）保留并排除重复。
