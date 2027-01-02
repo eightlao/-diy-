@@ -193,10 +193,32 @@ internal static class Gen1CardArtOverlay
 		{
 			if (body.GetNodeOrNull(anchorName) is { } anchor && GodotObject.IsInstanceValid(anchor) && !anchor.IsQueuedForDeletion())
 			{
-				body.MoveChild(layer, anchor.GetIndex());
+				int layerIndex = layer.GetIndex();
+				int targetIndex = MoveBeforeTargetIndex(layerIndex, anchor.GetIndex());
+				if (layerIndex != targetIndex)
+				{
+					body.MoveChild(layer, targetIndex);
+				}
+
 				return;
 			}
 		}
+	}
+
+	/// <summary>
+	/// 计算把 <paramref name="layerIndex"/> 处的层移到 <paramref name="anchorIndex"/> 的节点之前时，传给 <see cref="Node.MoveChild"/> 的目标索引。
+	/// </summary>
+	/// <remarks>
+	/// Godot 的 MoveChild 按「先移除、再按给定索引插入」解释目标索引，不会为旧索引小于目标索引的情况自动减一。
+	/// 初版直接传 anchor.GetIndex()：层已紧挨锚点前时，再一次移动会把它翻到锚点之后，下一次刷新又翻回来。
+	/// UpdatePortrait 在 _Ready、Model 赋值、UpdateVisuals 等路径会多次调用，层序必须在任意次数刷新后保持不变：
+	/// 背景始终在 PortraitCanvasGroup 前（卡图可见）、边框在 OverlayContainer 前、丝带在 TitleLabel 前（标题可见）。
+	/// </remarks>
+	internal static int MoveBeforeTargetIndex(int layerIndex, int anchorIndex)
+	{
+		// 层已在锚点前：移除层后锚点下标减一，只有插到 anchorIndex - 1 才仍在锚点前；紧邻时该值等于 layerIndex，即不动。
+		// 层在锚点后：移除层不影响锚点下标，插到 anchorIndex 即回到锚点前。
+		return layerIndex < anchorIndex ? anchorIndex - 1 : anchorIndex;
 	}
 
 	private static SavedState GetOrCaptureState(Control body, TextureRect frame, TextureRect portraitBorder, TextureRect titleBanner, Label titleLabel, NinePatchRect typePlaque)

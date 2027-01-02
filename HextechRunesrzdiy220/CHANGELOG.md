@@ -1,4 +1,13 @@
 # 更新日志
+## 0.1.65
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【一代卡图：修复多次刷新后卡图空白、标题被丝带遮挡；机械降神：先消耗自身再生成奇迹，避免手牌近满时误入弃牌堆】
+- **一代卡图（是否启用一代卡图）**：根因是 `Gen1CardArtOverlay.MoveBefore` 每次 `UpdatePortrait` 都把三层 `MoveChild` 到锚点当前索引；Godot 的 `MoveChild` 按「先移除、再插入」解释索引，层已紧邻锚点前时会被翻到锚点后，下一次刷新又翻回。`UpdatePortrait` 会在 `_Ready`、Model 赋值、`UpdateVisuals` 等路径多次调用，偶数次刷新后背景层盖住 `PortraitCanvasGroup`（卡图空白）、丝带盖住 `TitleLabel`（标题不可见），与用户截图一致。修复：新增 `MoveBeforeTargetIndex`（层在锚点前用 `anchorIndex - 1`、在锚点后用 `anchorIndex`，紧邻时原地不动），保证任意次刷新后背景始终在 `PortraitCanvasGroup` 前、边框在 `OverlayContainer` 前、丝带在 `TitleLabel` 前。0.1.50 的一代分层素材/映射、隐藏原版外框/肖像框/标题丝带、保留类型文字与标题下移 12px 均不变；19 张卡与 18 张素材未改。
+- **机械降神（Deus Ex Machina）**：现象为抽到机械降神时奇迹有时进入弃牌堆。根因是原版 `CardPileCmd.Add` 在目标手牌已达上限 10 张时会把生成牌改投弃牌堆；旧实现先加 2 张奇迹、后消耗自身，机械降神自己仍占一个手牌位，手牌已有 8～9 张（抽到后 9～10 张）时就会溢出。修复：`AfterCardDrawn` 先确认确实抽入手牌（`Pile?.Type == PileType.Hand`），先 `CardCmd.Exhaust` 成功后再生成并加入奇迹；消耗失败或战斗结束则不再生成。抽到后手牌 ≤9 且消耗没有触发其它补牌/抽牌占位时，两张奇迹都能进手牌；抽到后已满 10 张时仍按原版上限溢出 1 张；燃烧木棍/黑暗之拥等消耗触发效果可能重新占位。新增 `DeusExMachina` 日志记录实际被原版手牌上限转入弃牌堆的奇迹数量。
+- **快速 SL / 皮皮倒带核查**：反编译 QuickSL 1.9.2 与 Rewind 0.26.21：QuickSL 仅保存/重载 `SerializableRun`（当前局存档不序列化战斗牌堆），Rewind 通过 `NGame.LoadRun` + 动作回放，二者均没有直接把奇迹移入弃牌堆的代码；QuickSL 的 `DrawCardPatch` 仅记录公平模式。最新 0.1.64 日志的 4 次 QuickSL 重载未见牌堆异常；问题由上述本包生成顺序 + 原版手牌上限造成，与两模组无直接因果。修复后的手牌判定也避免外部重载/回放时在非手牌状态重复触发。
+- **验证**：build 0 警告 0 错误；tests 通过（新增 `CheckRound257Rules`：MoveChild 索引语义、按真实 CardContainer 层序模拟 6 次刷新稳定、截图卡幻影杀手映射/素材、Deus 执行顺序与手牌上限矩阵；更新 Round256/旧回归均通过）；MegaDot 4.5.1 离线 harness：旧直接 `MoveChild` 在第 2/4 次刷新翻转层序，修复算法 1～4 次均稳定，`HARNESS PASS`；validator 通过；PCK 重新导入/打包/verify；`models/patches/vanilla` 快照保持 309/251/174。**未实机、未 2P 实测 0.1.65**。
 ## 0.1.64
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
