@@ -1,4 +1,13 @@
 # 更新日志
+## 0.1.64
+
+适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。
+
+【同步敌方「超前消费」3/4/5 与敌方「蛇吞象」生命上限 5%；「冥想」默认禁用】
+- **敌方「超前消费」（044）**：按工作簿 E76 最新数值，每幕价格翻倍的属性锻造器数量由前 2/3/4 个改为前 **3/4/5** 个。`RzdiyHex044EnemyPower` 的实际判定与敌方海克斯注册档位同步改为 3/4/5；11 语 `rzdiyHex043Rune.enemyDescription`、工作簿 H76 与图标与描述块 78 同步更新。玩家「超前消费」（043）的每店最多 5 个与 0 费不变。
+- **敌方「蛇吞象」（165）**：按工作簿 E198 最新数值，实际结算由玩家最大生命值 4% 改为 **5%** 的中毒（`PoisonMaxHpPercent = 5m`，仍按 `floor(最大生命 × 5%)`、至少 1 层）；11 语 `RZDIY_HEX165_ENEMY_RUNE.description` 与 `rzdiyHex165EnemyRune.enemyDescription`、工作簿 H198 与图标与描述块 200 同步。触发条件（每场战斗敌方首次造成伤害）与给予对象不变。
+- **「冥想」（147）默认禁用**：注册改为 `PlayerRuneFlags.Disabled`，新配置默认不启用；已有 `rune_config.json` 的玩家启动时由 `HextechMeditationDefaultDisable` 一次性把 `RZDIY_HEX147_RUNE` 加入 `disabled_player_rune_ids` 并保存，写完 `rzdiy_meditation_default_disabled_v1.marker` 后不再覆盖；之后仍可在配置菜单手动开启。冥想的实际效果、H179、图标与描述块 181 与 11 语描述均未改动。
+- **验证**：build 0 警告 0 错误；tests 通过（更新 `CheckRound231Rules` 为 5% 结算与 11 语；新增 `CheckRound256Rules`：044 的 3/4/5 常量/实际调用/注册档位/11 语，165 的 5% 常量/取整矩阵/11 语，147 的 Disabled 注册、可配置性、配置 ID、一次性迁移接线与幂等）；validator 通过；PCK 重新导入/打包/verify；`models/patches/vanilla` 快照不变（309/251/174）。**未实机、未 2P 实测**。
 ## 0.1.63
 
 适配游戏版本：0.115.0；需要海斗 0.11.0 或更高版本。

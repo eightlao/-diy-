@@ -86,6 +86,7 @@ internal static partial class Program
 		problems.AddRange(CheckRound253Rules());
 		problems.AddRange(CheckRound254Rules());
 		problems.AddRange(CheckRound255Rules());
+		problems.AddRange(CheckRound256Rules());
 		problems.AddRange(Compare("models.txt", DescribeModels(), "模型 ID 或存档字段变了：旧存档读不出对应内容，也不能与旧版联机", update));
 		problems.AddRange(Compare("patches.txt", DescribePatches(), "补丁的目标、种类或先后变了", update));
 		problems.AddRange(Compare("vanilla_methods.txt", DescribeReplacedMethods(), "被替换或照抄的原版方法变了：逐条对照原版后再更新", update));
@@ -595,17 +596,17 @@ internal static partial class Program
 		}
 	}
 
-	/// <summary>round231 回归：敌方蛇吞象实际/文案 4%；升级：新生之喜先古池覆盖共享与全部角色池（排除转化牌与不可战斗生成牌）。</summary>
+	/// <summary>round231/256 回归：敌方蛇吞象实际/文案 5%；升级：新生之喜先古池覆盖共享与全部角色池（排除转化牌与不可战斗生成牌）。</summary>
 	private static IEnumerable<string> CheckRound231Rules()
 	{
 		EnsureTestModelDb();
 		decimal poisonMaxHpPercent = RzdiyHex165EnemyPower.PoisonMaxHpPercent;
-		if (poisonMaxHpPercent != 4m)
+		if (poisonMaxHpPercent != 5m)
 		{
-			yield return $"round231: 165 PoisonMaxHpPercent expected 4, got {poisonMaxHpPercent}";
+			yield return $"round231: 165 PoisonMaxHpPercent expected 5, got {poisonMaxHpPercent}";
 		}
 
-		(int MaxHp, int Expected)[] poisonCases = [(0, 1), (1, 1), (24, 1), (25, 1), (49, 1), (50, 2), (99, 3), (100, 4), (101, 4), (250, 10)];
+		(int MaxHp, int Expected)[] poisonCases = [(0, 1), (1, 1), (19, 1), (20, 1), (39, 1), (40, 2), (99, 4), (100, 5), (101, 5), (199, 9), (250, 12)];
 		foreach ((int maxHp, int expected) in poisonCases)
 		{
 			int actual = RzdiyHex165EnemyPower.PoisonStacksFor(maxHp);
@@ -622,11 +623,12 @@ internal static partial class Program
 			using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
 			string description = document.RootElement.GetProperty("RZDIY_HEX165_ENEMY_RUNE.description").GetString() ?? "";
 			string enemyDescription = document.RootElement.GetProperty("rzdiyHex165EnemyRune.enemyDescription").GetString() ?? "";
-			if (!description.Contains("[blue]4%[/blue]", StringComparison.Ordinal)
-				|| !enemyDescription.Contains("[blue]4%[/blue]", StringComparison.Ordinal)
-				|| enemyDescription.Contains("[blue]5%[/blue]", StringComparison.Ordinal))
+			if (!description.Contains("[blue]5%[/blue]", StringComparison.Ordinal)
+				|| !enemyDescription.Contains("[blue]5%[/blue]", StringComparison.Ordinal)
+				|| description.Contains("[blue]4%[/blue]", StringComparison.Ordinal)
+				|| enemyDescription.Contains("[blue]4%[/blue]", StringComparison.Ordinal))
 			{
-				yield return $"round231: 165 localization {language} expected 4% in description/enemyDescription";
+				yield return $"round231: 165 localization {language} expected 5% in description/enemyDescription";
 			}
 		}
 

@@ -3,10 +3,14 @@ using MegaCrit.Sts2.Core.Hooks;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>敌方「超前消费」：玩家每幕前 2/3/4 个属性锻造器价格翻倍。</summary>
+/// <summary>敌方「超前消费」：玩家每幕前 3/4/5 个属性锻造器价格翻倍。</summary>
 /// <remarks>已买数量取自本幕的购买历史。历史随存档保存、联机各端一致，因此不需要另存计数，读档后也不会重新翻倍。</remarks>
 public sealed class RzdiyHex044EnemyPower : EnemyHexPower
 {
+	internal const int ForgesDoubledAct1 = 3;
+	internal const int ForgesDoubledAct2 = 4;
+	internal const int ForgesDoubledAct3 = 5;
+
 	[HarmonyPatch(typeof(Hook), nameof(Hook.ModifyMerchantPrice), typeof(IRunState), typeof(Player), typeof(MerchantEntry), typeof(decimal))]
 	[PackPatch("enemy-hex.rzdiy-044.forge-price", "敌方海克斯：超前消费")]
 	private static class ForgePricePatch
@@ -17,7 +21,7 @@ public sealed class RzdiyHex044EnemyPower : EnemyHexPower
 			if (__result > 0m
 				&& entry is MerchantRelicEntry { Model: RandomForgeShopRelic }
 				&& EnemyHexState.IsActive<RzdiyHex043Rune>(runState)
-				&& CountForgesBoughtThisAct(runState, player) < EnemyHexRules.TierValue(runState, 2, 3, 4))
+				&& CountForgesBoughtThisAct(runState, player) < EnemyHexRules.TierValue(runState, ForgesDoubledAct1, ForgesDoubledAct2, ForgesDoubledAct3))
 			{
 				__result *= 2m;
 			}

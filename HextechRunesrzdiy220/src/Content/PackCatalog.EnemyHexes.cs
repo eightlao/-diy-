@@ -24,7 +24,7 @@ internal static partial class PackCatalog
 		new(typeof(BombardierRune), typeof(BombardierEnemyPower), Gold, 50, 25, 15), // 炸弹人
 		new(typeof(RzdiyHex035Rune), typeof(RzdiyHex036EnemyPower), Gold, 1, 2, 3, CanReceiveBiasedCognition), // 偏差认知
 		new(typeof(RzdiyHex041Rune), typeof(RzdiyHex042EnemyPower), Silver, 1, 1, 1), // 弱击
-		new(typeof(RzdiyHex043Rune), typeof(RzdiyHex044EnemyPower), Prismatic, 2, 3, 4), // 超前消费
+		new(typeof(RzdiyHex043Rune), typeof(RzdiyHex044EnemyPower), Prismatic, RzdiyHex044EnemyPower.ForgesDoubledAct1, RzdiyHex044EnemyPower.ForgesDoubledAct2, RzdiyHex044EnemyPower.ForgesDoubledAct3), // 超前消费
 		// 层数减一才是每名友方追加的力量；登记 0 层不会施加能力，所以第一幕写 1。
 		new(typeof(RzdiyHex047Rune), typeof(RzdiyHex048EnemyPower), Gold, 1, 2, 2, static run => run.Players.Count > 1), // 谁选的硫磺！
 		new(typeof(RzdiyHex096Rune), typeof(RzdiyHex095EnemyPower), Gold, 4, 8, 12), // 安东尼的怨恨

@@ -171,7 +171,7 @@ internal static partial class PackCatalog
 		Hex<RzdiyHex143Rune>(Prismatic, pool: Silent), // 升级：刀刃陷阱
 		Hex<RzdiyHex144Rune>(Gold), // 升级：瓦皮
 		Hex<RzdiyHex145Rune>(Gold), // 能量汲取
-		Hex<RzdiyHex147Rune>(Gold), // 冥想
+		Hex<RzdiyHex147Rune>(Gold, flags: PlayerRuneFlags.Disabled), // 冥想（默认禁用，可在配置菜单手动开启）
 		Hex<RzdiyHex148Rune>(Prismatic), // 升级：钢笔尖
 		Hex<RzdiyHex149Rune>(Prismatic, pool: Fool), // 无限
 		Hex<RzdiyHex055SoloRune>(Silver), // 你强化不过我（仅单人）

@@ -12,7 +12,7 @@ using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>敌方「蛇吞象」：每场战斗敌方首次造成伤害时，给予该玩家其生命上限 4% 的中毒。</summary>
+/// <summary>敌方「蛇吞象」：每场战斗敌方首次造成伤害时，给予该玩家其生命上限 5% 的中毒。</summary>
 public sealed class RzdiyHex165EnemyRune : EnemyHexDisplayRelic
 {
 	protected override string IconFileName => "serpentsFangRune.png";
@@ -20,8 +20,8 @@ public sealed class RzdiyHex165EnemyRune : EnemyHexDisplayRelic
 
 public sealed class RzdiyHex165EnemyPower : EnemyHexPower
 {
-	/// <summary>首次造成伤害时按玩家最大生命值的 4% 施加中毒（向下取整，至少 1 层）。工作簿、11 语与界面 enemyDescription 同口径。</summary>
-	internal const decimal PoisonMaxHpPercent = 4m;
+	/// <summary>首次造成伤害时按玩家最大生命值的 5% 施加中毒（向下取整，至少 1 层）。工作簿、11 语与界面 enemyDescription 同口径。</summary>
+	internal const decimal PoisonMaxHpPercent = 5m;
 
 	private static readonly ConditionalWeakTable<ICombatState, StrongBox<bool>> Used = new();
 

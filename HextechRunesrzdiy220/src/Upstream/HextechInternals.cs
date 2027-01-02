@@ -369,7 +369,7 @@ internal static class HextechInternals
 		return true;
 	}
 
-	// ---- 配置快照（用于「敌方孤注一掷」默认禁用的一次性迁移） ----
+	// ---- 配置快照（用于「敌方孤注一掷」「冥想」默认禁用的一次性迁移） ----
 
 	private static readonly Type? RunConfigurationSnapshotType = FindType("HextechRunConfigurationSnapshot");
 	private static readonly MethodInfo? RuneConfigurationGetSnapshot = FindMethod(RuneConfigurationType, "GetSnapshot");
