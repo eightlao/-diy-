@@ -23,8 +23,8 @@
 | `rune.rzdiy-029.ancient-generation` | `BundleOfJoy.OnPlay` | 持有「升级：新生之喜」 | 候选牌池写死在方法里 |
 | `rune.rzdiy-043.purchase-limit` | `MerchantEntry.OnTryPurchaseUnsynchronized` | 持有「超前消费」且本店已买 5 个属性锻造器 | 没有“能否购买”的 Hook，改成缺货会让货位消失 |
 | `rune.rzdiy-062.dig-all-relics` | `DigRestSiteOption.OnSelect` | 持有「宝藏发掘」 | 候选遗物池写死在方法里 |
-| `rune.rzdiy-063.stock` | `MerchantInventory.GetDefaultRelicEntries` | 持有「巨型产业」，不在「会员卡」的特殊商店，且先古池有可用遗物；三格等概率选 1 个先古货位（每格 1/3） | 用后缀替换货位会先从遗物池抽走一件再丢掉；先古池为空时退回原版普通货位 |
-| `rune.rzdiy-063.restock` | `MerchantRelicEntry.RestockAfterPurchase` | 持有「巨型产业」，不在「会员卡」的特殊商店，买走的是非 hextech 的先古遗物，且先古池有货（普通货位照原版补货） | 没有 Hook 能指定补什么；只补先古货位可保持每店至少 1 个先古遗物 |
+| `rune.rzdiy-063.stock` | `MerchantInventory.GetDefaultRelicEntries` | **会员卡（115）特殊商店判定优先**：特殊商店内一律不接管；普通商店持有「巨型产业」且先古池有可用遗物时，三格各自独立 1/3 判定；三格全空时均匀强制 1 格保底（每店至少 1 个，可出 2～3 个） | 需保留每格独立 1/3 概率并允许 2～3 个，同时避免 0 个；用后缀替换货位会先从遗物池抽走一件再丢掉；先古池为空时退回原版普通货位 |
+| `rune.rzdiy-063.restock` | `MerchantRelicEntry.RestockAfterPurchase` | **会员卡（115）特殊商店判定优先**：特殊商店内一律不接管；普通商店持有「巨型产业」、买走的是非 hextech 条目时，该格独立 1/3 判定先古；若货架其余格已无先古则强制补 1 个保底（先古池无货时退回原版） | 没有 Hook 能指定补什么；逐格 1/3 与无先古时保底都需要接管原版补货 |
 | `shared.zero-max-hp.player-revive-heal` | `CreatureCmd.Heal` | 目标为已死亡且最大生命 ≤ 0 的玩家、治疗量 > 0 | 死亡玩家的 `CurrentHp` 会被 `SetCurrentHpInternal` 截到 `MaxHp=0`，必须先把最大生命恢复到 1 再走原治疗；后缀做不了。0.115.0 正常 `LoseMaxHp` 不会产生 0 上限，仅外部效果把 MaxHp 设为 0 时兜底 |
 | `shared.fire-curse.legend-highlight` | `NMapScreen.HighlightPointType` | 火堆诅咒开关开启且当前有我方或敌方诅咒项链；只放行休息处与 `Unassigned` | 图例悬停直接调用该方法，没有“是否允许高亮”的 Hook |
 | `shared.fire-curse.legacy-choice-guard` | `PlayerChoiceSynchronizer.OnReceivePlayerChoice` | 收到旧版（0.1.58 及以前）火堆开关独立载荷（`[标记, 版本, 幕号, 0/1]`）时 | 旧版复用幕掷骰的 `choiceId` 追加第二条选择结果；原版对同 ID 重复结果会再次 `SetResult` 抛异常并删掉先到的幕掷骰缓冲，尚未开始等待的客户端会永远等不到 ActRoll。这里只拦截带专用标记的旧载荷，其它选择照旧；新版已把开关写入幕掷骰载荷尾部，不再发第二条结果 |
@@ -32,6 +32,10 @@
 | `shared.intent-graph.runic-dome` | 外部模组 Intent Graph 的 `IntentGraphHost.Create(NCreature)`（运行时动态挂接） | 兼容开关开启、符文圆顶生效，且 Intent Graph 要求创建某个敌人的意图面板 | 意图状态机是独立模组，不能编译期引用；关闭时不跳过。打开期间直接跳过创建并移除已有面板，避免从状态机侧绕过符文圆顶 |
 | `rune.rzdiy-149.arrow-supply` | `ArrowCmd.TryShootArrow` | 持有「无限」且没有可用箭矢 | 原版没有箭矢时也触发一次 `AfterArrowShot`，用后缀补箭会触发两次 |
 | `ui.power-icon`、`ui.power-big-icon` | `PowerModel.Icon`、`PowerModel.BigIcon` | 本包的能力且图标已找到 | 原版按固定目录加载，找不到时每次都报错 |
+
+「会员卡」（115）的特殊商店判定优先于「巨型产业」（063）：特殊商店内 063 的进货、补货与先古保底一律让位，由 115 只卖商店遗物并补满 3 个商店遗物货位；115 的 `MerchantEntered` 二次清理后也会再次调用 `FillRelicSlots`，避免 063 先古或随机锻造器等晚段条目被移除后只剩两格。普通商店不受此优先级影响。
+
+「巨型产业」（063）普通商店保底：初始进货每格独立 1/3（全空时均匀强制 1 格），因此至少 1 个、可出 2～3 个（3 个概率 1/27，另有 2 个概率 6/27；每格加上保底分摊后的总概率为 35/81）；补货时该格基础 1/3，若其余格已无先古则强制补先古。
 
 ## Transpiler
 

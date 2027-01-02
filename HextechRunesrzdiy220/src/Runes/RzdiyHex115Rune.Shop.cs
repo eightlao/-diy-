@@ -5,7 +5,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 
 namespace HextechRunesrzdiy220;
 
-/// <summary>特殊商店的货架：只留商店稀有度的遗物。</summary>
+/// <summary>特殊商店的货架：只留商店稀有度的遗物；115 的特殊商店判定优先于「巨型产业」（063）的先古保底。</summary>
 public sealed partial class RzdiyHex115Rune
 {
 	private const int RelicSlots = 3;
@@ -108,6 +108,8 @@ public sealed partial class RzdiyHex115Rune
 				if (ShouldFilter(inventory))
 				{
 					RemoveOtherGoods(inventory);
+					// 会员卡优先：进店二次清理后同样补齐三格，防止 063 先古/本体随机锻造器等晚段条目被移除后只剩两格。
+					FillRelicSlots(inventory);
 				}
 			}
 		}
